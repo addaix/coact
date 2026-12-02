@@ -1,4 +1,4 @@
-> built 2026-12-02 09:41 UTC from 8169b62 (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-02 20:20 UTC from c4e5029 (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -183,6 +183,29 @@ graph_step = realize(
 )  # graph_step.agent is a CompiledStateGraph
 crew_step = realize(agent, backend="crewai")  # crew_step.agent is a crewai.Agent
 ```
+
+## Converse — the same definition as a live conversation
+
+`realize` runs a definition as one task. `converse` runs it as a conversation: many turns on one session, tools the host hands in, and what happens as plain JSON-ready events, for a chat panel, a voice loop or a page assistant.
+
+<!-- wads-docs: skip needs claude-agent-sdk and a Claude login -->
+```python
+from coact import converse
+
+conv = converse(agent, tools=[{"name": "board_show", "description": "Show cards.",
+                               "inputSchema": {"type": "object", "properties": {}}}])
+
+async def call(name, args):          # the host runs its own tools, its own rules, per turn
+    return "shown"
+
+async for event in conv.turn("what changed since yesterday?", call):
+    print(event["type"])             # session, text, tool_use, tool_result, turn_end
+await conv.close()
+```
+
+The contract is `turn(text, call)`, `interrupt()`, `close()`; only `text` and `turn_end` events are guaranteed, so a runtime that cannot stream (an interactive session reached through a Claude Code channel) can stand behind it too. Runtimes are a registry (`conversation_runtimes`, default `"sdk"`). A tool returns its text, or a mapping (`{"content": [...], "is_error": True}`) passed through as the result. A turn whose reader stops early is interrupted and drained, so the next turn starts clean; a turn after `close()` resumes the same session. What the session takes from your own setup is stated rather than inherited: no hooks, only the servers named, `permission_mode="dontAsk"`, and setting sources only when the definition names skills (they are found there), unless you pass otherwise.
+
+**Who pays for a turn** is one seam, `credentials=`: a function returning the environment entries laid over the session’s. The default, `plan_login`, blanks any API key and provider route (Bedrock, Vertex, a base URL) so the Claude login already on the machine answers (coact never reads it); `api_key("MY_KEY_VAR")` or `api_key(lambda: store.get())` uses a key the user brings. Each turn checks the key source the session reports against the provider and stops with `PermissionError` on the wrong payer. Anthropic’s terms allow a plan login for your own use only: anything you offer to other people should run on their API keys.
 
 ## Two boundaries to know
 
@@ -900,6 +923,8 @@ python functions/scripts  →  .claude/skills/  →  .claude/agents/  →  runni
   model, memory).
 - **REALIZE** turns a completed definition into an actually running agent,
   picking an execution backend (host agent / Agent SDK / MCP-exposed).
+- **CONVERSE** runs a definition as a live conversation instead of one task: many
+  turns, the host’s own tools, events as they happen (`converse`).
 
 It is glue over `skill` (foundation), `aw` (runtime substrate), and
 `py2mcp` (tool exposure) — see `misc/docs/REUSE.md`.
@@ -926,6 +951,9 @@ realize(agent, backend='host')                     # materialize for Claude Code
 | [`realize_litellm`](_autosummary/coact.html.md#coact.realize_litellm)(target, \*[, model_map, ...])      | Realize one agent as a provider-agnostic [`RunnableLLMAgent`](_autosummary/coact.html.md#coact.RunnableLLMAgent) (via LiteLLM).       |
 | [`realize_langgraph`](_autosummary/coact.html.md#coact.realize_langgraph)(target, \*[, model_map, ...])    | Realize one agent as a LangGraph-backed [`RunnableLLMGraphAgent`](_autosummary/coact.html.md#coact.RunnableLLMGraphAgent) (aw-compatible). |
 | [`realize_crewai`](_autosummary/coact.html.md#coact.realize_crewai)(target, \*[, model_map, ...])       | Realize one agent as a CrewAI-backed [`RunnableCrewAIAgent`](_autosummary/coact.html.md#coact.RunnableCrewAIAgent) (aw-compatible).      |
+| [`converse`](_autosummary/coact.html.md#coact.converse)(agent, \*[, tools, runtime, policy])      | Open a conversation with `agent` (a definition, an agent `.md`, or a skill).                                                    |
+| [`plan_login`](_autosummary/coact.html.md#coact.plan_login)()                                       | The default: the login already on the machine answers (its plan pays).                                                          |
+| [`api_key`](_autosummary/coact.html.md#coact.api_key)([source])                                  | A credential provider for a key the user brings (their API account pays).                                                       |
 | [`integration_spec_from`](_autosummary/coact.html.md#coact.integration_spec_from)(source, \*[, name, ...])     | Coerce a capability source into an [`IntegrationSpec`](_autosummary/coact.html.md#coact.IntegrationSpec).                            |
 | [`integration_spec_from_description`](_autosummary/coact.html.md#coact.integration_spec_from_description)(description, \*) | Refine a natural-language `description` into a **draft** IntegrationSpec.                                                       |
 | [`publish`](_autosummary/coact.html.md#coact.publish)(source, \*[, target, dry_run])             | Publish a capability to a chatbot host via the named target.                                                                    |
@@ -963,6 +991,8 @@ realize(agent, backend='host')                     # materialize for Claude Code
 | [`RunnableLLMAgent`](_autosummary/coact.html.md#coact.RunnableLLMAgent)(agent_def[, model_map, ...])       | An `aw.AgenticStep`-compatible runnable backed by LiteLLM (any provider).                                                |
 | [`RunnableLLMGraphAgent`](_autosummary/coact.html.md#coact.RunnableLLMGraphAgent)(agent_def[, ...])             | An `aw.AgenticStep`-compatible runnable backed by a LangGraph graph.                                                     |
 | [`RunnableCrewAIAgent`](_autosummary/coact.html.md#coact.RunnableCrewAIAgent)(agent_def[, model_map, ...])    | An `aw.AgenticStep`-compatible runnable backed by a single `crewai.Agent`.                                               |
+| [`Conversation`](_autosummary/coact.html.md#coact.Conversation)(\*args, \*\*kwargs)                    | A live conversation with one agent session (see the module docstring).                                                   |
+| [`HostTool`](_autosummary/coact.html.md#coact.HostTool)(name[, description, input_schema])         | A tool the host hands the session: its body is the host's `call`.                                                        |
 | [`IntegrationSpec`](_autosummary/coact.html.md#coact.IntegrationSpec)(name[, description, ...])           | Target-neutral description of an integration to publish.                                                                 |
 | [`ToolSpec`](_autosummary/coact.html.md#coact.ToolSpec)(name[, description, input_schema, ...])    | A richer, target-neutral description of one tool in an [`IntegrationSpec`](_autosummary/coact.html.md#coact.IntegrationSpec). |
 | [`PublishResult`](_autosummary/coact.html.md#coact.PublishResult)(target[, dry_run, artifact, ...])     | The outcome of [`publish()`](_autosummary/coact.html.md#coact.publish) — what was (or *would be*) produced.           |
@@ -1154,6 +1184,12 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
+### *class* coact.Conversation(\*args, \*\*kwargs)
+
+Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+A live conversation with one agent session (see the module docstring).
+
 ### *class* coact.FieldProvenance(field, value, source, note='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -1164,6 +1200,30 @@ Where one [`AgentDefinition`](_autosummary/coact.html.md#coact.AgentDefinition) 
 >>> FieldProvenance('model', 'sonnet', 'policy', 'default worker').source
 'policy'
 ```
+
+### *class* coact.HostTool(name, description='', input_schema=<factory>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A tool the host hands the session: its body is the host’s `call`.
+
+```pycon
+>>> HostTool.coerce({'name': 'board_show', 'description': 'Show cards.'}).input_schema
+{'type': 'object', 'properties': {}}
+>>> HostTool.coerce({'name': 'clear', 'inputSchema': {'type': 'object'}}).input_schema
+{'type': 'object', 'properties': {}}
+>>> HostTool.coerce({'name': 'board.show'})
+Traceback (most recent call last):
+...
+ValueError: tool name 'board.show' is not one a model accepts (letters, digits, '_' and '-', at most 64): map it first, e.g. with acture's commandIdToToolName
+```
+
+#### *classmethod* coerce(spec)
+
+From a `HostTool` or an MCP-style dict (`inputSchema` or `input_schema`).
+
+* **Return type:**
+  [`HostTool`](_autosummary/coact.html.md#coact.HostTool)
 
 ### *class* coact.IntegrationSpec(name, description='', version='0.1.0', tools=list(), resources=list(), prompts=list(), tool_specs=list(), instructions=None, auth='none', deployment='local-stdio', author=None, source=None)
 
@@ -1662,6 +1722,28 @@ True
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
+### coact.api_key(source='ANTHROPIC_API_KEY')
+
+A credential provider for a key the user brings (their API account pays).
+
+`source` is the name of an environment variable holding the key, or a function
+that returns it (a byok store, a secrets manager). The key is read when a session
+starts, never earlier, and is handed only to that session’s environment, with the
+machine’s login token and any provider route blanked.
+
+```pycon
+>>> env = api_key(lambda: 'sk-test')()
+>>> env['ANTHROPIC_API_KEY'], env['CLAUDE_CODE_OAUTH_TOKEN'], env['ANTHROPIC_BASE_URL']
+('sk-test', '', '')
+>>> api_key('COACT_NO_SUCH_VAR')()
+Traceback (most recent call last):
+...
+LookupError: no API key: the environment variable COACT_NO_SUCH_VAR is empty or unset
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 ### coact.back(agent)
 
 Best-effort, **lossy** agent→skill extraction (harvest an agent into a skill).
@@ -1698,6 +1780,27 @@ Complete a skill into an [`AgentDefinition`](_autosummary/coact.html.md#coact.Ag
 
 * **Return type:**
   [`AgentDefinition`](_autosummary/coact.base.html.md#coact.base.AgentDefinition)
+
+### coact.converse(agent, , tools=(), runtime='sdk', policy=None, \*\*kwargs)
+
+Open a conversation with `agent` (a definition, an agent `.md`, or a skill).
+
+Nothing starts until the first turn. `kwargs` go to the runtime (for `"sdk"`,
+see `SdkConversation`).
+
+```pycon
+>>> ad = AgentDefinition(name='helper', description='Helps.', prompt='Be brief.')
+>>> conv = converse(ad, tools=[{'name': 'board_show', 'description': 'Show cards.'}])
+>>> conv.session_id is None, [t.name for t in conv.tools]
+(True, ['board_show'])
+>>> converse(ad, runtime='nope')
+Traceback (most recent call last):
+...
+ValueError: Unknown conversation runtime: 'nope'. Available: sdk
+```
+
+* **Return type:**
+  [`Conversation`](_autosummary/coact.html.md#coact.Conversation)
 
 ### coact.diff(skill, agent)
 
@@ -1897,6 +2000,23 @@ True
 
 * **Return type:**
   [`AgentPlan`](_autosummary/coact.base.html.md#coact.base.AgentPlan)
+
+### coact.plan_login()
+
+The default: the login already on the machine answers (its plan pays).
+
+Blanks any API key and provider route the host’s environment holds, because
+`claude` prefers those to the login. It reads nothing: the login stays where
+`claude` keeps it (on a server, `CLAUDE_CODE_OAUTH_TOKEN` is that login, and is
+left alone).
+
+```pycon
+>>> sorted(k for k, v in plan_login().items() if v == '') == sorted(ROUTING_VARS)
+True
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### coact.publish(source, , target='claude-local-mcpb', dry_run=False, \*\*kwargs)
 
@@ -2602,7 +2722,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'NotebookRead', 'WebSearch', 'Read', 'Grep', 'WebFetch', 'Glob'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'WebFetch', 'Glob', 'Grep', 'Read', 'NotebookRead', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3174,7 +3294,7 @@ Convert CamelCase / kebab-case / spaces to snake_case.
 
 # About this build
 
-This documentation was built on **2026-12-02 09:41 UTC** from commit <a href="https://github.com/addaix/coact/commit/8169b62c960edcd44919bb722782f09ab57d9b4b"><code>8169b62</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-02 20:20 UTC** from commit <a href="https://github.com/addaix/coact/commit/c4e5029cc8c2d7db4508d9f4865617850849d35e"><code>c4e5029</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3183,7 +3303,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/coact/commit/8169b62c960edcd44919bb722782f09ab57d9b4b"><code>8169b62c960edcd44919bb722782f09ab57d9b4b</code></a> |
+| Commit              | <a href="https://github.com/addaix/coact/commit/c4e5029cc8c2d7db4508d9f4865617850849d35e"><code>c4e5029cc8c2d7db4508d9f4865617850849d35e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                   |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3194,9 +3314,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/coact</code>                                                                  |
-| Run          | <a href="https://github.com/addaix/coact/actions/runs/46853292828">46853292828</a>         |
+| Run          | <a href="https://github.com/addaix/coact/actions/runs/46961970692">46961970692</a>         |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>8169b62c960edcd44919bb722782f09ab57d9b4b</code> (in the history of the built commit) |
+| Event commit | <code>c4e5029cc8c2d7db4508d9f4865617850849d35e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3227,7 +3347,7 @@ Latest release: <a href="https://pypi.org/project/coact/0.0.5/">0.0.5</a>, the s
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout 8169b62c960edcd44919bb722782f09ab57d9b4b
+git checkout c4e5029cc8c2d7db4508d9f4865617850849d35e
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

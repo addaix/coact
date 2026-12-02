@@ -305,6 +305,26 @@
 </span></code></pre></div>
 </div>
 </section>
+<section id="converse-the-same-definition-as-a-live-conversation">
+<span id="converse--the-same-definition-as-a-live-conversation"></span><h2>Converse — the same definition as a live conversation<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#converse-the-same-definition-as-a-live-conversation" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#converse-the-same-definition-as-a-live-conversation'">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">realize</span></code> runs a definition as one task. <code class="docutils literal notranslate"><span class="pre">converse</span></code> runs it as a conversation: many turns on one session, tools the host hands in, and what happens as plain JSON-ready events, for a chat panel, a voice loop or a page assistant.</p>
+
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">coact</span><span class="w"> </span><span class="kn">import</span> <span class="n">converse</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="n">conv</span> <span class="o">=</span> <span class="n">converse</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"board_show"</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"Show cards."</span><span class="p">,</span>
+</span><span id="line-4">                               <span class="s2">"inputSchema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"properties"</span><span class="p">:</span> <span class="p">{}}}])</span>
+</span><span id="line-5">
+</span><span id="line-6"><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>          <span class="c1"># the host runs its own tools, its own rules, per turn</span>
+</span><span id="line-7">    <span class="k">return</span> <span class="s2">"shown"</span>
+</span><span id="line-8">
+</span><span id="line-9"><span class="k">async</span> <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">conv</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="s2">"what changed since yesterday?"</span><span class="p">,</span> <span class="n">call</span><span class="p">):</span>
+</span><span id="line-10">    <span class="nb">print</span><span class="p">(</span><span class="n">event</span><span class="p">[</span><span class="s2">"type"</span><span class="p">])</span>             <span class="c1"># session, text, tool_use, tool_result, turn_end</span>
+</span><span id="line-11"><span class="k">await</span> <span class="n">conv</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></code></pre></div>
+</div>
+<p>The contract is <code class="docutils literal notranslate"><span class="pre">turn(text,</span> <span class="pre">call)</span></code>, <code class="docutils literal notranslate"><span class="pre">interrupt()</span></code>, <code class="docutils literal notranslate"><span class="pre">close()</span></code>; only <code class="docutils literal notranslate"><span class="pre">text</span></code> and <code class="docutils literal notranslate"><span class="pre">turn_end</span></code> events are guaranteed, so a runtime that cannot stream (an interactive session reached through a Claude Code channel) can stand behind it too. Runtimes are a registry (<code class="docutils literal notranslate"><span class="pre">conversation_runtimes</span></code>, default <code class="docutils literal notranslate"><span class="pre">"sdk"</span></code>). A tool returns its text, or a mapping (<code class="docutils literal notranslate"><span class="pre">{"content":</span> <span class="pre">[...],</span> <span class="pre">"is_error":</span> <span class="pre">True}</span></code>) passed through as the result. A turn whose reader stops early is interrupted and drained, so the next turn starts clean; a turn after <code class="docutils literal notranslate"><span class="pre">close()</span></code> resumes the same session. What the session takes from your own setup is stated rather than inherited: no hooks, only the servers named, <code class="docutils literal notranslate"><span class="pre">permission_mode="dontAsk"</span></code>, and setting sources only when the definition names skills (they are found there), unless you pass otherwise.</p>
+<p><strong>Who pays for a turn</strong> is one seam, <code class="docutils literal notranslate"><span class="pre">credentials=</span></code>: a function returning the environment entries laid over the session’s. The default, <code class="docutils literal notranslate"><span class="pre">plan_login</span></code>, blanks any API key and provider route (Bedrock, Vertex, a base URL) so the Claude login already on the machine answers (coact never reads it); <code class="docutils literal notranslate"><span class="pre">api_key("MY_KEY_VAR")</span></code> or <code class="docutils literal notranslate"><span class="pre">api_key(lambda:</span> <span class="pre">store.get())</span></code> uses a key the user brings. Each turn checks the key source the session reports against the provider and stops with <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code> on the wrong payer. Anthropic’s terms allow a plan login for your own use only: anything you offer to other people should run on their API keys.</p>
+</section>
 <section id="two-boundaries-to-know">
 <h2>Two boundaries to know<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#two-boundaries-to-know" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#two-boundaries-to-know'">¶</a></h2>
 <ul class="simple">
@@ -395,7 +415,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-02 09:41 UTC from <a href="https://github.com/addaix/coact/commit/8169b62c960edcd44919bb722782f09ab57d9b4b">8169b62</a> (main) · coact 0.0.5 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-02 20:20 UTC from <a href="https://github.com/addaix/coact/commit/c4e5029cc8c2d7db4508d9f4865617850849d35e">c4e5029</a> (main) · coact 0.0.5 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -410,6 +430,7 @@
 </ul>
 </li>
 <li><a :data-current="activeSection === '#realization-backends'" class="reference internal" href="#realization-backends">Realization backends</a></li>
+<li><a :data-current="activeSection === '#converse-the-same-definition-as-a-live-conversation'" class="reference internal" href="#converse-the-same-definition-as-a-live-conversation">Converse — the same definition as a live conversation</a></li>
 <li><a :data-current="activeSection === '#two-boundaries-to-know'" class="reference internal" href="#two-boundaries-to-know">Two boundaries to know</a></li>
 <li><a :data-current="activeSection === '#design-notes'" class="reference internal" href="#design-notes">Design notes</a></li>
 <li><a :data-current="activeSection === '#skills'" class="reference internal" href="#skills">Skills</a></li>

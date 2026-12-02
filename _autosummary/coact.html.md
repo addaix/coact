@@ -15,6 +15,8 @@ python functions/scripts  →  .claude/skills/  →  .claude/agents/  →  runni
   model, memory).
 - **REALIZE** turns a completed definition into an actually running agent,
   picking an execution backend (host agent / Agent SDK / MCP-exposed).
+- **CONVERSE** runs a definition as a live conversation instead of one task: many
+  turns, the host’s own tools, events as they happen (`converse`).
 
 It is glue over `skill` (foundation), `aw` (runtime substrate), and
 `py2mcp` (tool exposure) — see `misc/docs/REUSE.md`.
@@ -41,6 +43,9 @@ realize(agent, backend='host')                     # materialize for Claude Code
 | [`realize_litellm`](#coact.realize_litellm)(target, \*[, model_map, ...])      | Realize one agent as a provider-agnostic [`RunnableLLMAgent`](#coact.RunnableLLMAgent) (via LiteLLM).       |
 | [`realize_langgraph`](#coact.realize_langgraph)(target, \*[, model_map, ...])    | Realize one agent as a LangGraph-backed [`RunnableLLMGraphAgent`](#coact.RunnableLLMGraphAgent) (aw-compatible). |
 | [`realize_crewai`](#coact.realize_crewai)(target, \*[, model_map, ...])       | Realize one agent as a CrewAI-backed [`RunnableCrewAIAgent`](#coact.RunnableCrewAIAgent) (aw-compatible).      |
+| [`converse`](#coact.converse)(agent, \*[, tools, runtime, policy])      | Open a conversation with `agent` (a definition, an agent `.md`, or a skill).                                                    |
+| [`plan_login`](#coact.plan_login)()                                       | The default: the login already on the machine answers (its plan pays).                                                          |
+| [`api_key`](#coact.api_key)([source])                                  | A credential provider for a key the user brings (their API account pays).                                                       |
 | [`integration_spec_from`](#coact.integration_spec_from)(source, \*[, name, ...])     | Coerce a capability source into an [`IntegrationSpec`](#coact.IntegrationSpec).                            |
 | [`integration_spec_from_description`](#coact.integration_spec_from_description)(description, \*) | Refine a natural-language `description` into a **draft** IntegrationSpec.                                                       |
 | [`publish`](#coact.publish)(source, \*[, target, dry_run])             | Publish a capability to a chatbot host via the named target.                                                                    |
@@ -78,6 +83,8 @@ realize(agent, backend='host')                     # materialize for Claude Code
 | [`RunnableLLMAgent`](#coact.RunnableLLMAgent)(agent_def[, model_map, ...])       | An `aw.AgenticStep`-compatible runnable backed by LiteLLM (any provider).                                                |
 | [`RunnableLLMGraphAgent`](#coact.RunnableLLMGraphAgent)(agent_def[, ...])             | An `aw.AgenticStep`-compatible runnable backed by a LangGraph graph.                                                     |
 | [`RunnableCrewAIAgent`](#coact.RunnableCrewAIAgent)(agent_def[, model_map, ...])    | An `aw.AgenticStep`-compatible runnable backed by a single `crewai.Agent`.                                               |
+| [`Conversation`](#coact.Conversation)(\*args, \*\*kwargs)                    | A live conversation with one agent session (see the module docstring).                                                   |
+| [`HostTool`](#coact.HostTool)(name[, description, input_schema])         | A tool the host hands the session: its body is the host's `call`.                                                        |
 | [`IntegrationSpec`](#coact.IntegrationSpec)(name[, description, ...])           | Target-neutral description of an integration to publish.                                                                 |
 | [`ToolSpec`](#coact.ToolSpec)(name[, description, input_schema, ...])    | A richer, target-neutral description of one tool in an [`IntegrationSpec`](#coact.IntegrationSpec). |
 | [`PublishResult`](#coact.PublishResult)(target[, dry_run, artifact, ...])     | The outcome of [`publish()`](#coact.publish) — what was (or *would be*) produced.           |
@@ -269,6 +276,12 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
+### *class* coact.Conversation(\*args, \*\*kwargs)
+
+Bases: [`Protocol`](https://docs.python.org/3/library/typing.html#typing.Protocol)
+
+A live conversation with one agent session (see the module docstring).
+
 ### *class* coact.FieldProvenance(field, value, source, note='')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
@@ -279,6 +292,30 @@ Where one [`AgentDefinition`](#coact.AgentDefinition) field’s value came from 
 >>> FieldProvenance('model', 'sonnet', 'policy', 'default worker').source
 'policy'
 ```
+
+### *class* coact.HostTool(name, description='', input_schema=<factory>)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+A tool the host hands the session: its body is the host’s `call`.
+
+```pycon
+>>> HostTool.coerce({'name': 'board_show', 'description': 'Show cards.'}).input_schema
+{'type': 'object', 'properties': {}}
+>>> HostTool.coerce({'name': 'clear', 'inputSchema': {'type': 'object'}}).input_schema
+{'type': 'object', 'properties': {}}
+>>> HostTool.coerce({'name': 'board.show'})
+Traceback (most recent call last):
+...
+ValueError: tool name 'board.show' is not one a model accepts (letters, digits, '_' and '-', at most 64): map it first, e.g. with acture's commandIdToToolName
+```
+
+#### *classmethod* coerce(spec)
+
+From a `HostTool` or an MCP-style dict (`inputSchema` or `input_schema`).
+
+* **Return type:**
+  [`HostTool`](#coact.HostTool)
 
 ### *class* coact.IntegrationSpec(name, description='', version='0.1.0', tools=list(), resources=list(), prompts=list(), tool_specs=list(), instructions=None, auth='none', deployment='local-stdio', author=None, source=None)
 
@@ -777,6 +814,28 @@ True
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
+### coact.api_key(source='ANTHROPIC_API_KEY')
+
+A credential provider for a key the user brings (their API account pays).
+
+`source` is the name of an environment variable holding the key, or a function
+that returns it (a byok store, a secrets manager). The key is read when a session
+starts, never earlier, and is handed only to that session’s environment, with the
+machine’s login token and any provider route blanked.
+
+```pycon
+>>> env = api_key(lambda: 'sk-test')()
+>>> env['ANTHROPIC_API_KEY'], env['CLAUDE_CODE_OAUTH_TOKEN'], env['ANTHROPIC_BASE_URL']
+('sk-test', '', '')
+>>> api_key('COACT_NO_SUCH_VAR')()
+Traceback (most recent call last):
+...
+LookupError: no API key: the environment variable COACT_NO_SUCH_VAR is empty or unset
+```
+
+* **Return type:**
+  [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[], [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
+
 ### coact.back(agent)
 
 Best-effort, **lossy** agent→skill extraction (harvest an agent into a skill).
@@ -813,6 +872,27 @@ Complete a skill into an [`AgentDefinition`](#coact.AgentDefinition) (the plan�
 
 * **Return type:**
   [`AgentDefinition`](coact.base.html.md#coact.base.AgentDefinition)
+
+### coact.converse(agent, , tools=(), runtime='sdk', policy=None, \*\*kwargs)
+
+Open a conversation with `agent` (a definition, an agent `.md`, or a skill).
+
+Nothing starts until the first turn. `kwargs` go to the runtime (for `"sdk"`,
+see `SdkConversation`).
+
+```pycon
+>>> ad = AgentDefinition(name='helper', description='Helps.', prompt='Be brief.')
+>>> conv = converse(ad, tools=[{'name': 'board_show', 'description': 'Show cards.'}])
+>>> conv.session_id is None, [t.name for t in conv.tools]
+(True, ['board_show'])
+>>> converse(ad, runtime='nope')
+Traceback (most recent call last):
+...
+ValueError: Unknown conversation runtime: 'nope'. Available: sdk
+```
+
+* **Return type:**
+  [`Conversation`](#coact.Conversation)
 
 ### coact.diff(skill, agent)
 
@@ -1012,6 +1092,23 @@ True
 
 * **Return type:**
   [`AgentPlan`](coact.base.html.md#coact.base.AgentPlan)
+
+### coact.plan_login()
+
+The default: the login already on the machine answers (its plan pays).
+
+Blanks any API key and provider route the host’s environment holds, because
+`claude` prefers those to the login. It reads nothing: the login stays where
+`claude` keeps it (on a server, `CLAUDE_CODE_OAUTH_TOKEN` is that login, and is
+left alone).
+
+```pycon
+>>> sorted(k for k, v in plan_login().items() if v == '') == sorted(ROUTING_VARS)
+True
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 ### coact.publish(source, , target='claude-local-mcpb', dry_run=False, \*\*kwargs)
 

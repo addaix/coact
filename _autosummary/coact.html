@@ -141,6 +141,8 @@ adding the agent-only “extras” (persona, return contract, tool allowlist,
 model, memory).</p></li>
 <li><p><strong>REALIZE</strong> turns a completed definition into an actually running agent,
 picking an execution backend (host agent / Agent SDK / MCP-exposed).</p></li>
+<li><p><strong>CONVERSE</strong> runs a definition as a live conversation instead of one task: many
+turns, the host’s own tools, events as they happen (<code class="docutils literal notranslate"><span class="pre">converse</span></code>).</p></li>
 </ul>
 <p>It is glue over <code class="docutils literal notranslate"><span class="pre">skill</span></code> (foundation), <code class="docutils literal notranslate"><span class="pre">aw</span></code> (runtime substrate), and
 <code class="docutils literal notranslate"><span class="pre">py2mcp</span></code> (tool exposure) — see <code class="docutils literal notranslate"><span class="pre">misc/docs/REUSE.md</span></code>.</p>
@@ -182,73 +184,82 @@ picking an execution backend (host agent / Agent SDK / MCP-exposed).</p></li>
 <tr class="row-odd"><td><p><a class="reference internal" href="#coact.realize_crewai" title="coact.realize_crewai"><code class="xref py py-obj docutils literal notranslate"><span class="pre">realize_crewai</span></code></a>(target, *[, model_map, ...])</p></td>
 <td><p>Realize one agent as a CrewAI-backed <a class="reference internal" href="#coact.RunnableCrewAIAgent" title="coact.RunnableCrewAIAgent"><code class="xref py py-class docutils literal notranslate"><span class="pre">RunnableCrewAIAgent</span></code></a> (aw-compatible).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.integration_spec_from" title="coact.integration_spec_from"><code class="xref py py-obj docutils literal notranslate"><span class="pre">integration_spec_from</span></code></a>(source, *[, name, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.converse" title="coact.converse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">converse</span></code></a>(agent, *[, tools, runtime, policy])</p></td>
+<td><p>Open a conversation with <code class="docutils literal notranslate"><span class="pre">agent</span></code> (a definition, an agent <code class="docutils literal notranslate"><span class="pre">.md</span></code>, or a skill).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.plan_login" title="coact.plan_login"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plan_login</span></code></a>()</p></td>
+<td><p>The default: the login already on the machine answers (its plan pays).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.api_key" title="coact.api_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">api_key</span></code></a>([source])</p></td>
+<td><p>A credential provider for a key the user brings (their API account pays).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.integration_spec_from" title="coact.integration_spec_from"><code class="xref py py-obj docutils literal notranslate"><span class="pre">integration_spec_from</span></code></a>(source, *[, name, ...])</p></td>
 <td><p>Coerce a capability source into an <a class="reference internal" href="#coact.IntegrationSpec" title="coact.IntegrationSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">IntegrationSpec</span></code></a>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.integration_spec_from_description" title="coact.integration_spec_from_description"><code class="xref py py-obj docutils literal notranslate"><span class="pre">integration_spec_from_description</span></code></a>(description, *)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.integration_spec_from_description" title="coact.integration_spec_from_description"><code class="xref py py-obj docutils literal notranslate"><span class="pre">integration_spec_from_description</span></code></a>(description, *)</p></td>
 <td><p>Refine a natural-language <code class="docutils literal notranslate"><span class="pre">description</span></code> into a <strong>draft</strong> IntegrationSpec.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.publish" title="coact.publish"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish</span></code></a>(source, *[, target, dry_run])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.publish" title="coact.publish"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish</span></code></a>(source, *[, target, dry_run])</p></td>
 <td><p>Publish a capability to a chatbot host via the named target.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.publish_targets" title="coact.publish_targets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_targets</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.publish_targets" title="coact.publish_targets"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_targets</span></code></a>()</p></td>
 <td><p>The names of all registered publish targets.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.publish_mcpb" title="coact.publish_mcpb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_mcpb</span></code></a>(source, *[, dest, dry_run, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.publish_mcpb" title="coact.publish_mcpb"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_mcpb</span></code></a>(source, *[, dest, dry_run, ...])</p></td>
 <td><p>Bundle <code class="docutils literal notranslate"><span class="pre">source</span></code> into a Claude Desktop <code class="docutils literal notranslate"><span class="pre">.mcpb</span></code> extension.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.publish_remote" title="coact.publish_remote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_remote</span></code></a>(source, *[, dest, dry_run, ...])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.publish_remote" title="coact.publish_remote"><code class="xref py py-obj docutils literal notranslate"><span class="pre">publish_remote</span></code></a>(source, *[, dest, dry_run, ...])</p></td>
 <td><p>Scaffold a remote Claude connector (Streamable-HTTP MCP server + OAuth 2.1).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.scaffold_fleet" title="coact.scaffold_fleet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scaffold_fleet</span></code></a>(target, *[, dest, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.scaffold_fleet" title="coact.scaffold_fleet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scaffold_fleet</span></code></a>(target, *[, dest, ...])</p></td>
 <td><p>Emit a starter shim wiring the target agents as a runnable <code class="docutils literal notranslate"><span class="pre">sdk</span></code> fleet.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.synthesize_persona" title="coact.synthesize_persona"><code class="xref py py-obj docutils literal notranslate"><span class="pre">synthesize_persona</span></code></a>(skill, *, return_contract)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.synthesize_persona" title="coact.synthesize_persona"><code class="xref py py-obj docutils literal notranslate"><span class="pre">synthesize_persona</span></code></a>(skill, *, return_contract)</p></td>
 <td><p>Synthesize the system prompt (persona) for an agent derived from <code class="docutils literal notranslate"><span class="pre">skill</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.synthesize_return_contract" title="coact.synthesize_return_contract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">synthesize_return_contract</span></code></a>(skill, *, coact_meta)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.synthesize_return_contract" title="coact.synthesize_return_contract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">synthesize_return_contract</span></code></a>(skill, *, coact_meta)</p></td>
 <td><p>Choose the agent's return contract: author-pinned, else a template default.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.resolve_llm" title="coact.resolve_llm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_llm</span></code></a>([llm])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.resolve_llm" title="coact.resolve_llm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_llm</span></code></a>([llm])</p></td>
 <td><p>Resolve <code class="docutils literal notranslate"><span class="pre">llm</span></code> to a <code class="docutils literal notranslate"><span class="pre">callable(str)</span> <span class="pre">-&gt;</span> <span class="pre">str</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if unavailable.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.structured" title="coact.structured"><code class="xref py py-obj docutils literal notranslate"><span class="pre">structured</span></code></a>(prompt, schema, *[, llm, retries])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.structured" title="coact.structured"><code class="xref py py-obj docutils literal notranslate"><span class="pre">structured</span></code></a>(prompt, schema, *[, llm, retries])</p></td>
 <td><p>Best-effort schema-conforming dict from an LLM, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if unavailable.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.emit_agent" title="coact.emit_agent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit_agent</span></code></a>(ad[, target, dest])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.emit_agent" title="coact.emit_agent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">emit_agent</span></code></a>(ad[, target, dest])</p></td>
 <td><p>Emit an agent to a registered target; optionally write a file target to <code class="docutils literal notranslate"><span class="pre">dest</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.to_claude_agent_md" title="coact.to_claude_agent_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_claude_agent_md</span></code></a>(ad)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.to_claude_agent_md" title="coact.to_claude_agent_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_claude_agent_md</span></code></a>(ad)</p></td>
 <td><p>Serialize an agent to <code class="docutils literal notranslate"><span class="pre">.claude/agents/&lt;name&gt;.md</span></code> content.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.from_claude_agent_md" title="coact.from_claude_agent_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_claude_agent_md</span></code></a>(text)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.from_claude_agent_md" title="coact.from_claude_agent_md"><code class="xref py py-obj docutils literal notranslate"><span class="pre">from_claude_agent_md</span></code></a>(text)</p></td>
 <td><p>Parse <code class="docutils literal notranslate"><span class="pre">.claude/agents/*.md</span></code> content back into an <a class="reference internal" href="#coact.AgentDefinition" title="coact.AgentDefinition"><code class="xref py py-class docutils literal notranslate"><span class="pre">AgentDefinition</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.to_aw_agent_spec" title="coact.to_aw_agent_spec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_aw_agent_spec</span></code></a>(ad)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.to_aw_agent_spec" title="coact.to_aw_agent_spec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_aw_agent_spec</span></code></a>(ad)</p></td>
 <td><p>Adapt an <a class="reference internal" href="#coact.AgentDefinition" title="coact.AgentDefinition"><code class="xref py py-class docutils literal notranslate"><span class="pre">AgentDefinition</span></code></a> to an <code class="docutils literal notranslate"><span class="pre">aw.translators.AgentSpec</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.diff" title="coact.diff"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diff</span></code></a>(skill, agent)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.diff" title="coact.diff"><code class="xref py py-obj docutils literal notranslate"><span class="pre">diff</span></code></a>(skill, agent)</p></td>
 <td><p>Show what extras <code class="docutils literal notranslate"><span class="pre">agent</span></code> adds over its source <code class="docutils literal notranslate"><span class="pre">skill</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.estimate" title="coact.estimate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate</span></code></a>(agents)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.estimate" title="coact.estimate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate</span></code></a>(agents)</p></td>
 <td><p>Surface the fan-out cost tradeoff for an agent set (DECISIONS D9).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.inventory" title="coact.inventory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inventory</span></code></a>([project])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.inventory" title="coact.inventory"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inventory</span></code></a>([project])</p></td>
 <td><p>Enumerate skills, derived agents, and MCP-exposed tools in a project.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.back" title="coact.back"><code class="xref py py-obj docutils literal notranslate"><span class="pre">back</span></code></a>(agent)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.back" title="coact.back"><code class="xref py py-obj docutils literal notranslate"><span class="pre">back</span></code></a>(agent)</p></td>
 <td><p>Best-effort, <strong>lossy</strong> agent→skill extraction (harvest an agent into a skill).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.parse_coact_meta" title="coact.parse_coact_meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_coact_meta</span></code></a>(source)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.parse_coact_meta" title="coact.parse_coact_meta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_coact_meta</span></code></a>(source)</p></td>
 <td><p>Parse a <a class="reference internal" href="#coact.CoactMeta" title="coact.CoactMeta"><code class="xref py py-class docutils literal notranslate"><span class="pre">CoactMeta</span></code></a> from a SKILL.md path/text/<code class="docutils literal notranslate"><span class="pre">Skill</span></code>/frontmatter dict.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.validate_coact_block" title="coact.validate_coact_block"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_coact_block</span></code></a>(skill_or_meta)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.validate_coact_block" title="coact.validate_coact_block"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_coact_block</span></code></a>(skill_or_meta)</p></td>
 <td><p>Validate a <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block, returning issue strings (empty = valid/absent).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.register_validator" title="coact.register_validator"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_validator</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.register_validator" title="coact.register_validator"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_validator</span></code></a>()</p></td>
 <td><p>Register the coact-block validator into <code class="docutils literal notranslate"><span class="pre">skill.create.validators</span></code> (idempotent).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.agents_dir" title="coact.agents_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">agents_dir</span></code></a>(*[, scope, project_dir])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.agents_dir" title="coact.agents_dir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">agents_dir</span></code></a>(*[, scope, project_dir])</p></td>
 <td><p>Resolve the <code class="docutils literal notranslate"><span class="pre">.claude/agents</span></code> directory for the given scope.</p></td>
 </tr>
 </tbody>
@@ -285,6 +296,12 @@ picking an execution backend (host agent / Agent SDK / MCP-exposed).</p></li>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#coact.RunnableCrewAIAgent" title="coact.RunnableCrewAIAgent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RunnableCrewAIAgent</span></code></a>(agent_def[, model_map, ...])</p></td>
 <td><p>An <code class="docutils literal notranslate"><span class="pre">aw.AgenticStep</span></code>-compatible runnable backed by a single <code class="docutils literal notranslate"><span class="pre">crewai.Agent</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.Conversation" title="coact.Conversation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Conversation</span></code></a>(*args, **kwargs)</p></td>
+<td><p>A live conversation with one agent session (see the module docstring).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.HostTool" title="coact.HostTool"><code class="xref py py-obj docutils literal notranslate"><span class="pre">HostTool</span></code></a>(name[, description, input_schema])</p></td>
+<td><p>A tool the host hands the session: its body is the host's <code class="docutils literal notranslate"><span class="pre">call</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#coact.IntegrationSpec" title="coact.IntegrationSpec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IntegrationSpec</span></code></a>(name[, description, ...])</p></td>
 <td><p>Target-neutral description of an integration to publish.</p></td>
@@ -517,6 +534,12 @@ don’t. Data, not code — extend or replace per policy.</p>
 </dd></dl>
 </dd></dl>
 <dl class="py class">
+<dt class="sig sig-object py" id="coact.Conversation">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">coact.</span></span><span class="sig-name descname"><span class="pre">Conversation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/converse.html#Conversation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.Conversation" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.Conversation'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Protocol" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>A live conversation with one agent session (see the module docstring).</p>
+</dd></dl>
+<dl class="py class">
 <dt class="sig sig-object py" id="coact.FieldProvenance">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">coact.</span></span><span class="sig-name descname"><span class="pre">FieldProvenance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">note</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/base.html#FieldProvenance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.FieldProvenance" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.FieldProvenance'">¶</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
@@ -527,6 +550,34 @@ don’t. Data, not code — extend or replace per policy.</p>
 </div>
 <dl class="field-list simple">
 </dl>
+</dd></dl>
+<dl class="py class">
+<dt class="sig sig-object py" id="coact.HostTool">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">coact.</span></span><span class="sig-name descname"><span class="pre">HostTool</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_schema</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;factory&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/converse.html#HostTool"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.HostTool" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.HostTool'">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></p>
+<p>A tool the host hands the session: its body is the host’s <code class="docutils literal notranslate"><span class="pre">call</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">HostTool</span><span class="o">.</span><span class="n">coerce</span><span class="p">({</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'board_show'</span><span class="p">,</span> <span class="s1">'description'</span><span class="p">:</span> <span class="s1">'Show cards.'</span><span class="p">})</span><span class="o">.</span><span class="n">input_schema</span>
+</span><span id="line-2"><span class="go">{'type': 'object', 'properties': {}}</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">HostTool</span><span class="o">.</span><span class="n">coerce</span><span class="p">({</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'clear'</span><span class="p">,</span> <span class="s1">'inputSchema'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'type'</span><span class="p">:</span> <span class="s1">'object'</span><span class="p">}})</span><span class="o">.</span><span class="n">input_schema</span>
+</span><span id="line-4"><span class="go">{'type': 'object', 'properties': {}}</span>
+</span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">HostTool</span><span class="o">.</span><span class="n">coerce</span><span class="p">({</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'board.show'</span><span class="p">})</span>
+</span><span id="line-6"><span class="gt">Traceback (most recent call last):</span>
+</span><span id="line-7"><span class="c">...</span>
+</span><span id="line-8"><span class="gr">ValueError</span>: <span class="n">tool name 'board.show' is not one a model accepts (letters, digits, '_' and '-', at most 64): map it first, e.g. with acture's commandIdToToolName</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="coact.HostTool.coerce">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">coerce</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/converse.html#HostTool.coerce"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.HostTool.coerce" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.HostTool.coerce'">¶</a></dt>
+<dd><p>From a <code class="docutils literal notranslate"><span class="pre">HostTool</span></code> or an MCP-style dict (<code class="docutils literal notranslate"><span class="pre">inputSchema</span></code> or <code class="docutils literal notranslate"><span class="pre">input_schema</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#coact.HostTool" title="coact.converse.HostTool"><code class="xref py py-class docutils literal notranslate"><span class="pre">HostTool</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
 </dd></dl>
 <dl class="py class">
 <dt class="sig sig-object py" id="coact.IntegrationSpec">
@@ -1120,6 +1171,29 @@ bind to real code (or supply a ref for) before it can run.</p></li>
 </dl>
 </dd></dl>
 <dl class="py function">
+<dt class="sig sig-object py" id="coact.api_key">
+<span class="sig-prename descclassname"><span class="pre">coact.</span></span><span class="sig-name descname"><span class="pre">api_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ANTHROPIC_API_KEY'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/converse.html#api_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.api_key" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.api_key'">¶</a></dt>
+<dd><p>A credential provider for a key the user brings (their API account pays).</p>
+<p><code class="docutils literal notranslate"><span class="pre">source</span></code> is the name of an environment variable holding the key, or a function
+that returns it (a byok store, a secrets manager). The key is read when a session
+starts, never earlier, and is handed only to that session’s environment, with the
+machine’s login token and any provider route blanked.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">env</span> <span class="o">=</span> <span class="n">api_key</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="s1">'sk-test'</span><span class="p">)()</span>
+</span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">env</span><span class="p">[</span><span class="s1">'ANTHROPIC_API_KEY'</span><span class="p">],</span> <span class="n">env</span><span class="p">[</span><span class="s1">'CLAUDE_CODE_OAUTH_TOKEN'</span><span class="p">],</span> <span class="n">env</span><span class="p">[</span><span class="s1">'ANTHROPIC_BASE_URL'</span><span class="p">]</span>
+</span><span id="line-3"><span class="go">('sk-test', '', '')</span>
+</span><span id="line-4"><span class="gp">&gt;&gt;&gt; </span><span class="n">api_key</span><span class="p">(</span><span class="s1">'COACT_NO_SUCH_VAR'</span><span class="p">)()</span>
+</span><span id="line-5"><span class="gt">Traceback (most recent call last):</span>
+</span><span id="line-6"><span class="c">...</span>
+</span><span id="line-7"><span class="gr">LookupError</span>: <span class="n">no API key: the environment variable COACT_NO_SUCH_VAR is empty or unset</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[[], <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
 <dt class="sig sig-object py" id="coact.back">
 <span class="sig-prename descclassname"><span class="pre">coact.</span></span><span class="sig-name descname"><span class="pre">back</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">agent</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/analysis.html#back"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.back" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.back'">¶</a></dt>
 <dd><p>Best-effort, <strong>lossy</strong> agent→skill extraction (harvest an agent into a skill).</p>
@@ -1156,6 +1230,28 @@ inverse of COMPLETE.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="coact.base.html#coact.base.AgentDefinition" title="coact.base.AgentDefinition"><code class="xref py py-class docutils literal notranslate"><span class="pre">AgentDefinition</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="coact.converse">
+<span class="sig-prename descclassname"><span class="pre">coact.</span></span><span class="sig-name descname"><span class="pre">converse</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">agent</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">tools</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runtime</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'sdk'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">policy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/converse.html#converse"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.converse" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.converse'">¶</a></dt>
+<dd><p>Open a conversation with <code class="docutils literal notranslate"><span class="pre">agent</span></code> (a definition, an agent <code class="docutils literal notranslate"><span class="pre">.md</span></code>, or a skill).</p>
+<p>Nothing starts until the first turn. <code class="docutils literal notranslate"><span class="pre">kwargs</span></code> go to the runtime (for <code class="docutils literal notranslate"><span class="pre">"sdk"</span></code>,
+see <code class="xref py py-class docutils literal notranslate"><span class="pre">SdkConversation</span></code>).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">ad</span> <span class="o">=</span> <span class="n">AgentDefinition</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s1">'helper'</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s1">'Helps.'</span><span class="p">,</span> <span class="n">prompt</span><span class="o">=</span><span class="s1">'Be brief.'</span><span class="p">)</span>
+</span><span id="line-2"><span class="gp">&gt;&gt;&gt; </span><span class="n">conv</span> <span class="o">=</span> <span class="n">converse</span><span class="p">(</span><span class="n">ad</span><span class="p">,</span> <span class="n">tools</span><span class="o">=</span><span class="p">[{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'board_show'</span><span class="p">,</span> <span class="s1">'description'</span><span class="p">:</span> <span class="s1">'Show cards.'</span><span class="p">}])</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">conv</span><span class="o">.</span><span class="n">session_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">,</span> <span class="p">[</span><span class="n">t</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">conv</span><span class="o">.</span><span class="n">tools</span><span class="p">]</span>
+</span><span id="line-4"><span class="go">(True, ['board_show'])</span>
+</span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">converse</span><span class="p">(</span><span class="n">ad</span><span class="p">,</span> <span class="n">runtime</span><span class="o">=</span><span class="s1">'nope'</span><span class="p">)</span>
+</span><span id="line-6"><span class="gt">Traceback (most recent call last):</span>
+</span><span id="line-7"><span class="c">...</span>
+</span><span id="line-8"><span class="gr">ValueError</span>: <span class="n">Unknown conversation runtime: 'nope'. Available: sdk</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#coact.Conversation" title="coact.converse.Conversation"><code class="xref py py-class docutils literal notranslate"><span class="pre">Conversation</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1369,6 +1465,24 @@ the offending tools (never silently dropped).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="coact.base.html#coact.base.AgentPlan" title="coact.base.AgentPlan"><code class="xref py py-class docutils literal notranslate"><span class="pre">AgentPlan</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="coact.plan_login">
+<span class="sig-prename descclassname"><span class="pre">coact.</span></span><span class="sig-name descname"><span class="pre">plan_login</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/converse.html#plan_login"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.plan_login" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.plan_login'">¶</a></dt>
+<dd><p>The default: the login already on the machine answers (its plan pays).</p>
+<p>Blanks any API key and provider route the host’s environment holds, because
+<code class="docutils literal notranslate"><span class="pre">claude</span></code> prefers those to the login. It reads nothing: the login stays where
+<code class="docutils literal notranslate"><span class="pre">claude</span></code> keeps it (on a server, <code class="docutils literal notranslate"><span class="pre">CLAUDE_CODE_OAUTH_TOKEN</span></code> is that login, and is
+left alone).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">plan_login</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="s1">''</span><span class="p">)</span> <span class="o">==</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ROUTING_VARS</span><span class="p">)</span>
+</span><span id="line-2"><span class="go">True</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1781,7 +1895,12 @@ spelling, <code class="docutils literal notranslate"><span class="pre">model</sp
 <li><a :data-current="activeSection === '#coact.CompletionPolicy.write_keywords'" class="reference internal" href="#coact.CompletionPolicy.write_keywords"><code class="docutils literal notranslate"><span class="pre">CompletionPolicy.write_keywords</span></code></a></li>
 </ul>
 </li>
+<li><a :data-current="activeSection === '#coact.Conversation'" class="reference internal" href="#coact.Conversation"><code class="docutils literal notranslate"><span class="pre">Conversation</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.FieldProvenance'" class="reference internal" href="#coact.FieldProvenance"><code class="docutils literal notranslate"><span class="pre">FieldProvenance</span></code></a></li>
+<li><a :data-current="activeSection === '#coact.HostTool'" class="reference internal" href="#coact.HostTool"><code class="docutils literal notranslate"><span class="pre">HostTool</span></code></a><ul>
+<li><a :data-current="activeSection === '#coact.HostTool.coerce'" class="reference internal" href="#coact.HostTool.coerce"><code class="docutils literal notranslate"><span class="pre">HostTool.coerce()</span></code></a></li>
+</ul>
+</li>
 <li><a :data-current="activeSection === '#coact.IntegrationSpec'" class="reference internal" href="#coact.IntegrationSpec"><code class="docutils literal notranslate"><span class="pre">IntegrationSpec</span></code></a><ul>
 <li><a :data-current="activeSection === '#coact.IntegrationSpec.is_empty'" class="reference internal" href="#coact.IntegrationSpec.is_empty"><code class="docutils literal notranslate"><span class="pre">IntegrationSpec.is_empty()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.IntegrationSpec.render'" class="reference internal" href="#coact.IntegrationSpec.render"><code class="docutils literal notranslate"><span class="pre">IntegrationSpec.render()</span></code></a></li>
@@ -1850,8 +1969,10 @@ spelling, <code class="docutils literal notranslate"><span class="pre">model</sp
 </ul>
 </li>
 <li><a :data-current="activeSection === '#coact.agents_dir'" class="reference internal" href="#coact.agents_dir"><code class="docutils literal notranslate"><span class="pre">agents_dir()</span></code></a></li>
+<li><a :data-current="activeSection === '#coact.api_key'" class="reference internal" href="#coact.api_key"><code class="docutils literal notranslate"><span class="pre">api_key()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.back'" class="reference internal" href="#coact.back"><code class="docutils literal notranslate"><span class="pre">back()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.complete'" class="reference internal" href="#coact.complete"><code class="docutils literal notranslate"><span class="pre">complete()</span></code></a></li>
+<li><a :data-current="activeSection === '#coact.converse'" class="reference internal" href="#coact.converse"><code class="docutils literal notranslate"><span class="pre">converse()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.diff'" class="reference internal" href="#coact.diff"><code class="docutils literal notranslate"><span class="pre">diff()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.emit_agent'" class="reference internal" href="#coact.emit_agent"><code class="docutils literal notranslate"><span class="pre">emit_agent()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.estimate'" class="reference internal" href="#coact.estimate"><code class="docutils literal notranslate"><span class="pre">estimate()</span></code></a></li>
@@ -1861,6 +1982,7 @@ spelling, <code class="docutils literal notranslate"><span class="pre">model</sp
 <li><a :data-current="activeSection === '#coact.inventory'" class="reference internal" href="#coact.inventory"><code class="docutils literal notranslate"><span class="pre">inventory()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.parse_coact_meta'" class="reference internal" href="#coact.parse_coact_meta"><code class="docutils literal notranslate"><span class="pre">parse_coact_meta()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.plan_completion'" class="reference internal" href="#coact.plan_completion"><code class="docutils literal notranslate"><span class="pre">plan_completion()</span></code></a></li>
+<li><a :data-current="activeSection === '#coact.plan_login'" class="reference internal" href="#coact.plan_login"><code class="docutils literal notranslate"><span class="pre">plan_login()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.publish'" class="reference internal" href="#coact.publish"><code class="docutils literal notranslate"><span class="pre">publish()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.publish_mcpb'" class="reference internal" href="#coact.publish_mcpb"><code class="docutils literal notranslate"><span class="pre">publish_mcpb()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.publish_remote'" class="reference internal" href="#coact.publish_remote"><code class="docutils literal notranslate"><span class="pre">publish_remote()</span></code></a></li>

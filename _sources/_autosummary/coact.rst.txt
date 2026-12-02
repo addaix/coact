@@ -17,6 +17,9 @@
       realize_litellm
       realize_langgraph
       realize_crewai
+      converse
+      plan_login
+      api_key
       integration_spec_from
       integration_spec_from_description
       publish
@@ -55,6 +58,8 @@
       RunnableLLMAgent
       RunnableLLMGraphAgent
       RunnableCrewAIAgent
+      Conversation
+      HostTool
       IntegrationSpec
       ToolSpec
       PublishResult
