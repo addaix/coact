@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-24T01:02:51Z",
+  "built_at": "2026-12-02T09:14:00Z",
   "package": {
     "name": "coact",
-    "version": "0.0.4",
+    "version": "0.0.5",
     "display_name": "coact",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "b1d11ebdf20f873853618f9468ad9951e0f8caec",
-    "short_commit": "b1d11eb",
+    "commit": "93a22a639ddace5fd159d88ec226dc2cd7ea8308",
+    "short_commit": "93a22a6",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/coact",
-    "commit_url": "https://github.com/addaix/coact/commit/b1d11ebdf20f873853618f9468ad9951e0f8caec",
+    "commit_url": "https://github.com/addaix/coact/commit/93a22a639ddace5fd159d88ec226dc2cd7ea8308",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/coact",
-    "sha": "b1d11ebdf20f873853618f9468ad9951e0f8caec",
+    "sha": "93a22a639ddace5fd159d88ec226dc2cd7ea8308",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45301817213",
-    "run_url": "https://github.com/addaix/coact/actions/runs/45301817213",
+    "run_id": "46848688944",
+    "run_url": "https://github.com/addaix/coact/actions/runs/46848688944",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.0.5",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/coact && cd coact\ngit checkout b1d11ebdf20f873853618f9468ad9951e0f8caec\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/coact && cd coact\ngit checkout 93a22a639ddace5fd159d88ec226dc2cd7ea8308\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.0.4) is behind the latest release on PyPI (0.0.5): `pip install coact` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

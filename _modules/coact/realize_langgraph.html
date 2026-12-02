@@ -388,167 +388,169 @@
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableLLMGraphAgent.build_state">[docs]</a>
 </span><span id="line-196">    <span class="k">def</span><span class="w"> </span><span class="nf">build_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 </span><span id="line-197"><span class="w">        </span><span class="sd">"""Build the LangGraph input state (a single user message)."""</span>
-</span><span id="line-198">        <span class="n">content</span> <span class="o">=</span> <span class="n">input_data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_data</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">_to_user_text</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
-</span><span id="line-199">        <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">content</span><span class="p">}]}</span></div>
+</span><span id="line-198">        <span class="n">content</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-199">            <span class="n">input_data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_data</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">_to_user_text</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
+</span><span id="line-200">        <span class="p">)</span>
+</span><span id="line-201">        <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">content</span><span class="p">}]}</span></div>
 
-</span><span id="line-200">
+</span><span id="line-202">
 <div class="viewcode-block" id="RunnableLLMGraphAgent.execute">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableLLMGraphAgent.execute">[docs]</a>
-</span><span id="line-201">    <span class="k">def</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span>
-</span><span id="line-202">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-203">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-</span><span id="line-204"><span class="w">        </span><span class="sd">"""Run the agent over ``input_data``; return ``(artifact, info)`` (aw protocol).</span>
-</span><span id="line-205">
-</span><span id="line-206"><span class="sd">        ``context`` is accepted for ``aw.AgenticStep`` compatibility and ignored.</span>
-</span><span id="line-207"><span class="sd">        Uses the native ``structured_response`` when the graph returns one; otherwise</span>
-</span><span id="line-208"><span class="sd">        falls back to JSON-parsing the final message text (graceful, like litellm) —</span>
-</span><span id="line-209"><span class="sd">        langchain may omit ``structured_response`` even when a schema was requested.</span>
-</span><span id="line-210"><span class="sd">        """</span>
-</span><span id="line-211">        <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_agent</span><span class="p">()</span>
-</span><span id="line-212">        <span class="n">runner</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">runner</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">g</span><span class="p">,</span> <span class="n">s</span><span class="p">:</span> <span class="n">g</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
-</span><span id="line-213">        <span class="n">result</span> <span class="o">=</span> <span class="n">runner</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_state</span><span class="p">(</span><span class="n">input_data</span><span class="p">))</span>
-</span><span id="line-214">        <span class="n">has_schema</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">())</span>
-</span><span id="line-215">        <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-216">        <span class="n">structured</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-217">            <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structured_response"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-218">        <span class="p">)</span>
-</span><span id="line-219">        <span class="k">if</span> <span class="n">has_schema</span> <span class="ow">and</span> <span class="n">structured</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-220">            <span class="n">artifact</span> <span class="o">=</span> <span class="n">_structured_to_dict</span><span class="p">(</span><span class="n">structured</span><span class="p">)</span>
-</span><span id="line-221">            <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="line-222">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-223">            <span class="n">text</span> <span class="o">=</span> <span class="n">_final_text</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-</span><span id="line-224">            <span class="k">if</span> <span class="n">text</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-225">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">result</span>  <span class="c1"># unexpected shape: surface raw (mirrors litellm)</span>
-</span><span id="line-226">            <span class="k">elif</span> <span class="n">has_schema</span><span class="p">:</span>
-</span><span id="line-227">                <span class="n">parsed</span> <span class="o">=</span> <span class="n">_try_json</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span id="line-228">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">parsed</span> <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">text</span>
-</span><span id="line-229">            <span class="k">else</span><span class="p">:</span>
-</span><span id="line-230">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">text</span>
-</span><span id="line-231">        <span class="n">_</span><span class="p">,</span> <span class="n">unbound</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_tools</span><span class="p">()</span>
-</span><span id="line-232">        <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-233">            <span class="s2">"agent"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-234">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
-</span><span id="line-235">            <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"langgraph"</span><span class="p">,</span>
-</span><span id="line-236">            <span class="s2">"structured"</span><span class="p">:</span> <span class="n">has_schema</span><span class="p">,</span>
-</span><span id="line-237">            <span class="s2">"structured_response_used"</span><span class="p">:</span> <span class="n">structured_used</span><span class="p">,</span>
-</span><span id="line-238">            <span class="s2">"unbound_tools"</span><span class="p">:</span> <span class="n">unbound</span><span class="p">,</span>
-</span><span id="line-239">            <span class="s2">"raw"</span><span class="p">:</span> <span class="n">result</span><span class="p">,</span>
-</span><span id="line-240">        <span class="p">}</span>
-</span><span id="line-241">        <span class="k">return</span> <span class="n">artifact</span><span class="p">,</span> <span class="n">info</span></div>
+</span><span id="line-203">    <span class="k">def</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span>
+</span><span id="line-204">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-205">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span id="line-206"><span class="w">        </span><span class="sd">"""Run the agent over ``input_data``; return ``(artifact, info)`` (aw protocol).</span>
+</span><span id="line-207">
+</span><span id="line-208"><span class="sd">        ``context`` is accepted for ``aw.AgenticStep`` compatibility and ignored.</span>
+</span><span id="line-209"><span class="sd">        Uses the native ``structured_response`` when the graph returns one; otherwise</span>
+</span><span id="line-210"><span class="sd">        falls back to JSON-parsing the final message text (graceful, like litellm) —</span>
+</span><span id="line-211"><span class="sd">        langchain may omit ``structured_response`` even when a schema was requested.</span>
+</span><span id="line-212"><span class="sd">        """</span>
+</span><span id="line-213">        <span class="n">graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_agent</span><span class="p">()</span>
+</span><span id="line-214">        <span class="n">runner</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">runner</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">g</span><span class="p">,</span> <span class="n">s</span><span class="p">:</span> <span class="n">g</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
+</span><span id="line-215">        <span class="n">result</span> <span class="o">=</span> <span class="n">runner</span><span class="p">(</span><span class="n">graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_state</span><span class="p">(</span><span class="n">input_data</span><span class="p">))</span>
+</span><span id="line-216">        <span class="n">has_schema</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">())</span>
+</span><span id="line-217">        <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-218">        <span class="n">structured</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-219">            <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"structured_response"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-220">        <span class="p">)</span>
+</span><span id="line-221">        <span class="k">if</span> <span class="n">has_schema</span> <span class="ow">and</span> <span class="n">structured</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-222">            <span class="n">artifact</span> <span class="o">=</span> <span class="n">_structured_to_dict</span><span class="p">(</span><span class="n">structured</span><span class="p">)</span>
+</span><span id="line-223">            <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="line-224">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-225">            <span class="n">text</span> <span class="o">=</span> <span class="n">_final_text</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</span><span id="line-226">            <span class="k">if</span> <span class="n">text</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-227">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">result</span>  <span class="c1"># unexpected shape: surface raw (mirrors litellm)</span>
+</span><span id="line-228">            <span class="k">elif</span> <span class="n">has_schema</span><span class="p">:</span>
+</span><span id="line-229">                <span class="n">parsed</span> <span class="o">=</span> <span class="n">_try_json</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span id="line-230">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">parsed</span> <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">text</span>
+</span><span id="line-231">            <span class="k">else</span><span class="p">:</span>
+</span><span id="line-232">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">text</span>
+</span><span id="line-233">        <span class="n">_</span><span class="p">,</span> <span class="n">unbound</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_tools</span><span class="p">()</span>
+</span><span id="line-234">        <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-235">            <span class="s2">"agent"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-236">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
+</span><span id="line-237">            <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"langgraph"</span><span class="p">,</span>
+</span><span id="line-238">            <span class="s2">"structured"</span><span class="p">:</span> <span class="n">has_schema</span><span class="p">,</span>
+</span><span id="line-239">            <span class="s2">"structured_response_used"</span><span class="p">:</span> <span class="n">structured_used</span><span class="p">,</span>
+</span><span id="line-240">            <span class="s2">"unbound_tools"</span><span class="p">:</span> <span class="n">unbound</span><span class="p">,</span>
+</span><span id="line-241">            <span class="s2">"raw"</span><span class="p">:</span> <span class="n">result</span><span class="p">,</span>
+</span><span id="line-242">        <span class="p">}</span>
+</span><span id="line-243">        <span class="k">return</span> <span class="n">artifact</span><span class="p">,</span> <span class="n">info</span></div>
 </div>
 
-</span><span id="line-242">
-</span><span id="line-243">
-</span><span id="line-244"><span class="k">def</span><span class="w"> </span><span class="nf">_default_langgraph_factory</span><span class="p">(</span>
-</span><span id="line-245">    <span class="o">*</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">tools</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">system_prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">response_format</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
-</span><span id="line-246"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-247"><span class="w">    </span><span class="sd">"""Build a ``CompiledStateGraph`` via ``create_agent`` (or ``create_react_agent``).</span>
-</span><span id="line-248">
-</span><span id="line-249"><span class="sd">    Prefers the modern ``langchain.agents.create_agent`` (``system_prompt=``); on an</span>
-</span><span id="line-250"><span class="sd">    older install without it, falls back to ``langgraph.prebuilt.create_react_agent``</span>
-</span><span id="line-251"><span class="sd">    (``prompt=`` and positional ``tools``), normalizing both behind one kwarg set.</span>
-</span><span id="line-252"><span class="sd">    """</span>
-</span><span id="line-253">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-254">        <span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
-</span><span id="line-255">
-</span><span id="line-256">        <span class="k">return</span> <span class="n">create_agent</span><span class="p">(</span>
-</span><span id="line-257">            <span class="n">model</span><span class="p">,</span>
-</span><span id="line-258">            <span class="n">tools</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-259">            <span class="n">system_prompt</span><span class="o">=</span><span class="n">system_prompt</span><span class="p">,</span>
-</span><span id="line-260">            <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">,</span>
-</span><span id="line-261">            <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-262">        <span class="p">)</span>
-</span><span id="line-263">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="line-264">        <span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.prebuilt</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_react_agent</span>
-</span><span id="line-265">
-</span><span id="line-266">        <span class="k">return</span> <span class="n">create_react_agent</span><span class="p">(</span>
-</span><span id="line-267">            <span class="n">model</span><span class="p">,</span>
-</span><span id="line-268">            <span class="n">tools</span> <span class="ow">or</span> <span class="p">[],</span>
-</span><span id="line-269">            <span class="n">prompt</span><span class="o">=</span><span class="n">system_prompt</span><span class="p">,</span>
-</span><span id="line-270">            <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">,</span>
-</span><span id="line-271">            <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-272">        <span class="p">)</span>
-</span><span id="line-273">
-</span><span id="line-274">
-</span><span id="line-275"><span class="k">def</span><span class="w"> </span><span class="nf">_final_text</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-276"><span class="w">    </span><span class="sd">"""Extract the final assistant text from a LangGraph result dict, else ``None``.</span>
-</span><span id="line-277">
-</span><span id="line-278"><span class="sd">    Reads ``result['messages'][-1].content`` (getattr/dict-guarded), joining a</span>
-</span><span id="line-279"><span class="sd">    multi-part content list into one string.</span>
-</span><span id="line-280"><span class="sd">    """</span>
-</span><span id="line-281">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-282">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-283">    <span class="n">messages</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span>
-</span><span id="line-284">    <span class="k">if</span> <span class="ow">not</span> <span class="n">messages</span><span class="p">:</span>
-</span><span id="line-285">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-286">    <span class="n">last</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
-</span><span id="line-287">    <span class="n">content</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-288">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-289">        <span class="n">content</span> <span class="o">=</span> <span class="n">last</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
-</span><span id="line-290">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-291">        <span class="k">return</span> <span class="n">content</span>
-</span><span id="line-292">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span id="line-293">        <span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-294">        <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
-</span><span id="line-295">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-296">                <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
-</span><span id="line-297">            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-298">                <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">block</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span>
-</span><span id="line-299">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="k">if</span> <span class="n">parts</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-</span><span id="line-300">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-301">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-302">    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-</span><span id="line-303">
-</span><span id="line-304">
-</span><span id="line-305"><span class="k">def</span><span class="w"> </span><span class="nf">_structured_to_dict</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-306"><span class="w">    </span><span class="sd">"""A pydantic ``BaseModel`` -&gt; ``dict`` via ``model_dump()``; anything else as-is."""</span>
-</span><span id="line-307">    <span class="n">dump</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"model_dump"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-308">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">dump</span><span class="p">):</span>
-</span><span id="line-309">        <span class="k">return</span> <span class="n">dump</span><span class="p">()</span>
-</span><span id="line-310">    <span class="k">return</span> <span class="n">value</span>
-</span><span id="line-311">
-</span><span id="line-312">
+</span><span id="line-244">
+</span><span id="line-245">
+</span><span id="line-246"><span class="k">def</span><span class="w"> </span><span class="nf">_default_langgraph_factory</span><span class="p">(</span>
+</span><span id="line-247">    <span class="o">*</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">tools</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">system_prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">response_format</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="line-248"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-249"><span class="w">    </span><span class="sd">"""Build a ``CompiledStateGraph`` via ``create_agent`` (or ``create_react_agent``).</span>
+</span><span id="line-250">
+</span><span id="line-251"><span class="sd">    Prefers the modern ``langchain.agents.create_agent`` (``system_prompt=``); on an</span>
+</span><span id="line-252"><span class="sd">    older install without it, falls back to ``langgraph.prebuilt.create_react_agent``</span>
+</span><span id="line-253"><span class="sd">    (``prompt=`` and positional ``tools``), normalizing both behind one kwarg set.</span>
+</span><span id="line-254"><span class="sd">    """</span>
+</span><span id="line-255">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-256">        <span class="kn">from</span><span class="w"> </span><span class="nn">langchain.agents</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_agent</span>
+</span><span id="line-257">
+</span><span id="line-258">        <span class="k">return</span> <span class="n">create_agent</span><span class="p">(</span>
+</span><span id="line-259">            <span class="n">model</span><span class="p">,</span>
+</span><span id="line-260">            <span class="n">tools</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-261">            <span class="n">system_prompt</span><span class="o">=</span><span class="n">system_prompt</span><span class="p">,</span>
+</span><span id="line-262">            <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">,</span>
+</span><span id="line-263">            <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-264">        <span class="p">)</span>
+</span><span id="line-265">    <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="line-266">        <span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.prebuilt</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_react_agent</span>
+</span><span id="line-267">
+</span><span id="line-268">        <span class="k">return</span> <span class="n">create_react_agent</span><span class="p">(</span>
+</span><span id="line-269">            <span class="n">model</span><span class="p">,</span>
+</span><span id="line-270">            <span class="n">tools</span> <span class="ow">or</span> <span class="p">[],</span>
+</span><span id="line-271">            <span class="n">prompt</span><span class="o">=</span><span class="n">system_prompt</span><span class="p">,</span>
+</span><span id="line-272">            <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">,</span>
+</span><span id="line-273">            <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-274">        <span class="p">)</span>
+</span><span id="line-275">
+</span><span id="line-276">
+</span><span id="line-277"><span class="k">def</span><span class="w"> </span><span class="nf">_final_text</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-278"><span class="w">    </span><span class="sd">"""Extract the final assistant text from a LangGraph result dict, else ``None``.</span>
+</span><span id="line-279">
+</span><span id="line-280"><span class="sd">    Reads ``result['messages'][-1].content`` (getattr/dict-guarded), joining a</span>
+</span><span id="line-281"><span class="sd">    multi-part content list into one string.</span>
+</span><span id="line-282"><span class="sd">    """</span>
+</span><span id="line-283">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-284">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-285">    <span class="n">messages</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span>
+</span><span id="line-286">    <span class="k">if</span> <span class="ow">not</span> <span class="n">messages</span><span class="p">:</span>
+</span><span id="line-287">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-288">    <span class="n">last</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span><span id="line-289">    <span class="n">content</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-290">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-291">        <span class="n">content</span> <span class="o">=</span> <span class="n">last</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
+</span><span id="line-292">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-293">        <span class="k">return</span> <span class="n">content</span>
+</span><span id="line-294">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span id="line-295">        <span class="n">parts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-296">        <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+</span><span id="line-297">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-298">                <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">block</span><span class="p">)</span>
+</span><span id="line-299">            <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"text"</span><span class="p">),</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-300">                <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">block</span><span class="p">[</span><span class="s2">"text"</span><span class="p">])</span>
+</span><span id="line-301">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="k">if</span> <span class="n">parts</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</span><span id="line-302">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-303">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-304">    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</span><span id="line-305">
+</span><span id="line-306">
+</span><span id="line-307"><span class="k">def</span><span class="w"> </span><span class="nf">_structured_to_dict</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-308"><span class="w">    </span><span class="sd">"""A pydantic ``BaseModel`` -&gt; ``dict`` via ``model_dump()``; anything else as-is."""</span>
+</span><span id="line-309">    <span class="n">dump</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"model_dump"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-310">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">dump</span><span class="p">):</span>
+</span><span id="line-311">        <span class="k">return</span> <span class="n">dump</span><span class="p">()</span>
+</span><span id="line-312">    <span class="k">return</span> <span class="n">value</span>
+</span><span id="line-313">
+</span><span id="line-314">
 <div class="viewcode-block" id="realize_langgraph">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.realize_langgraph">[docs]</a>
-</span><span id="line-313"><span class="k">def</span><span class="w"> </span><span class="nf">realize_langgraph</span><span class="p">(</span>
-</span><span id="line-314">    <span class="n">target</span><span class="p">:</span> <span class="n">RealizeTarget</span><span class="p">,</span>
-</span><span id="line-315">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-316">    <span class="n">model_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-317">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span><span class="p">,</span>
-</span><span id="line-318">    <span class="n">factory</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-319">    <span class="n">runner</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-320">    <span class="n">tools_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-321">    <span class="n">structured_strategy</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
-</span><span id="line-322">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="line-323">    <span class="n">policy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CompletionPolicy</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-324"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RunnableLLMGraphAgent</span><span class="p">:</span>
-</span><span id="line-325"><span class="w">    </span><span class="sd">"""Realize one agent as a LangGraph-backed :class:`RunnableLLMGraphAgent` (aw-compatible).</span>
-</span><span id="line-326">
-</span><span id="line-327"><span class="sd">    ``model_map`` overrides how coact selectors (``sonnet``/``opus``/``haiku``) map to</span>
-</span><span id="line-328"><span class="sd">    langchain ``provider:model`` strings. ``tools_map`` opt-in binds host-resolved tool</span>
-</span><span id="line-329"><span class="sd">    *names* to Python callables (D12). ``factory`` injects the graph builder for</span>
-</span><span id="line-330"><span class="sd">    testing. Raises if asked to realize more than one agent (topology is out — D8).</span>
-</span><span id="line-331"><span class="sd">    """</span>
-</span><span id="line-332">    <span class="n">agents</span> <span class="o">=</span> <span class="n">coerce_agents</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
-</span><span id="line-333">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="line-334">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-335">            <span class="sa">f</span><span class="s2">"backend='langgraph' realizes exactly one agent; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
-</span><span id="line-336">            <span class="s2">"Realize each separately (topology is out of scope — DECISIONS D8)."</span>
-</span><span id="line-337">        <span class="p">)</span>
-</span><span id="line-338">    <span class="k">return</span> <span class="n">RunnableLLMGraphAgent</span><span class="p">(</span>
-</span><span id="line-339">        <span class="n">agent_def</span><span class="o">=</span><span class="n">agents</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-</span><span id="line-340">        <span class="n">model_map</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">model_map</span><span class="p">)</span> <span class="k">if</span> <span class="n">model_map</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">),</span>
-</span><span id="line-341">        <span class="n">default_model</span><span class="o">=</span><span class="n">default_model</span><span class="p">,</span>
-</span><span id="line-342">        <span class="n">factory</span><span class="o">=</span><span class="n">factory</span><span class="p">,</span>
-</span><span id="line-343">        <span class="n">runner</span><span class="o">=</span><span class="n">runner</span><span class="p">,</span>
-</span><span id="line-344">        <span class="n">tools_map</span><span class="o">=</span><span class="n">tools_map</span><span class="p">,</span>
-</span><span id="line-345">        <span class="n">structured_strategy</span><span class="o">=</span><span class="n">structured_strategy</span><span class="p">,</span>
-</span><span id="line-346">        <span class="n">use_response_format</span><span class="o">=</span><span class="n">use_response_format</span><span class="p">,</span>
-</span><span id="line-347">    <span class="p">)</span></div>
+</span><span id="line-315"><span class="k">def</span><span class="w"> </span><span class="nf">realize_langgraph</span><span class="p">(</span>
+</span><span id="line-316">    <span class="n">target</span><span class="p">:</span> <span class="n">RealizeTarget</span><span class="p">,</span>
+</span><span id="line-317">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-318">    <span class="n">model_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-319">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span><span class="p">,</span>
+</span><span id="line-320">    <span class="n">factory</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-321">    <span class="n">runner</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-322">    <span class="n">tools_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-323">    <span class="n">structured_strategy</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
+</span><span id="line-324">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="line-325">    <span class="n">policy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CompletionPolicy</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-326"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RunnableLLMGraphAgent</span><span class="p">:</span>
+</span><span id="line-327"><span class="w">    </span><span class="sd">"""Realize one agent as a LangGraph-backed :class:`RunnableLLMGraphAgent` (aw-compatible).</span>
+</span><span id="line-328">
+</span><span id="line-329"><span class="sd">    ``model_map`` overrides how coact selectors (``sonnet``/``opus``/``haiku``) map to</span>
+</span><span id="line-330"><span class="sd">    langchain ``provider:model`` strings. ``tools_map`` opt-in binds host-resolved tool</span>
+</span><span id="line-331"><span class="sd">    *names* to Python callables (D12). ``factory`` injects the graph builder for</span>
+</span><span id="line-332"><span class="sd">    testing. Raises if asked to realize more than one agent (topology is out — D8).</span>
+</span><span id="line-333"><span class="sd">    """</span>
+</span><span id="line-334">    <span class="n">agents</span> <span class="o">=</span> <span class="n">coerce_agents</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
+</span><span id="line-335">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="line-336">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-337">            <span class="sa">f</span><span class="s2">"backend='langgraph' realizes exactly one agent; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
+</span><span id="line-338">            <span class="s2">"Realize each separately (topology is out of scope — DECISIONS D8)."</span>
+</span><span id="line-339">        <span class="p">)</span>
+</span><span id="line-340">    <span class="k">return</span> <span class="n">RunnableLLMGraphAgent</span><span class="p">(</span>
+</span><span id="line-341">        <span class="n">agent_def</span><span class="o">=</span><span class="n">agents</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+</span><span id="line-342">        <span class="n">model_map</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">model_map</span><span class="p">)</span> <span class="k">if</span> <span class="n">model_map</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">),</span>
+</span><span id="line-343">        <span class="n">default_model</span><span class="o">=</span><span class="n">default_model</span><span class="p">,</span>
+</span><span id="line-344">        <span class="n">factory</span><span class="o">=</span><span class="n">factory</span><span class="p">,</span>
+</span><span id="line-345">        <span class="n">runner</span><span class="o">=</span><span class="n">runner</span><span class="p">,</span>
+</span><span id="line-346">        <span class="n">tools_map</span><span class="o">=</span><span class="n">tools_map</span><span class="p">,</span>
+</span><span id="line-347">        <span class="n">structured_strategy</span><span class="o">=</span><span class="n">structured_strategy</span><span class="p">,</span>
+</span><span id="line-348">        <span class="n">use_response_format</span><span class="o">=</span><span class="n">use_response_format</span><span class="p">,</span>
+</span><span id="line-349">    <span class="p">)</span></div>
 
-</span><span id="line-348">
-</span><span id="line-349">
-</span><span id="line-350"><span class="n">backends</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"langgraph"</span><span class="p">,</span> <span class="n">realize_langgraph</span><span class="p">)</span>
+</span><span id="line-350">
+</span><span id="line-351">
+</span><span id="line-352"><span class="n">backends</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"langgraph"</span><span class="p">,</span> <span class="n">realize_langgraph</span><span class="p">)</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -562,7 +564,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=8c5712d9"></script>
+    <script src="../../_static/documentation_options.js?v=282f96c0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

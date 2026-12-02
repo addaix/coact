@@ -318,176 +318,182 @@
 </span><span id="line-125">            <span class="k">for</span> <span class="n">ref</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tools</span><span class="p">:</span>
 </span><span id="line-126">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    - </span><span class="si">{</span><span class="n">ref</span><span class="si">}</span><span class="s2">  [ref]"</span><span class="p">)</span>
 </span><span id="line-127">            <span class="k">for</span> <span class="n">ts</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool_specs</span><span class="p">:</span>
-</span><span id="line-128">                <span class="n">tag</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"bound -&gt; </span><span class="si">{</span><span class="n">ts</span><span class="o">.</span><span class="n">handler</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">ts</span><span class="o">.</span><span class="n">is_bound</span><span class="p">()</span> <span class="k">else</span> <span class="s2">"proposed (no handler)"</span>
-</span><span id="line-129">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    - </span><span class="si">{</span><span class="n">ts</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">  [</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
-</span><span id="line-130">                <span class="k">if</span> <span class="n">ts</span><span class="o">.</span><span class="n">description</span><span class="p">:</span>
-</span><span id="line-131">                    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"        </span><span class="si">{</span><span class="n">ts</span><span class="o">.</span><span class="n">description</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-132">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="p">:</span>
-</span><span id="line-133">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"  resources: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="p">))</span>
-</span><span id="line-134">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">prompts</span><span class="p">:</span>
-</span><span id="line-135">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"  prompts: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">prompts</span><span class="p">))</span>
-</span><span id="line-136">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool_specs</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">runnable</span><span class="p">:</span>
-</span><span id="line-137">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-138">                <span class="s2">"  NOTE: design draft — no tool is bound to importable code. Bind "</span>
-</span><span id="line-139">                <span class="s2">"each tool to a 'module:function' handler (or supply refs) before "</span>
-</span><span id="line-140">                <span class="s2">"building a runnable .mcpb."</span>
-</span><span id="line-141">            <span class="p">)</span>
-</span><span id="line-142">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
+</span><span id="line-128">                <span class="n">tag</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-129">                    <span class="sa">f</span><span class="s2">"bound -&gt; </span><span class="si">{</span><span class="n">ts</span><span class="o">.</span><span class="n">handler</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="line-130">                    <span class="k">if</span> <span class="n">ts</span><span class="o">.</span><span class="n">is_bound</span><span class="p">()</span>
+</span><span id="line-131">                    <span class="k">else</span> <span class="s2">"proposed (no handler)"</span>
+</span><span id="line-132">                <span class="p">)</span>
+</span><span id="line-133">                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"    - </span><span class="si">{</span><span class="n">ts</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">  [</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
+</span><span id="line-134">                <span class="k">if</span> <span class="n">ts</span><span class="o">.</span><span class="n">description</span><span class="p">:</span>
+</span><span id="line-135">                    <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"        </span><span class="si">{</span><span class="n">ts</span><span class="o">.</span><span class="n">description</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-136">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="p">:</span>
+</span><span id="line-137">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"  resources: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">resources</span><span class="p">))</span>
+</span><span id="line-138">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">prompts</span><span class="p">:</span>
+</span><span id="line-139">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"  prompts: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">prompts</span><span class="p">))</span>
+</span><span id="line-140">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tool_specs</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">runnable</span><span class="p">:</span>
+</span><span id="line-141">            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-142">                <span class="s2">"  NOTE: design draft — no tool is bound to importable code. Bind "</span>
+</span><span id="line-143">                <span class="s2">"each tool to a 'module:function' handler (or supply refs) before "</span>
+</span><span id="line-144">                <span class="s2">"building a runnable .mcpb."</span>
+</span><span id="line-145">            <span class="p">)</span>
+</span><span id="line-146">        <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span></div>
 </div>
 
-</span><span id="line-143">
-</span><span id="line-144">
+</span><span id="line-147">
+</span><span id="line-148">
 <div class="viewcode-block" id="integration_spec_from">
 <a class="viewcode-back" href="../../_autosummary/coact.integration.html#coact.integration_spec_from">[docs]</a>
-</span><span id="line-145"><span class="k">def</span><span class="w"> </span><span class="nf">integration_spec_from</span><span class="p">(</span>
-</span><span id="line-146">    <span class="n">source</span><span class="p">:</span> <span class="n">IntegrationSource</span><span class="p">,</span>
-</span><span id="line-147">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-148">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-149">    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="line-150">    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"0.1.0"</span><span class="p">,</span>
-</span><span id="line-151">    <span class="n">author</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-152"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntegrationSpec</span><span class="p">:</span>
-</span><span id="line-153"><span class="w">    </span><span class="sd">"""Coerce a capability source into an :class:`IntegrationSpec`.</span>
-</span><span id="line-154">
-</span><span id="line-155"><span class="sd">    Accepts (and flattens lists of): a prebuilt :class:`IntegrationSpec`, a</span>
-</span><span id="line-156"><span class="sd">    ``'module:function'`` ref string, a live callable (its</span>
-</span><span id="line-157"><span class="sd">    ``__module__:__qualname__`` becomes the ref), or a skill source carrying a</span>
-</span><span id="line-158"><span class="sd">    ``coact: mcp:`` block. The resulting ``name`` is kebab-cased so it is a safe,</span>
-</span><span id="line-159"><span class="sd">    machine-readable bundle identifier.</span>
-</span><span id="line-160">
-</span><span id="line-161"><span class="sd">    &gt;&gt;&gt; integration_spec_from(['os.path:basename'], name='paths').tools</span>
-</span><span id="line-162"><span class="sd">    ['os.path:basename']</span>
-</span><span id="line-163"><span class="sd">    &gt;&gt;&gt; integration_spec_from('os.path:basename', name='My Tools').name</span>
-</span><span id="line-164"><span class="sd">    'my-tools'</span>
-</span><span id="line-165"><span class="sd">    """</span>
-</span><span id="line-166">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">IntegrationSpec</span><span class="p">):</span>
-</span><span id="line-167">        <span class="k">return</span> <span class="n">source</span>
-</span><span id="line-168">
-</span><span id="line-169">    <span class="n">refs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-170">    <span class="n">spec_tool_specs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ToolSpec</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-171">    <span class="n">spec_resources</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-172">    <span class="n">spec_prompts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-173">    <span class="n">derived_name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">name</span>
-</span><span id="line-174">    <span class="n">src_label</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-175">    <span class="n">unrecognized</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-176">    <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="p">[</span><span class="n">source</span><span class="p">]</span>
-</span><span id="line-177">
-</span><span id="line-178">    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-</span><span id="line-179">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">IntegrationSpec</span><span class="p">):</span>
-</span><span id="line-180">            <span class="c1"># Carry the spec's richer connectivity, not just its bare refs — else a</span>
-</span><span id="line-181">            <span class="c1"># draft from `integration_spec_from_description` (whose runnable tools</span>
-</span><span id="line-182">            <span class="c1"># live in tool_specs[].handler) would silently lose every handler.</span>
-</span><span id="line-183">            <span class="n">refs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">tools</span><span class="p">)</span>
-</span><span id="line-184">            <span class="n">spec_tool_specs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">tool_specs</span><span class="p">)</span>
-</span><span id="line-185">            <span class="n">spec_resources</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">resources</span><span class="p">)</span>
-</span><span id="line-186">            <span class="n">spec_prompts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">prompts</span><span class="p">)</span>
-</span><span id="line-187">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="n">item</span><span class="o">.</span><span class="n">name</span>
-</span><span id="line-188">        <span class="k">elif</span> <span class="n">_is_skill_obj</span><span class="p">(</span><span class="n">item</span><span class="p">):</span>  <span class="c1"># before callable(): a Skill may define __call__</span>
-</span><span id="line-189">            <span class="n">sk_refs</span><span class="p">,</span> <span class="n">sk_name</span> <span class="o">=</span> <span class="n">_refs_and_name_from_skill</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
-</span><span id="line-190">            <span class="n">refs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">sk_refs</span><span class="p">)</span>
-</span><span id="line-191">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="n">sk_name</span>
-</span><span id="line-192">        <span class="k">elif</span> <span class="nb">callable</span><span class="p">(</span><span class="n">item</span><span class="p">):</span>
-</span><span id="line-193">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_ref_from_callable</span><span class="p">(</span><span class="n">item</span><span class="p">))</span>
-</span><span id="line-194">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-195">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_looks_like_ref</span><span class="p">(</span><span class="n">item</span><span class="p">):</span>
-</span><span id="line-196">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
-</span><span id="line-197">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">))</span> <span class="ow">and</span> <span class="n">Path</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-</span><span id="line-198">            <span class="n">sk_refs</span><span class="p">,</span> <span class="n">sk_name</span> <span class="o">=</span> <span class="n">_refs_and_name_from_skill</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
-</span><span id="line-199">            <span class="n">refs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">sk_refs</span><span class="p">)</span>
-</span><span id="line-200">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="n">sk_name</span>
-</span><span id="line-201">            <span class="n">src_label</span> <span class="o">=</span> <span class="n">src_label</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
-</span><span id="line-202">        <span class="k">else</span><span class="p">:</span>  <span class="c1"># a string/path that is neither a ref nor an existing skill source</span>
-</span><span id="line-203">            <span class="n">unrecognized</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">))</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="n">item</span><span class="p">))</span>
-</span><span id="line-204">
-</span><span id="line-205">    <span class="k">if</span> <span class="n">unrecognized</span><span class="p">:</span>
-</span><span id="line-206">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-207">            <span class="s2">"Unrecognized publish source(s): "</span>
-</span><span id="line-208">            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">u</span><span class="p">)</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">unrecognized</span><span class="p">)</span>
-</span><span id="line-209">            <span class="o">+</span> <span class="s2">". Expected a 'module:function' ref (note the colon), an existing "</span>
-</span><span id="line-210">            <span class="s2">"skill directory / SKILL.md, or a live callable."</span>
-</span><span id="line-211">        <span class="p">)</span>
-</span><span id="line-212">    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">refs</span> <span class="ow">or</span> <span class="n">spec_tool_specs</span> <span class="ow">or</span> <span class="n">spec_resources</span> <span class="ow">or</span> <span class="n">spec_prompts</span><span class="p">):</span>
-</span><span id="line-213">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-214">            <span class="s2">"No tools found to publish. Provide 'module:function' refs, live "</span>
-</span><span id="line-215">            <span class="s2">"callables, or a skill carrying a `coact: mcp:` block (module + functions)."</span>
-</span><span id="line-216">        <span class="p">)</span>
-</span><span id="line-217">
-</span><span id="line-218">    <span class="k">return</span> <span class="n">IntegrationSpec</span><span class="p">(</span>
-</span><span id="line-219">        <span class="n">name</span><span class="o">=</span><span class="n">to_kebab_case</span><span class="p">(</span><span class="n">derived_name</span> <span class="ow">or</span> <span class="s2">"integration"</span><span class="p">),</span>
-</span><span id="line-220">        <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
-</span><span id="line-221">        <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
-</span><span id="line-222">        <span class="n">tools</span><span class="o">=</span><span class="n">refs</span><span class="p">,</span>
-</span><span id="line-223">        <span class="n">resources</span><span class="o">=</span><span class="n">spec_resources</span><span class="p">,</span>
-</span><span id="line-224">        <span class="n">prompts</span><span class="o">=</span><span class="n">spec_prompts</span><span class="p">,</span>
-</span><span id="line-225">        <span class="n">tool_specs</span><span class="o">=</span><span class="n">spec_tool_specs</span><span class="p">,</span>
-</span><span id="line-226">        <span class="n">author</span><span class="o">=</span><span class="n">author</span><span class="p">,</span>
-</span><span id="line-227">        <span class="n">source</span><span class="o">=</span><span class="n">src_label</span><span class="p">,</span>
-</span><span id="line-228">    <span class="p">)</span></div>
+</span><span id="line-149"><span class="k">def</span><span class="w"> </span><span class="nf">integration_spec_from</span><span class="p">(</span>
+</span><span id="line-150">    <span class="n">source</span><span class="p">:</span> <span class="n">IntegrationSource</span><span class="p">,</span>
+</span><span id="line-151">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-152">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-153">    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-154">    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"0.1.0"</span><span class="p">,</span>
+</span><span id="line-155">    <span class="n">author</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-156"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntegrationSpec</span><span class="p">:</span>
+</span><span id="line-157"><span class="w">    </span><span class="sd">"""Coerce a capability source into an :class:`IntegrationSpec`.</span>
+</span><span id="line-158">
+</span><span id="line-159"><span class="sd">    Accepts (and flattens lists of): a prebuilt :class:`IntegrationSpec`, a</span>
+</span><span id="line-160"><span class="sd">    ``'module:function'`` ref string, a live callable (its</span>
+</span><span id="line-161"><span class="sd">    ``__module__:__qualname__`` becomes the ref), or a skill source carrying a</span>
+</span><span id="line-162"><span class="sd">    ``coact: mcp:`` block. The resulting ``name`` is kebab-cased so it is a safe,</span>
+</span><span id="line-163"><span class="sd">    machine-readable bundle identifier.</span>
+</span><span id="line-164">
+</span><span id="line-165"><span class="sd">    &gt;&gt;&gt; integration_spec_from(['os.path:basename'], name='paths').tools</span>
+</span><span id="line-166"><span class="sd">    ['os.path:basename']</span>
+</span><span id="line-167"><span class="sd">    &gt;&gt;&gt; integration_spec_from('os.path:basename', name='My Tools').name</span>
+</span><span id="line-168"><span class="sd">    'my-tools'</span>
+</span><span id="line-169"><span class="sd">    """</span>
+</span><span id="line-170">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">IntegrationSpec</span><span class="p">):</span>
+</span><span id="line-171">        <span class="k">return</span> <span class="n">source</span>
+</span><span id="line-172">
+</span><span id="line-173">    <span class="n">refs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-174">    <span class="n">spec_tool_specs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ToolSpec</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-175">    <span class="n">spec_resources</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-176">    <span class="n">spec_prompts</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-177">    <span class="n">derived_name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">name</span>
+</span><span id="line-178">    <span class="n">src_label</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-179">    <span class="n">unrecognized</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-180">    <span class="n">items</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="p">[</span><span class="n">source</span><span class="p">]</span>
+</span><span id="line-181">
+</span><span id="line-182">    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
+</span><span id="line-183">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">IntegrationSpec</span><span class="p">):</span>
+</span><span id="line-184">            <span class="c1"># Carry the spec's richer connectivity, not just its bare refs — else a</span>
+</span><span id="line-185">            <span class="c1"># draft from `integration_spec_from_description` (whose runnable tools</span>
+</span><span id="line-186">            <span class="c1"># live in tool_specs[].handler) would silently lose every handler.</span>
+</span><span id="line-187">            <span class="n">refs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">tools</span><span class="p">)</span>
+</span><span id="line-188">            <span class="n">spec_tool_specs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">tool_specs</span><span class="p">)</span>
+</span><span id="line-189">            <span class="n">spec_resources</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">resources</span><span class="p">)</span>
+</span><span id="line-190">            <span class="n">spec_prompts</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">prompts</span><span class="p">)</span>
+</span><span id="line-191">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="n">item</span><span class="o">.</span><span class="n">name</span>
+</span><span id="line-192">        <span class="k">elif</span> <span class="n">_is_skill_obj</span><span class="p">(</span><span class="n">item</span><span class="p">):</span>  <span class="c1"># before callable(): a Skill may define __call__</span>
+</span><span id="line-193">            <span class="n">sk_refs</span><span class="p">,</span> <span class="n">sk_name</span> <span class="o">=</span> <span class="n">_refs_and_name_from_skill</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+</span><span id="line-194">            <span class="n">refs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">sk_refs</span><span class="p">)</span>
+</span><span id="line-195">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="n">sk_name</span>
+</span><span id="line-196">        <span class="k">elif</span> <span class="nb">callable</span><span class="p">(</span><span class="n">item</span><span class="p">):</span>
+</span><span id="line-197">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_ref_from_callable</span><span class="p">(</span><span class="n">item</span><span class="p">))</span>
+</span><span id="line-198">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-199">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_looks_like_ref</span><span class="p">(</span><span class="n">item</span><span class="p">):</span>
+</span><span id="line-200">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+</span><span id="line-201">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">))</span> <span class="ow">and</span> <span class="n">Path</span><span class="p">(</span><span class="n">item</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+</span><span id="line-202">            <span class="n">sk_refs</span><span class="p">,</span> <span class="n">sk_name</span> <span class="o">=</span> <span class="n">_refs_and_name_from_skill</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+</span><span id="line-203">            <span class="n">refs</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">sk_refs</span><span class="p">)</span>
+</span><span id="line-204">            <span class="n">derived_name</span> <span class="o">=</span> <span class="n">derived_name</span> <span class="ow">or</span> <span class="n">sk_name</span>
+</span><span id="line-205">            <span class="n">src_label</span> <span class="o">=</span> <span class="n">src_label</span> <span class="ow">or</span> <span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+</span><span id="line-206">        <span class="k">else</span><span class="p">:</span>  <span class="c1"># a string/path that is neither a ref nor an existing skill source</span>
+</span><span id="line-207">            <span class="n">unrecognized</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-208">                <span class="nb">str</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">))</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="n">item</span><span class="p">)</span>
+</span><span id="line-209">            <span class="p">)</span>
+</span><span id="line-210">
+</span><span id="line-211">    <span class="k">if</span> <span class="n">unrecognized</span><span class="p">:</span>
+</span><span id="line-212">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-213">            <span class="s2">"Unrecognized publish source(s): "</span>
+</span><span id="line-214">            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">u</span><span class="p">)</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">unrecognized</span><span class="p">)</span>
+</span><span id="line-215">            <span class="o">+</span> <span class="s2">". Expected a 'module:function' ref (note the colon), an existing "</span>
+</span><span id="line-216">            <span class="s2">"skill directory / SKILL.md, or a live callable."</span>
+</span><span id="line-217">        <span class="p">)</span>
+</span><span id="line-218">    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">refs</span> <span class="ow">or</span> <span class="n">spec_tool_specs</span> <span class="ow">or</span> <span class="n">spec_resources</span> <span class="ow">or</span> <span class="n">spec_prompts</span><span class="p">):</span>
+</span><span id="line-219">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-220">            <span class="s2">"No tools found to publish. Provide 'module:function' refs, live "</span>
+</span><span id="line-221">            <span class="s2">"callables, or a skill carrying a `coact: mcp:` block (module + functions)."</span>
+</span><span id="line-222">        <span class="p">)</span>
+</span><span id="line-223">
+</span><span id="line-224">    <span class="k">return</span> <span class="n">IntegrationSpec</span><span class="p">(</span>
+</span><span id="line-225">        <span class="n">name</span><span class="o">=</span><span class="n">to_kebab_case</span><span class="p">(</span><span class="n">derived_name</span> <span class="ow">or</span> <span class="s2">"integration"</span><span class="p">),</span>
+</span><span id="line-226">        <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
+</span><span id="line-227">        <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
+</span><span id="line-228">        <span class="n">tools</span><span class="o">=</span><span class="n">refs</span><span class="p">,</span>
+</span><span id="line-229">        <span class="n">resources</span><span class="o">=</span><span class="n">spec_resources</span><span class="p">,</span>
+</span><span id="line-230">        <span class="n">prompts</span><span class="o">=</span><span class="n">spec_prompts</span><span class="p">,</span>
+</span><span id="line-231">        <span class="n">tool_specs</span><span class="o">=</span><span class="n">spec_tool_specs</span><span class="p">,</span>
+</span><span id="line-232">        <span class="n">author</span><span class="o">=</span><span class="n">author</span><span class="p">,</span>
+</span><span id="line-233">        <span class="n">source</span><span class="o">=</span><span class="n">src_label</span><span class="p">,</span>
+</span><span id="line-234">    <span class="p">)</span></div>
 
-</span><span id="line-229">
-</span><span id="line-230">
-</span><span id="line-231"><span class="k">def</span><span class="w"> </span><span class="nf">_ref_from_callable</span><span class="p">(</span><span class="n">fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-232"><span class="w">    </span><span class="sd">"""Derive a ``'module:qualname'`` ref from a live callable.</span>
-</span><span id="line-233">
-</span><span id="line-234"><span class="sd">    Rejects ``__main__``-defined functions: a published server re-imports tools</span>
-</span><span id="line-235"><span class="sd">    by reference, so they must live in an importable module.</span>
-</span><span id="line-236"><span class="sd">    """</span>
-</span><span id="line-237">    <span class="k">if</span> <span class="n">inspect</span><span class="o">.</span><span class="n">ismethod</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
-</span><span id="line-238">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-239">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fn</span><span class="si">!r}</span><span class="s2"> is a bound method; pass the underlying function or a "</span>
-</span><span id="line-240">            <span class="s2">"'module:function' ref — a bound method can't be re-imported by reference."</span>
-</span><span id="line-241">        <span class="p">)</span>
-</span><span id="line-242">    <span class="n">module</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="s2">"__module__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-243">    <span class="n">qual</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="s2">"__qualname__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-244">    <span class="k">if</span> <span class="ow">not</span> <span class="n">module</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">qual</span><span class="p">:</span>
-</span><span id="line-245">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot derive a 'module:function' ref from </span><span class="si">{</span><span class="n">fn</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-246">    <span class="k">if</span> <span class="n">module</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-</span><span id="line-247">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-248">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">qual</span><span class="si">!r}</span><span class="s2"> is defined in __main__; move it into an importable module "</span>
-</span><span id="line-249">            <span class="s2">"so the published server can import it by reference."</span>
-</span><span id="line-250">        <span class="p">)</span>
-</span><span id="line-251">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">module</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">qual</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="line-252">
-</span><span id="line-253">
-</span><span id="line-254"><span class="k">def</span><span class="w"> </span><span class="nf">_is_skill_obj</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-255"><span class="w">    </span><span class="sd">"""True if ``item`` is a :class:`skill.base.Skill` (checked before ``callable``)."""</span>
-</span><span id="line-256">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-257">        <span class="kn">from</span><span class="w"> </span><span class="nn">skill.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Skill</span>
+</span><span id="line-235">
+</span><span id="line-236">
+</span><span id="line-237"><span class="k">def</span><span class="w"> </span><span class="nf">_ref_from_callable</span><span class="p">(</span><span class="n">fn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-238"><span class="w">    </span><span class="sd">"""Derive a ``'module:qualname'`` ref from a live callable.</span>
+</span><span id="line-239">
+</span><span id="line-240"><span class="sd">    Rejects ``__main__``-defined functions: a published server re-imports tools</span>
+</span><span id="line-241"><span class="sd">    by reference, so they must live in an importable module.</span>
+</span><span id="line-242"><span class="sd">    """</span>
+</span><span id="line-243">    <span class="k">if</span> <span class="n">inspect</span><span class="o">.</span><span class="n">ismethod</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
+</span><span id="line-244">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-245">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fn</span><span class="si">!r}</span><span class="s2"> is a bound method; pass the underlying function or a "</span>
+</span><span id="line-246">            <span class="s2">"'module:function' ref — a bound method can't be re-imported by reference."</span>
+</span><span id="line-247">        <span class="p">)</span>
+</span><span id="line-248">    <span class="n">module</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="s2">"__module__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-249">    <span class="n">qual</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="s2">"__qualname__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-250">    <span class="k">if</span> <span class="ow">not</span> <span class="n">module</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">qual</span><span class="p">:</span>
+</span><span id="line-251">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot derive a 'module:function' ref from </span><span class="si">{</span><span class="n">fn</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-252">    <span class="k">if</span> <span class="n">module</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span id="line-253">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-254">            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">qual</span><span class="si">!r}</span><span class="s2"> is defined in __main__; move it into an importable module "</span>
+</span><span id="line-255">            <span class="s2">"so the published server can import it by reference."</span>
+</span><span id="line-256">        <span class="p">)</span>
+</span><span id="line-257">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">module</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">qual</span><span class="si">}</span><span class="s2">"</span>
 </span><span id="line-258">
-</span><span id="line-259">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">Skill</span><span class="p">)</span>
-</span><span id="line-260">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pragma: no cover - skill import is best-effort here</span>
-</span><span id="line-261">        <span class="k">return</span> <span class="kc">False</span>
-</span><span id="line-262">
-</span><span id="line-263">
-</span><span id="line-264"><span class="k">def</span><span class="w"> </span><span class="nf">_looks_like_ref</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-265"><span class="w">    </span><span class="sd">"""A ``'module:function'`` ref, as opposed to a filesystem skill source."""</span>
-</span><span id="line-266">    <span class="k">return</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">s</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
-</span><span id="line-267">
+</span><span id="line-259">
+</span><span id="line-260"><span class="k">def</span><span class="w"> </span><span class="nf">_is_skill_obj</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-261"><span class="w">    </span><span class="sd">"""True if ``item`` is a :class:`skill.base.Skill` (checked before ``callable``)."""</span>
+</span><span id="line-262">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-263">        <span class="kn">from</span><span class="w"> </span><span class="nn">skill.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Skill</span>
+</span><span id="line-264">
+</span><span id="line-265">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">Skill</span><span class="p">)</span>
+</span><span id="line-266">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pragma: no cover - skill import is best-effort here</span>
+</span><span id="line-267">        <span class="k">return</span> <span class="kc">False</span>
 </span><span id="line-268">
-</span><span id="line-269"><span class="k">def</span><span class="w"> </span><span class="nf">_refs_and_name_from_skill</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span id="line-270"><span class="w">    </span><span class="sd">"""Collect ``'module:function'`` refs (and a name) from a skill's coact: mcp block."""</span>
-</span><span id="line-271">    <span class="kn">from</span><span class="w"> </span><span class="nn">coact.frontmatter</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_coact_meta</span>
-</span><span id="line-272">
-</span><span id="line-273">    <span class="n">refs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-274">    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">parse_coact_meta</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="n">mcp</span><span class="p">:</span>
-</span><span id="line-275">        <span class="n">module</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"module"</span><span class="p">)</span>
-</span><span id="line-276">        <span class="k">if</span> <span class="ow">not</span> <span class="n">module</span><span class="p">:</span>
-</span><span id="line-277">            <span class="k">continue</span>
-</span><span id="line-278">        <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"functions"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
-</span><span id="line-279">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">module</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">fn</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-280">
-</span><span id="line-281">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-282">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-283">        <span class="kn">from</span><span class="w"> </span><span class="nn">skill.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Skill</span>
-</span><span id="line-284">
-</span><span id="line-285">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">Skill</span><span class="p">):</span>
-</span><span id="line-286">            <span class="n">name</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">name</span>
-</span><span id="line-287">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pragma: no cover - skill import/shape is best-effort here</span>
-</span><span id="line-288">        <span class="k">pass</span>
-</span><span id="line-289">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">)):</span>
-</span><span id="line-290">        <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
-</span><span id="line-291">        <span class="n">name</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="k">else</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-292">    <span class="k">return</span> <span class="n">refs</span><span class="p">,</span> <span class="n">name</span>
+</span><span id="line-269">
+</span><span id="line-270"><span class="k">def</span><span class="w"> </span><span class="nf">_looks_like_ref</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-271"><span class="w">    </span><span class="sd">"""A ``'module:function'`` ref, as opposed to a filesystem skill source."""</span>
+</span><span id="line-272">    <span class="k">return</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">s</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</span><span id="line-273">
+</span><span id="line-274">
+</span><span id="line-275"><span class="k">def</span><span class="w"> </span><span class="nf">_refs_and_name_from_skill</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span id="line-276"><span class="w">    </span><span class="sd">"""Collect ``'module:function'`` refs (and a name) from a skill's coact: mcp block."""</span>
+</span><span id="line-277">    <span class="kn">from</span><span class="w"> </span><span class="nn">coact.frontmatter</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_coact_meta</span>
+</span><span id="line-278">
+</span><span id="line-279">    <span class="n">refs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-280">    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">parse_coact_meta</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="n">mcp</span><span class="p">:</span>
+</span><span id="line-281">        <span class="n">module</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"module"</span><span class="p">)</span>
+</span><span id="line-282">        <span class="k">if</span> <span class="ow">not</span> <span class="n">module</span><span class="p">:</span>
+</span><span id="line-283">            <span class="k">continue</span>
+</span><span id="line-284">        <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"functions"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
+</span><span id="line-285">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">module</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">fn</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-286">
+</span><span id="line-287">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-288">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-289">        <span class="kn">from</span><span class="w"> </span><span class="nn">skill.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Skill</span>
+</span><span id="line-290">
+</span><span id="line-291">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">Skill</span><span class="p">):</span>
+</span><span id="line-292">            <span class="n">name</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">name</span>
+</span><span id="line-293">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># pragma: no cover - skill import/shape is best-effort here</span>
+</span><span id="line-294">        <span class="k">pass</span>
+</span><span id="line-295">    <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">)):</span>
+</span><span id="line-296">        <span class="n">p</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+</span><span id="line-297">        <span class="n">name</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span> <span class="k">else</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-298">    <span class="k">return</span> <span class="n">refs</span><span class="p">,</span> <span class="n">name</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -501,7 +507,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=8c5712d9"></script>
+    <script src="../../_static/documentation_options.js?v=282f96c0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

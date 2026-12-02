@@ -1,4 +1,4 @@
-> built 2026-11-24 01:02 UTC from b1d11eb (main) · coact 0.0.4. Details: build_info.json
+> built 2026-12-02 09:14 UTC from 93a22a6 (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -54,7 +54,7 @@ Prefer to look before you leap? Everything has a dry-run:
 from coact import plan_completion
 
 plan = plan_completion(".claude/skills/ux-analyst")
-print(plan.render())   # every synthesized field + WHERE it came from + warnings
+print(plan.render())  # every synthesized field + WHERE it came from + warnings
 ```
 
 That extends to the one backend that touches disk: `realize(agent, backend="host", dry_run=True)` returns the agent files and skill links it *would* write — without creating any of them.
@@ -89,8 +89,9 @@ Beyond COMPLETE/REALIZE, the **PUBLISH** axis packages a capability (Python tool
 ```python
 from coact import publish
 
-publish(["mypkg.tools:summarize", "mypkg.tools:translate"],
-        name="text-tools", dest="dist")          # → dist/text-tools.mcpb
+publish(
+    ["mypkg.tools:summarize", "mypkg.tools:translate"], name="text-tools", dest="dist"
+)  # → dist/text-tools.mcpb
 ```
 
 Sources can be `module:function` refs, live callables, or a skill carrying a `coact: mcp:` block. `dry_run=True` (or `--dry-run`) previews the bundle without writing it. This is the **local** surface (stdio, no OAuth). Install: `pip install coact[mcpb]`.
@@ -99,9 +100,14 @@ For the **remote** surface — a claude.ai *custom connector* (a hosted Streamab
 
 ```python
 from coact import publish_remote
-publish_remote(["mypkg.tools:summarize"], name="my-conn", dest="out",
-               connector_url="https://my-conn.example.com",   # this server's public URL
-               idp_issuer="https://my-idp.example.com")        # your managed IdP
+
+publish_remote(
+    ["mypkg.tools:summarize"],
+    name="my-conn",
+    dest="out",
+    connector_url="https://my-conn.example.com",  # this server's public URL
+    idp_issuer="https://my-idp.example.com",
+)  # your managed IdP
 # → out/my-conn-connector/  (server/app.py + connector_config.json + DEPLOY.md + …)
 ```
 
@@ -115,8 +121,8 @@ from coact import integration_spec_from_description
 # This routes through aix/oa — it makes a real LLM call (needs a configured
 # provider). Inject `llm=<callable>` to run it offline (e.g. in tests).
 spec = integration_spec_from_description("expose os.path.basename as a tool")
-print(spec.render())   # a DRAFT: a tool becomes a runnable ref only if the model
-                       # binds it to module:function code — else it stays proposed
+print(spec.render())  # a DRAFT: a tool becomes a runnable ref only if the model
+# binds it to module:function code — else it stays proposed
 ```
 
 The draft is a **design artifact**: tools without a `module:function` handler are *proposed* (won’t run until you bind them to real code). The LLM touches **only** this path — the code → `.mcpb` path stays LLM-free (`DECISIONS.md` D10/D18). Install: `pip install coact[nl]`.
@@ -162,18 +168,20 @@ coact:
 | `crewai`         | a `RunnableCrewAIAgent` (also `aw.AgenticStep`) backed by a single `crewai.Agent` (`Agent.kickoff`); the `Agent` is **exposed** (`.agent`) for *your own* `Crew`                                                   | in-process            |
 <!-- wads-docs: skip needs a skill in the reader project or an LLM key -->
 ```python
-agent_step = realize(agent, backend="sdk")          # aw-compatible runnable
+agent_step = realize(agent, backend="sdk")  # aw-compatible runnable
 artifact, info = agent_step.execute(task, context={})
 
-server = realize(".claude/skills/ux-analyst", backend="mcp")   # FastMCP handle
+server = realize(".claude/skills/ux-analyst", backend="mcp")  # FastMCP handle
 
 # same definition, a different provider — map model selectors however you like
 llm_step = realize(agent, backend="litellm", model_map={"sonnet": "openai/gpt-4o"})
-artifact, info = llm_step.execute(task)             # info["backend"] == "litellm"
+artifact, info = llm_step.execute(task)  # info["backend"] == "litellm"
 
 # one definition → a LangGraph node / CrewAI Agent you compose into your own topology
-graph_step = realize(agent, backend="langgraph")    # graph_step.agent is a CompiledStateGraph
-crew_step  = realize(agent, backend="crewai")       # crew_step.agent is a crewai.Agent
+graph_step = realize(
+    agent, backend="langgraph"
+)  # graph_step.agent is a CompiledStateGraph
+crew_step = realize(agent, backend="crewai")  # crew_step.agent is a crewai.Agent
 ```
 
 ## Two boundaries to know
@@ -184,6 +192,7 @@ crew_step  = realize(agent, backend="crewai")       # crew_step.agent is a crewa
 <!-- wads-docs: skip needs a skill in the reader project or an LLM key -->
 ```python
 from coact import estimate
+
 print(estimate([agent_a, agent_b]).render())
 ```
 
@@ -192,7 +201,8 @@ If you do decide to fan out, `scaffold_fleet` emits a **starter** Python shim wi
 <!-- wads-docs: skip needs a skill in the reader project or an LLM key -->
 ```python
 from coact import scaffold_fleet
-scaffold_fleet([agent_a, agent_b], dest="fleet.py")   # a runnable starter you own
+
+scaffold_fleet([agent_a, agent_b], dest="fleet.py")  # a runnable starter you own
 ```
 
 ## Design notes
@@ -2592,7 +2602,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'WebFetch', 'Read', 'Glob', 'NotebookRead', 'Grep', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'WebSearch', 'NotebookRead', 'WebFetch', 'Glob', 'Grep', 'Read'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3164,18 +3174,16 @@ Convert CamelCase / kebab-case / spaces to snake_case.
 
 # About this build
 
-This documentation was built on **2026-11-24 01:02 UTC** from commit <a href="https://github.com/addaix/coact/commit/b1d11ebdf20f873853618f9468ad9951e0f8caec"><code>b1d11eb</code></a> on branch <code>main</code>, for **coact 0.0.4** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-02 09:14 UTC** from commit <a href="https://github.com/addaix/coact/commit/93a22a639ddace5fd159d88ec226dc2cd7ea8308"><code>93a22a6</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.4) is behind the latest release on PyPI (0.0.5): `pip install coact` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/coact/commit/b1d11ebdf20f873853618f9468ad9951e0f8caec"><code>b1d11ebdf20f873853618f9468ad9951e0f8caec</code></a> |
+| Commit              | <a href="https://github.com/addaix/coact/commit/93a22a639ddace5fd159d88ec226dc2cd7ea8308"><code>93a22a639ddace5fd159d88ec226dc2cd7ea8308</code></a> |
 | Branch              | <code>main</code>                                                                                                                                   |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3186,9 +3194,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/coact</code>                                                                  |
-| Run          | <a href="https://github.com/addaix/coact/actions/runs/45301817213">45301817213</a>         |
+| Run          | <a href="https://github.com/addaix/coact/actions/runs/46848688944">46848688944</a>         |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>b1d11ebdf20f873853618f9468ad9951e0f8caec</code> (in the history of the built commit) |
+| Event commit | <code>93a22a639ddace5fd159d88ec226dc2cd7ea8308</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3213,13 +3221,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/coact/0.0.5/">0.0.5</a>, newer than the documented version (0.0.4).
+Latest release: <a href="https://pypi.org/project/coact/0.0.5/">0.0.5</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout b1d11ebdf20f873853618f9468ad9951e0f8caec
+git checkout 93a22a639ddace5fd159d88ec226dc2cd7ea8308
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

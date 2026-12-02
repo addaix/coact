@@ -160,7 +160,7 @@
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">coact</span><span class="w"> </span><span class="kn">import</span> <span class="n">plan_completion</span>
 </span><span id="line-2">
 </span><span id="line-3"><span class="n">plan</span> <span class="o">=</span> <span class="n">plan_completion</span><span class="p">(</span><span class="s2">".claude/skills/ux-analyst"</span><span class="p">)</span>
-</span><span id="line-4"><span class="nb">print</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">render</span><span class="p">())</span>   <span class="c1"># every synthesized field + WHERE it came from + warnings</span>
+</span><span id="line-4"><span class="nb">print</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">render</span><span class="p">())</span>  <span class="c1"># every synthesized field + WHERE it came from + warnings</span>
 </span></code></pre></div>
 </div>
 <p>That extends to the one backend that touches disk: <code class="docutils literal notranslate"><span class="pre">realize(agent,</span> <span class="pre">backend="host",</span> <span class="pre">dry_run=True)</span></code> returns the agent files and skill links it <em>would</em> write — without creating any of them.</p>
@@ -191,17 +191,23 @@
 <p>Beyond COMPLETE/REALIZE, the <strong>PUBLISH</strong> axis packages a capability (Python tools) as a deployable chatbot integration. The first target, <code class="docutils literal notranslate"><span class="pre">claude-local-mcpb</span></code>, builds a <strong>Claude Desktop <code class="docutils literal notranslate"><span class="pre">.mcpb</span></code> Desktop Extension</strong> — a one-click <em>local</em> (stdio) MCP server, built by <a class="reference external" href="https://github.com/i2mint/py2mcp" rel="nofollow noopener"><code class="docutils literal notranslate"><span class="pre">py2mcp</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">coact</span><span class="w"> </span><span class="kn">import</span> <span class="n">publish</span>
 </span><span id="line-2">
-</span><span id="line-3"><span class="n">publish</span><span class="p">([</span><span class="s2">"mypkg.tools:summarize"</span><span class="p">,</span> <span class="s2">"mypkg.tools:translate"</span><span class="p">],</span>
-</span><span id="line-4">        <span class="n">name</span><span class="o">=</span><span class="s2">"text-tools"</span><span class="p">,</span> <span class="n">dest</span><span class="o">=</span><span class="s2">"dist"</span><span class="p">)</span>          <span class="c1"># → dist/text-tools.mcpb</span>
+</span><span id="line-3"><span class="n">publish</span><span class="p">(</span>
+</span><span id="line-4">    <span class="p">[</span><span class="s2">"mypkg.tools:summarize"</span><span class="p">,</span> <span class="s2">"mypkg.tools:translate"</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"text-tools"</span><span class="p">,</span> <span class="n">dest</span><span class="o">=</span><span class="s2">"dist"</span>
+</span><span id="line-5"><span class="p">)</span>  <span class="c1"># → dist/text-tools.mcpb</span>
 </span></code></pre></div>
 </div>
 <p>Sources can be <code class="docutils literal notranslate"><span class="pre">module:function</span></code> refs, live callables, or a skill carrying a <code class="docutils literal notranslate"><span class="pre">coact:</span> <span class="pre">mcp:</span></code> block. <code class="docutils literal notranslate"><span class="pre">dry_run=True</span></code> (or <code class="docutils literal notranslate"><span class="pre">--dry-run</span></code>) previews the bundle without writing it. This is the <strong>local</strong> surface (stdio, no OAuth). Install: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">coact[mcpb]</span></code>.</p>
 <p>For the <strong>remote</strong> surface — a claude.ai <em>custom connector</em> (a hosted Streamable-HTTP MCP server reached from Anthropic’s cloud over HTTPS + OAuth 2.1) — use the <code class="docutils literal notranslate"><span class="pre">claude-remote-connector</span></code> target, which scaffolds a deployable service:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">coact</span><span class="w"> </span><span class="kn">import</span> <span class="n">publish_remote</span>
-</span><span id="line-2"><span class="n">publish_remote</span><span class="p">([</span><span class="s2">"mypkg.tools:summarize"</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"my-conn"</span><span class="p">,</span> <span class="n">dest</span><span class="o">=</span><span class="s2">"out"</span><span class="p">,</span>
-</span><span id="line-3">               <span class="n">connector_url</span><span class="o">=</span><span class="s2">"https://my-conn.example.com"</span><span class="p">,</span>   <span class="c1"># this server's public URL</span>
-</span><span id="line-4">               <span class="n">idp_issuer</span><span class="o">=</span><span class="s2">"https://my-idp.example.com"</span><span class="p">)</span>        <span class="c1"># your managed IdP</span>
-</span><span id="line-5"><span class="c1"># → out/my-conn-connector/  (server/app.py + connector_config.json + DEPLOY.md + …)</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="n">publish_remote</span><span class="p">(</span>
+</span><span id="line-4">    <span class="p">[</span><span class="s2">"mypkg.tools:summarize"</span><span class="p">],</span>
+</span><span id="line-5">    <span class="n">name</span><span class="o">=</span><span class="s2">"my-conn"</span><span class="p">,</span>
+</span><span id="line-6">    <span class="n">dest</span><span class="o">=</span><span class="s2">"out"</span><span class="p">,</span>
+</span><span id="line-7">    <span class="n">connector_url</span><span class="o">=</span><span class="s2">"https://my-conn.example.com"</span><span class="p">,</span>  <span class="c1"># this server's public URL</span>
+</span><span id="line-8">    <span class="n">idp_issuer</span><span class="o">=</span><span class="s2">"https://my-idp.example.com"</span><span class="p">,</span>
+</span><span id="line-9"><span class="p">)</span>  <span class="c1"># your managed IdP</span>
+</span><span id="line-10"><span class="c1"># → out/my-conn-connector/  (server/app.py + connector_config.json + DEPLOY.md + …)</span>
 </span></code></pre></div>
 </div>
 <p>The scaffold is an OAuth 2.1 <strong>resource server</strong> (validates a managed IdP’s audience-bound JWTs; never issues tokens) built by <a class="reference external" href="https://github.com/i2mint/py2mcp" rel="nofollow noopener"><code class="docutils literal notranslate"><span class="pre">py2mcp</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>’s <code class="docutils literal notranslate"><span class="pre">http.mk_http_app</span></code>; coact writes the deploy packaging, py2mcp/FastMCP serves the MCP. Follow the generated <code class="docutils literal notranslate"><span class="pre">DEPLOY.md</span></code>. Claude Code plugins, ChatGPT Apps, and Gemini are further planned targets on the same open-closed registry. Background: <a class="reference external" href="https://github.com/addaix/coact/blob/HEAD/misc/docs/CHATBOT_INTEGRATION_LANDSCAPE.md" rel="nofollow noopener"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">misc/docs/CHATBOT_INTEGRATION_LANDSCAPE.md</span></code></span><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a>.</p>
@@ -211,8 +217,8 @@
 </span><span id="line-3"><span class="c1"># This routes through aix/oa — it makes a real LLM call (needs a configured</span>
 </span><span id="line-4"><span class="c1"># provider). Inject `llm=&lt;callable&gt;` to run it offline (e.g. in tests).</span>
 </span><span id="line-5"><span class="n">spec</span> <span class="o">=</span> <span class="n">integration_spec_from_description</span><span class="p">(</span><span class="s2">"expose os.path.basename as a tool"</span><span class="p">)</span>
-</span><span id="line-6"><span class="nb">print</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">render</span><span class="p">())</span>   <span class="c1"># a DRAFT: a tool becomes a runnable ref only if the model</span>
-</span><span id="line-7">                       <span class="c1"># binds it to module:function code — else it stays proposed</span>
+</span><span id="line-6"><span class="nb">print</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">render</span><span class="p">())</span>  <span class="c1"># a DRAFT: a tool becomes a runnable ref only if the model</span>
+</span><span id="line-7"><span class="c1"># binds it to module:function code — else it stays proposed</span>
 </span></code></pre></div>
 </div>
 <p>The draft is a <strong>design artifact</strong>: tools without a <code class="docutils literal notranslate"><span class="pre">module:function</span></code> handler are <em>proposed</em> (won’t run until you bind them to real code). The LLM touches <strong>only</strong> this path — the code → <code class="docutils literal notranslate"><span class="pre">.mcpb</span></code> path stays LLM-free (<code class="docutils literal notranslate"><span class="pre">DECISIONS.md</span></code> D10/D18). Install: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">coact[nl]</span></code>.</p>
@@ -282,18 +288,20 @@
 </tbody>
 </table>
 
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="n">agent_step</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"sdk"</span><span class="p">)</span>          <span class="c1"># aw-compatible runnable</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="n">agent_step</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"sdk"</span><span class="p">)</span>  <span class="c1"># aw-compatible runnable</span>
 </span><span id="line-2"><span class="n">artifact</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">agent_step</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="p">{})</span>
 </span><span id="line-3">
-</span><span id="line-4"><span class="n">server</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="s2">".claude/skills/ux-analyst"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"mcp"</span><span class="p">)</span>   <span class="c1"># FastMCP handle</span>
+</span><span id="line-4"><span class="n">server</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="s2">".claude/skills/ux-analyst"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"mcp"</span><span class="p">)</span>  <span class="c1"># FastMCP handle</span>
 </span><span id="line-5">
 </span><span id="line-6"><span class="c1"># same definition, a different provider — map model selectors however you like</span>
 </span><span id="line-7"><span class="n">llm_step</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"litellm"</span><span class="p">,</span> <span class="n">model_map</span><span class="o">=</span><span class="p">{</span><span class="s2">"sonnet"</span><span class="p">:</span> <span class="s2">"openai/gpt-4o"</span><span class="p">})</span>
-</span><span id="line-8"><span class="n">artifact</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">llm_step</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>             <span class="c1"># info["backend"] == "litellm"</span>
+</span><span id="line-8"><span class="n">artifact</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">llm_step</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>  <span class="c1"># info["backend"] == "litellm"</span>
 </span><span id="line-9">
 </span><span id="line-10"><span class="c1"># one definition → a LangGraph node / CrewAI Agent you compose into your own topology</span>
-</span><span id="line-11"><span class="n">graph_step</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"langgraph"</span><span class="p">)</span>    <span class="c1"># graph_step.agent is a CompiledStateGraph</span>
-</span><span id="line-12"><span class="n">crew_step</span>  <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"crewai"</span><span class="p">)</span>       <span class="c1"># crew_step.agent is a crewai.Agent</span>
+</span><span id="line-11"><span class="n">graph_step</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span>
+</span><span id="line-12">    <span class="n">agent</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"langgraph"</span>
+</span><span id="line-13"><span class="p">)</span>  <span class="c1"># graph_step.agent is a CompiledStateGraph</span>
+</span><span id="line-14"><span class="n">crew_step</span> <span class="o">=</span> <span class="n">realize</span><span class="p">(</span><span class="n">agent</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"crewai"</span><span class="p">)</span>  <span class="c1"># crew_step.agent is a crewai.Agent</span>
 </span></code></pre></div>
 </div>
 </section>
@@ -305,13 +313,15 @@
 </ul>
 
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">coact</span><span class="w"> </span><span class="kn">import</span> <span class="n">estimate</span>
-</span><span id="line-2"><span class="nb">print</span><span class="p">(</span><span class="n">estimate</span><span class="p">([</span><span class="n">agent_a</span><span class="p">,</span> <span class="n">agent_b</span><span class="p">])</span><span class="o">.</span><span class="n">render</span><span class="p">())</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="nb">print</span><span class="p">(</span><span class="n">estimate</span><span class="p">([</span><span class="n">agent_a</span><span class="p">,</span> <span class="n">agent_b</span><span class="p">])</span><span class="o">.</span><span class="n">render</span><span class="p">())</span>
 </span></code></pre></div>
 </div>
 <p>If you do decide to fan out, <code class="docutils literal notranslate"><span class="pre">scaffold_fleet</span></code> emits a <strong>starter</strong> Python shim wiring the realized agents under an <code class="docutils literal notranslate"><span class="pre">aw</span></code> coordinator — a sequential hand-off you then reshape. It’s the one topology-adjacent thing <code class="docutils literal notranslate"><span class="pre">coact</span></code> writes, and only a starter: <code class="docutils literal notranslate"><span class="pre">coact</span></code> emits it once and never runs it (the topology stays yours).</p>
 
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="kn">from</span><span class="w"> </span><span class="nn">coact</span><span class="w"> </span><span class="kn">import</span> <span class="n">scaffold_fleet</span>
-</span><span id="line-2"><span class="n">scaffold_fleet</span><span class="p">([</span><span class="n">agent_a</span><span class="p">,</span> <span class="n">agent_b</span><span class="p">],</span> <span class="n">dest</span><span class="o">=</span><span class="s2">"fleet.py"</span><span class="p">)</span>   <span class="c1"># a runnable starter you own</span>
+</span><span id="line-2">
+</span><span id="line-3"><span class="n">scaffold_fleet</span><span class="p">([</span><span class="n">agent_a</span><span class="p">,</span> <span class="n">agent_b</span><span class="p">],</span> <span class="n">dest</span><span class="o">=</span><span class="s2">"fleet.py"</span><span class="p">)</span>  <span class="c1"># a runnable starter you own</span>
 </span></code></pre></div>
 </div>
 </section>
@@ -385,7 +395,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-24 01:02 UTC from <a href="https://github.com/addaix/coact/commit/b1d11ebdf20f873853618f9468ad9951e0f8caec">b1d11eb</a> (main) · coact 0.0.4 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-02 09:14 UTC from <a href="https://github.com/addaix/coact/commit/93a22a639ddace5fd159d88ec226dc2cd7ea8308">93a22a6</a> (main) · coact 0.0.5 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -416,7 +426,7 @@
 </div>
 </footer>
 </div>
-<script src="_static/documentation_options.js?v=8c5712d9"></script>
+<script src="_static/documentation_options.js?v=282f96c0"></script>
 <script src="_static/doctools.js?v=fd6eb6e6"></script>
 <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="_static/clipboard.min.js?v=a7894cd8"></script>

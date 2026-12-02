@@ -442,61 +442,63 @@
 </span><span id="line-245">    <span class="n">mcp</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mcp"</span><span class="p">)</span>
 </span><span id="line-246">    <span class="k">if</span> <span class="n">mcp</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="line-247">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">mcp</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span id="line-248">            <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp: must be a list of </span><span class="se">{{</span><span class="s2">module, functions</span><span class="se">}}</span><span class="s2"> entries"</span><span class="p">)</span>
-</span><span id="line-249">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-250">            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">mcp</span><span class="p">):</span>
-</span><span id="line-251">                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-252">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: must be a mapping"</span><span class="p">)</span>
-</span><span id="line-253">                    <span class="k">continue</span>
-</span><span id="line-254">                <span class="k">if</span> <span class="ow">not</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"module"</span><span class="p">):</span>
-</span><span id="line-255">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: missing required 'module'"</span><span class="p">)</span>
-</span><span id="line-256">                <span class="n">functions</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"functions"</span><span class="p">)</span>
-</span><span id="line-257">                <span class="k">if</span> <span class="ow">not</span> <span class="n">functions</span><span class="p">:</span>
-</span><span id="line-258">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-259">                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: missing required 'functions' "</span>
-</span><span id="line-260">                        <span class="s2">"(a non-empty list of function names)"</span>
-</span><span id="line-261">                    <span class="p">)</span>
-</span><span id="line-262">                <span class="k">elif</span> <span class="ow">not</span> <span class="n">_is_list_of_str</span><span class="p">(</span><span class="n">functions</span><span class="p">):</span>
-</span><span id="line-263">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-264">                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: 'functions' must be a list of strings"</span>
-</span><span id="line-265">                    <span class="p">)</span>
-</span><span id="line-266">
-</span><span id="line-267">    <span class="n">returns</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"returns"</span><span class="p">)</span>
-</span><span id="line-268">    <span class="k">if</span> <span class="n">returns</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-269">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">returns</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-270">            <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.returns: must be a mapping"</span><span class="p">)</span>
-</span><span id="line-271">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-272">            <span class="n">has_ref</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">returns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"schema_ref"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">returns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ref"</span><span class="p">))</span>
-</span><span id="line-273">            <span class="n">has_inline</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">returns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"json_schema"</span><span class="p">))</span>
-</span><span id="line-274">            <span class="k">if</span> <span class="n">has_ref</span> <span class="ow">and</span> <span class="n">has_inline</span><span class="p">:</span>
-</span><span id="line-275">                <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-276">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.returns: provide only one of 'schema_ref' or 'json_schema'"</span>
-</span><span id="line-277">                <span class="p">)</span>
-</span><span id="line-278">            <span class="k">elif</span> <span class="ow">not</span> <span class="n">has_ref</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_inline</span><span class="p">:</span>
-</span><span id="line-279">                <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-280">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.returns: needs one of 'schema_ref' or 'json_schema'"</span>
-</span><span id="line-281">                <span class="p">)</span>
-</span><span id="line-282">
-</span><span id="line-283">    <span class="k">return</span> <span class="n">issues</span></div>
-
+</span><span id="line-248">            <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-249">                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp: must be a list of </span><span class="se">{{</span><span class="s2">module, functions</span><span class="se">}}</span><span class="s2"> entries"</span>
+</span><span id="line-250">            <span class="p">)</span>
+</span><span id="line-251">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-252">            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">mcp</span><span class="p">):</span>
+</span><span id="line-253">                <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-254">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: must be a mapping"</span><span class="p">)</span>
+</span><span id="line-255">                    <span class="k">continue</span>
+</span><span id="line-256">                <span class="k">if</span> <span class="ow">not</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"module"</span><span class="p">):</span>
+</span><span id="line-257">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: missing required 'module'"</span><span class="p">)</span>
+</span><span id="line-258">                <span class="n">functions</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"functions"</span><span class="p">)</span>
+</span><span id="line-259">                <span class="k">if</span> <span class="ow">not</span> <span class="n">functions</span><span class="p">:</span>
+</span><span id="line-260">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-261">                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: missing required 'functions' "</span>
+</span><span id="line-262">                        <span class="s2">"(a non-empty list of function names)"</span>
+</span><span id="line-263">                    <span class="p">)</span>
+</span><span id="line-264">                <span class="k">elif</span> <span class="ow">not</span> <span class="n">_is_list_of_str</span><span class="p">(</span><span class="n">functions</span><span class="p">):</span>
+</span><span id="line-265">                    <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-266">                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.mcp[</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">]: 'functions' must be a list of strings"</span>
+</span><span id="line-267">                    <span class="p">)</span>
+</span><span id="line-268">
+</span><span id="line-269">    <span class="n">returns</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"returns"</span><span class="p">)</span>
+</span><span id="line-270">    <span class="k">if</span> <span class="n">returns</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-271">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">returns</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-272">            <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.returns: must be a mapping"</span><span class="p">)</span>
+</span><span id="line-273">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-274">            <span class="n">has_ref</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">returns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"schema_ref"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">returns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ref"</span><span class="p">))</span>
+</span><span id="line-275">            <span class="n">has_inline</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">returns</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"json_schema"</span><span class="p">))</span>
+</span><span id="line-276">            <span class="k">if</span> <span class="n">has_ref</span> <span class="ow">and</span> <span class="n">has_inline</span><span class="p">:</span>
+</span><span id="line-277">                <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-278">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.returns: provide only one of 'schema_ref' or 'json_schema'"</span>
+</span><span id="line-279">                <span class="p">)</span>
+</span><span id="line-280">            <span class="k">elif</span> <span class="ow">not</span> <span class="n">has_ref</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_inline</span><span class="p">:</span>
+</span><span id="line-281">                <span class="n">issues</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-282">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2">.returns: needs one of 'schema_ref' or 'json_schema'"</span>
+</span><span id="line-283">                <span class="p">)</span>
 </span><span id="line-284">
-</span><span id="line-285">
-</span><span id="line-286"><span class="k">def</span><span class="w"> </span><span class="nf">_is_list_of_str</span><span class="p">(</span><span class="n">val</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-287">    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">val</span><span class="p">)</span>
-</span><span id="line-288">
-</span><span id="line-289">
-</span><span id="line-290"><span class="k">def</span><span class="w"> </span><span class="nf">_coact_validator</span><span class="p">(</span><span class="n">skill</span><span class="p">:</span> <span class="n">Skill</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-291"><span class="w">    </span><span class="sd">"""``skill.create.validators`` adapter: validate the ``coact:`` block of a Skill."""</span>
-</span><span id="line-292">    <span class="k">return</span> <span class="n">validate_coact_block</span><span class="p">(</span><span class="n">skill</span><span class="p">)</span>
-</span><span id="line-293">
-</span><span id="line-294">
+</span><span id="line-285">    <span class="k">return</span> <span class="n">issues</span></div>
+
+</span><span id="line-286">
+</span><span id="line-287">
+</span><span id="line-288"><span class="k">def</span><span class="w"> </span><span class="nf">_is_list_of_str</span><span class="p">(</span><span class="n">val</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-289">    <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">val</span><span class="p">)</span>
+</span><span id="line-290">
+</span><span id="line-291">
+</span><span id="line-292"><span class="k">def</span><span class="w"> </span><span class="nf">_coact_validator</span><span class="p">(</span><span class="n">skill</span><span class="p">:</span> <span class="n">Skill</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-293"><span class="w">    </span><span class="sd">"""``skill.create.validators`` adapter: validate the ``coact:`` block of a Skill."""</span>
+</span><span id="line-294">    <span class="k">return</span> <span class="n">validate_coact_block</span><span class="p">(</span><span class="n">skill</span><span class="p">)</span>
+</span><span id="line-295">
+</span><span id="line-296">
 <div class="viewcode-block" id="register_validator">
 <a class="viewcode-back" href="../../_autosummary/coact.frontmatter.html#coact.register_validator">[docs]</a>
-</span><span id="line-295"><span class="k">def</span><span class="w"> </span><span class="nf">register_validator</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-296"><span class="w">    </span><span class="sd">"""Register the coact-block validator into ``skill.create.validators`` (idempotent)."""</span>
-</span><span id="line-297">    <span class="kn">from</span><span class="w"> </span><span class="nn">skill.create</span><span class="w"> </span><span class="kn">import</span> <span class="n">validators</span>
-</span><span id="line-298">
-</span><span id="line-299">    <span class="n">validators</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"coact_frontmatter"</span><span class="p">,</span> <span class="n">_coact_validator</span><span class="p">)</span></div>
+</span><span id="line-297"><span class="k">def</span><span class="w"> </span><span class="nf">register_validator</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-298"><span class="w">    </span><span class="sd">"""Register the coact-block validator into ``skill.create.validators`` (idempotent)."""</span>
+</span><span id="line-299">    <span class="kn">from</span><span class="w"> </span><span class="nn">skill.create</span><span class="w"> </span><span class="kn">import</span> <span class="n">validators</span>
+</span><span id="line-300">
+</span><span id="line-301">    <span class="n">validators</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"coact_frontmatter"</span><span class="p">,</span> <span class="n">_coact_validator</span><span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>
@@ -511,7 +513,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=8c5712d9"></script>
+    <script src="../../_static/documentation_options.js?v=282f96c0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

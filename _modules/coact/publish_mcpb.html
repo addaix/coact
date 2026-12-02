@@ -406,36 +406,38 @@
 </span><span id="line-226">                <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">); listed by name only"</span>
 </span><span id="line-227">            <span class="p">)</span>
 </span><span id="line-228">        <span class="n">tools</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">tool_name</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="n">description</span><span class="p">})</span>
-</span><span id="line-229">    <span class="n">duplicates</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">Counter</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tools</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">)</span>
-</span><span id="line-230">    <span class="k">if</span> <span class="n">duplicates</span><span class="p">:</span>
-</span><span id="line-231">        <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-232">            <span class="s2">"duplicate tool name(s) "</span>
-</span><span id="line-233">            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">duplicates</span><span class="p">)</span>
-</span><span id="line-234">            <span class="o">+</span> <span class="s2">": only the last wins at runtime — rename or namespace the colliding functions."</span>
-</span><span id="line-235">        <span class="p">)</span>
-</span><span id="line-236">    <span class="k">return</span> <span class="n">tools</span><span class="p">,</span> <span class="n">warnings</span>
-</span><span id="line-237">
-</span><span id="line-238">
-</span><span id="line-239"><span class="k">def</span><span class="w"> </span><span class="nf">_install_instructions</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">IntegrationSpec</span><span class="p">,</span> <span class="n">bundle_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-240"><span class="w">    </span><span class="sd">"""Human next-steps for installing the produced bundle."""</span>
-</span><span id="line-241">    <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-242">        <span class="sa">f</span><span class="s2">"Install </span><span class="si">{</span><span class="n">bundle_name</span><span class="si">!r}</span><span class="s2">: open Claude Desktop → Settings → Extensions → "</span>
-</span><span id="line-243">        <span class="s2">"Install Extension… (or double-click the file).</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-244">        <span class="s2">"This is a LOCAL extension (stdio) — it runs on this machine and needs a "</span>
-</span><span id="line-245">        <span class="s2">"Python with `py2mcp` + `fastmcp` importable. It is NOT a claude.ai remote "</span>
-</span><span id="line-246">        <span class="s2">"connector (those are remote MCP servers over HTTPS + OAuth — a separate "</span>
-</span><span id="line-247">        <span class="s2">"publish target)."</span>
-</span><span id="line-248">    <span class="p">)</span>
-</span><span id="line-249">
-</span><span id="line-250">
-</span><span id="line-251"><span class="k">def</span><span class="w"> </span><span class="nf">_preview</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-252"><span class="w">    </span><span class="sd">"""A one-line, length-bounded preview of a bundle member's content."""</span>
-</span><span id="line-253">    <span class="n">text</span> <span class="o">=</span> <span class="p">(</span><span class="n">content</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="n">content</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-254">    <span class="n">text</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
-</span><span id="line-255">    <span class="k">return</span> <span class="n">text</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">limit</span> <span class="k">else</span> <span class="n">text</span><span class="p">[:</span><span class="n">limit</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"…"</span>
-</span><span id="line-256">
-</span><span id="line-257">
-</span><span id="line-258"><span class="n">targets</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"claude-local-mcpb"</span><span class="p">,</span> <span class="n">publish_mcpb</span><span class="p">)</span>
+</span><span id="line-229">    <span class="n">duplicates</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+</span><span id="line-230">        <span class="n">n</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">Counter</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tools</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span> <span class="o">&gt;</span> <span class="mi">1</span>
+</span><span id="line-231">    <span class="p">)</span>
+</span><span id="line-232">    <span class="k">if</span> <span class="n">duplicates</span><span class="p">:</span>
+</span><span id="line-233">        <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-234">            <span class="s2">"duplicate tool name(s) "</span>
+</span><span id="line-235">            <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">duplicates</span><span class="p">)</span>
+</span><span id="line-236">            <span class="o">+</span> <span class="s2">": only the last wins at runtime — rename or namespace the colliding functions."</span>
+</span><span id="line-237">        <span class="p">)</span>
+</span><span id="line-238">    <span class="k">return</span> <span class="n">tools</span><span class="p">,</span> <span class="n">warnings</span>
+</span><span id="line-239">
+</span><span id="line-240">
+</span><span id="line-241"><span class="k">def</span><span class="w"> </span><span class="nf">_install_instructions</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">IntegrationSpec</span><span class="p">,</span> <span class="n">bundle_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-242"><span class="w">    </span><span class="sd">"""Human next-steps for installing the produced bundle."""</span>
+</span><span id="line-243">    <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-244">        <span class="sa">f</span><span class="s2">"Install </span><span class="si">{</span><span class="n">bundle_name</span><span class="si">!r}</span><span class="s2">: open Claude Desktop → Settings → Extensions → "</span>
+</span><span id="line-245">        <span class="s2">"Install Extension… (or double-click the file).</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-246">        <span class="s2">"This is a LOCAL extension (stdio) — it runs on this machine and needs a "</span>
+</span><span id="line-247">        <span class="s2">"Python with `py2mcp` + `fastmcp` importable. It is NOT a claude.ai remote "</span>
+</span><span id="line-248">        <span class="s2">"connector (those are remote MCP servers over HTTPS + OAuth — a separate "</span>
+</span><span id="line-249">        <span class="s2">"publish target)."</span>
+</span><span id="line-250">    <span class="p">)</span>
+</span><span id="line-251">
+</span><span id="line-252">
+</span><span id="line-253"><span class="k">def</span><span class="w"> </span><span class="nf">_preview</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-254"><span class="w">    </span><span class="sd">"""A one-line, length-bounded preview of a bundle member's content."""</span>
+</span><span id="line-255">    <span class="n">text</span> <span class="o">=</span> <span class="p">(</span><span class="n">content</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="nb">repr</span><span class="p">(</span><span class="n">content</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-256">    <span class="n">text</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+</span><span id="line-257">    <span class="k">return</span> <span class="n">text</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">limit</span> <span class="k">else</span> <span class="n">text</span><span class="p">[:</span><span class="n">limit</span><span class="p">]</span> <span class="o">+</span> <span class="s2">"…"</span>
+</span><span id="line-258">
+</span><span id="line-259">
+</span><span id="line-260"><span class="n">targets</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"claude-local-mcpb"</span><span class="p">,</span> <span class="n">publish_mcpb</span><span class="p">)</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -449,7 +451,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=8c5712d9"></script>
+    <script src="../../_static/documentation_options.js?v=282f96c0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

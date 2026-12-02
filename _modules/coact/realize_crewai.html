@@ -290,224 +290,222 @@
 </span><span id="line-103">    <span class="k">def</span><span class="w"> </span><span class="nf">build_goal</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 </span><span id="line-104"><span class="w">        </span><span class="sd">"""The CrewAI ``goal`` (required, non-empty)."""</span>
 </span><span id="line-105">        <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-106">            <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">description</span>
-</span><span id="line-107">            <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">prompt</span>
-</span><span id="line-108">            <span class="ow">or</span> <span class="s2">"(no goal specified)"</span>
-</span><span id="line-109">        <span class="p">)</span></div>
+</span><span id="line-106">            <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="s2">"(no goal specified)"</span>
+</span><span id="line-107">        <span class="p">)</span></div>
 
-</span><span id="line-110">
+</span><span id="line-108">
 <div class="viewcode-block" id="RunnableCrewAIAgent.build_backstory">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableCrewAIAgent.build_backstory">[docs]</a>
-</span><span id="line-111">    <span class="k">def</span><span class="w"> </span><span class="nf">build_backstory</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-112"><span class="w">        </span><span class="sd">"""The CrewAI ``backstory`` (persona + the D6 return-contract instruction)."""</span>
-</span><span id="line-113">        <span class="n">body</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-114">            <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span>
-</span><span id="line-115">        <span class="p">)</span>
-</span><span id="line-116">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
-</span><span id="line-117">        <span class="k">if</span> <span class="n">schema</span><span class="p">:</span>
-</span><span id="line-118">            <span class="k">return</span> <span class="p">(</span><span class="n">body</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">render_json_return_instruction</span><span class="p">(</span><span class="n">schema</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-119">        <span class="k">return</span> <span class="n">body</span></div>
+</span><span id="line-109">    <span class="k">def</span><span class="w"> </span><span class="nf">build_backstory</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-110"><span class="w">        </span><span class="sd">"""The CrewAI ``backstory`` (persona + the D6 return-contract instruction)."""</span>
+</span><span id="line-111">        <span class="n">body</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-112">            <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span>
+</span><span id="line-113">        <span class="p">)</span>
+</span><span id="line-114">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
+</span><span id="line-115">        <span class="k">if</span> <span class="n">schema</span><span class="p">:</span>
+</span><span id="line-116">            <span class="k">return</span> <span class="p">(</span><span class="n">body</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">render_json_return_instruction</span><span class="p">(</span><span class="n">schema</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-117">        <span class="k">return</span> <span class="n">body</span></div>
 
-</span><span id="line-120">
+</span><span id="line-118">
 <div class="viewcode-block" id="RunnableCrewAIAgent.build_response_model">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableCrewAIAgent.build_response_model">[docs]</a>
-</span><span id="line-121">    <span class="k">def</span><span class="w"> </span><span class="nf">build_response_model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">type</span><span class="p">]:</span>
-</span><span id="line-122"><span class="w">        </span><span class="sd">"""Synthesize the pydantic class for ``kickoff(response_format=)``, or ``None``.</span>
-</span><span id="line-123">
-</span><span id="line-124"><span class="sd">        ``None`` when there is no schema, ``use_response_format`` is off, or the schema</span>
-</span><span id="line-125"><span class="sd">        is not flat enough to represent (then coact relies on the prompt instruction).</span>
-</span><span id="line-126"><span class="sd">        """</span>
-</span><span id="line-127">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
-</span><span id="line-128">        <span class="k">if</span> <span class="ow">not</span> <span class="n">schema</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_response_format</span><span class="p">:</span>
-</span><span id="line-129">            <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-130">        <span class="k">return</span> <span class="n">json_schema_to_model</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span></div>
+</span><span id="line-119">    <span class="k">def</span><span class="w"> </span><span class="nf">build_response_model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">type</span><span class="p">]:</span>
+</span><span id="line-120"><span class="w">        </span><span class="sd">"""Synthesize the pydantic class for ``kickoff(response_format=)``, or ``None``.</span>
+</span><span id="line-121">
+</span><span id="line-122"><span class="sd">        ``None`` when there is no schema, ``use_response_format`` is off, or the schema</span>
+</span><span id="line-123"><span class="sd">        is not flat enough to represent (then coact relies on the prompt instruction).</span>
+</span><span id="line-124"><span class="sd">        """</span>
+</span><span id="line-125">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
+</span><span id="line-126">        <span class="k">if</span> <span class="ow">not</span> <span class="n">schema</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_response_format</span><span class="p">:</span>
+</span><span id="line-127">            <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-128">        <span class="k">return</span> <span class="n">json_schema_to_model</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span></div>
 
-</span><span id="line-131">
-</span><span id="line-132">    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_tools</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span id="line-133"><span class="w">        </span><span class="sd">"""Split declared tool names into (bound values, unbound names) via tools_map."""</span>
-</span><span id="line-134">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tools_map</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-135">            <span class="k">return</span> <span class="p">[],</span> <span class="p">[]</span>
-</span><span id="line-136">        <span class="n">bound</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-137">        <span class="n">unbound</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-138">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">tools</span> <span class="ow">or</span> <span class="p">[]:</span>
-</span><span id="line-139">            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tools_map</span><span class="p">:</span>
-</span><span id="line-140">                <span class="n">bound</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tools_map</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
-</span><span id="line-141">            <span class="k">else</span><span class="p">:</span>
-</span><span id="line-142">                <span class="n">unbound</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
-</span><span id="line-143">        <span class="k">return</span> <span class="n">bound</span><span class="p">,</span> <span class="n">unbound</span>
-</span><span id="line-144">
+</span><span id="line-129">
+</span><span id="line-130">    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_tools</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span id="line-131"><span class="w">        </span><span class="sd">"""Split declared tool names into (bound values, unbound names) via tools_map."""</span>
+</span><span id="line-132">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">tools_map</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-133">            <span class="k">return</span> <span class="p">[],</span> <span class="p">[]</span>
+</span><span id="line-134">        <span class="n">bound</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-135">        <span class="n">unbound</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-136">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">tools</span> <span class="ow">or</span> <span class="p">[]:</span>
+</span><span id="line-137">            <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tools_map</span><span class="p">:</span>
+</span><span id="line-138">                <span class="n">bound</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">tools_map</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
+</span><span id="line-139">            <span class="k">else</span><span class="p">:</span>
+</span><span id="line-140">                <span class="n">unbound</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span><span id="line-141">        <span class="k">return</span> <span class="n">bound</span><span class="p">,</span> <span class="n">unbound</span>
+</span><span id="line-142">
 <div class="viewcode-block" id="RunnableCrewAIAgent.build_agent">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableCrewAIAgent.build_agent">[docs]</a>
-</span><span id="line-145">    <span class="k">def</span><span class="w"> </span><span class="nf">build_agent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-146"><span class="w">        </span><span class="sd">"""Build (once) and return the framework-native ``crewai.Agent``.</span>
-</span><span id="line-147">
-</span><span id="line-148"><span class="sd">        Pure with respect to API calls — constructing the ``Agent`` does not invoke a</span>
-</span><span id="line-149"><span class="sd">        model. Imports ``crewai`` lazily (checked first); only ever called on the</span>
-</span><span id="line-150"><span class="sd">        default (non-injected) run path.</span>
-</span><span id="line-151"><span class="sd">        """</span>
-</span><span id="line-152">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_cache</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-153">            <span class="n">check_requirements</span><span class="p">(</span>
-</span><span id="line-154">                <span class="p">{</span><span class="s2">"crewai"</span><span class="p">:</span> <span class="s2">"crewai"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"realize(backend='crewai')"</span>
-</span><span id="line-155">            <span class="p">)</span>
-</span><span id="line-156">            <span class="kn">from</span><span class="w"> </span><span class="nn">crewai</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
-</span><span id="line-157">
-</span><span id="line-158">            <span class="n">bound</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_tools</span><span class="p">()</span>
-</span><span id="line-159">            <span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="n">_as_crewai_tool</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">bound</span><span class="p">]</span>
-</span><span id="line-160">            <span class="bp">self</span><span class="o">.</span><span class="n">_agent_cache</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
-</span><span id="line-161">                <span class="n">role</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_role</span><span class="p">(),</span>
-</span><span id="line-162">                <span class="n">goal</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_goal</span><span class="p">(),</span>
-</span><span id="line-163">                <span class="n">backstory</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_backstory</span><span class="p">(),</span>
-</span><span id="line-164">                <span class="n">llm</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
-</span><span id="line-165">                <span class="n">tools</span><span class="o">=</span><span class="n">tools</span><span class="p">,</span>
-</span><span id="line-166">                <span class="n">allow_delegation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="line-167">                <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span id="line-168">            <span class="p">)</span>
-</span><span id="line-169">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_cache</span></div>
+</span><span id="line-143">    <span class="k">def</span><span class="w"> </span><span class="nf">build_agent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-144"><span class="w">        </span><span class="sd">"""Build (once) and return the framework-native ``crewai.Agent``.</span>
+</span><span id="line-145">
+</span><span id="line-146"><span class="sd">        Pure with respect to API calls — constructing the ``Agent`` does not invoke a</span>
+</span><span id="line-147"><span class="sd">        model. Imports ``crewai`` lazily (checked first); only ever called on the</span>
+</span><span id="line-148"><span class="sd">        default (non-injected) run path.</span>
+</span><span id="line-149"><span class="sd">        """</span>
+</span><span id="line-150">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_cache</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-151">            <span class="n">check_requirements</span><span class="p">(</span>
+</span><span id="line-152">                <span class="p">{</span><span class="s2">"crewai"</span><span class="p">:</span> <span class="s2">"crewai"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"realize(backend='crewai')"</span>
+</span><span id="line-153">            <span class="p">)</span>
+</span><span id="line-154">            <span class="kn">from</span><span class="w"> </span><span class="nn">crewai</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+</span><span id="line-155">
+</span><span id="line-156">            <span class="n">bound</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_tools</span><span class="p">()</span>
+</span><span id="line-157">            <span class="n">tools</span> <span class="o">=</span> <span class="p">[</span><span class="n">_as_crewai_tool</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">bound</span><span class="p">]</span>
+</span><span id="line-158">            <span class="bp">self</span><span class="o">.</span><span class="n">_agent_cache</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span>
+</span><span id="line-159">                <span class="n">role</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_role</span><span class="p">(),</span>
+</span><span id="line-160">                <span class="n">goal</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_goal</span><span class="p">(),</span>
+</span><span id="line-161">                <span class="n">backstory</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_backstory</span><span class="p">(),</span>
+</span><span id="line-162">                <span class="n">llm</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
+</span><span id="line-163">                <span class="n">tools</span><span class="o">=</span><span class="n">tools</span><span class="p">,</span>
+</span><span id="line-164">                <span class="n">allow_delegation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="line-165">                <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="line-166">            <span class="p">)</span>
+</span><span id="line-167">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_agent_cache</span></div>
 
-</span><span id="line-170">
-</span><span id="line-171">    <span class="nd">@property</span>
-</span><span id="line-172">    <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-173"><span class="w">        </span><span class="sd">"""The native ``crewai.Agent`` — add it to your own ``Crew(agents=[...])``."""</span>
-</span><span id="line-174">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_agent</span><span class="p">()</span>
-</span><span id="line-175">
+</span><span id="line-168">
+</span><span id="line-169">    <span class="nd">@property</span>
+</span><span id="line-170">    <span class="k">def</span><span class="w"> </span><span class="nf">agent</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-171"><span class="w">        </span><span class="sd">"""The native ``crewai.Agent`` — add it to your own ``Crew(agents=[...])``."""</span>
+</span><span id="line-172">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_agent</span><span class="p">()</span>
+</span><span id="line-173">
 <div class="viewcode-block" id="RunnableCrewAIAgent.execute">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableCrewAIAgent.execute">[docs]</a>
-</span><span id="line-176">    <span class="k">def</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span>
-</span><span id="line-177">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-178">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-</span><span id="line-179"><span class="w">        </span><span class="sd">"""Run the agent over ``input_data``; return ``(artifact, info)`` (aw protocol).</span>
-</span><span id="line-180">
-</span><span id="line-181"><span class="sd">        ``context`` is accepted for ``aw.AgenticStep`` compatibility and ignored. Uses</span>
-</span><span id="line-182"><span class="sd">        the native ``.pydantic`` result when present; otherwise JSON-parses ``.raw``</span>
-</span><span id="line-183"><span class="sd">        (graceful, like litellm). An injected ``runner`` keeps ``crewai`` unimported.</span>
-</span><span id="line-184"><span class="sd">        """</span>
-</span><span id="line-185">        <span class="n">input_text</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-186">            <span class="n">input_data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_data</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">_to_user_text</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
-</span><span id="line-187">        <span class="p">)</span>
-</span><span id="line-188">        <span class="n">response_format</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_response_model</span><span class="p">()</span>
-</span><span id="line-189">        <span class="n">has_schema</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">())</span>
-</span><span id="line-190">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">runner</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-191">            <span class="n">check_requirements</span><span class="p">(</span>
-</span><span id="line-192">                <span class="p">{</span><span class="s2">"crewai"</span><span class="p">:</span> <span class="s2">"crewai"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"realize(backend='crewai')"</span>
-</span><span id="line-193">            <span class="p">)</span>
-</span><span id="line-194">            <span class="n">result</span> <span class="o">=</span> <span class="n">_default_crewai_runner</span><span class="p">(</span>
-</span><span id="line-195">                <span class="n">agent</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_agent</span><span class="p">(),</span>
-</span><span id="line-196">                <span class="n">input_text</span><span class="o">=</span><span class="n">input_text</span><span class="p">,</span>
-</span><span id="line-197">                <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">,</span>
-</span><span id="line-198">            <span class="p">)</span>
-</span><span id="line-199">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-200">            <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">runner</span><span class="p">(</span>
-</span><span id="line-201">                <span class="n">agent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">input_text</span><span class="o">=</span><span class="n">input_text</span><span class="p">,</span> <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span>
-</span><span id="line-202">            <span class="p">)</span>
-</span><span id="line-203">
-</span><span id="line-204">        <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-205">        <span class="n">pyd</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"pydantic"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-206">        <span class="k">if</span> <span class="n">has_schema</span> <span class="ow">and</span> <span class="n">pyd</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-207">            <span class="n">artifact</span> <span class="o">=</span> <span class="n">pyd</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">pyd</span><span class="p">,</span> <span class="s2">"model_dump"</span><span class="p">)</span> <span class="k">else</span> <span class="n">pyd</span>
-</span><span id="line-208">            <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="line-209">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-210">            <span class="n">raw_text</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"raw"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-211">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_text</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-212">                <span class="n">raw_text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-</span><span id="line-213">            <span class="k">if</span> <span class="n">has_schema</span><span class="p">:</span>
-</span><span id="line-214">                <span class="n">parsed</span> <span class="o">=</span> <span class="n">_try_json</span><span class="p">(</span><span class="n">raw_text</span><span class="p">)</span>
-</span><span id="line-215">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">parsed</span> <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">raw_text</span>
-</span><span id="line-216">            <span class="k">else</span><span class="p">:</span>
-</span><span id="line-217">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">raw_text</span>
-</span><span id="line-218">
-</span><span id="line-219">        <span class="n">warnings</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-220">        <span class="n">_</span><span class="p">,</span> <span class="n">unbound</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_tools</span><span class="p">()</span>
-</span><span id="line-221">        <span class="n">warnings</span> <span class="o">+=</span> <span class="p">[</span>
-</span><span id="line-222">            <span class="sa">f</span><span class="s2">"tool </span><span class="si">{</span><span class="n">n</span><span class="si">!r}</span><span class="s2"> has no callable in tools_map; not bound"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">unbound</span>
-</span><span id="line-223">        <span class="p">]</span>
-</span><span id="line-224">        <span class="k">if</span> <span class="n">has_schema</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_response_format</span> <span class="ow">and</span> <span class="n">response_format</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-225">            <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-226">                <span class="s2">"return schema not synthesizable to a pydantic class (non-flat schema "</span>
-</span><span id="line-227">                <span class="s2">"or pydantic missing); using the prompt-only return-contract fallback"</span>
-</span><span id="line-228">            <span class="p">)</span>
-</span><span id="line-229">        <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-230">            <span class="s2">"agent"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-231">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
-</span><span id="line-232">            <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"crewai"</span><span class="p">,</span>
-</span><span id="line-233">            <span class="s2">"structured"</span><span class="p">:</span> <span class="n">has_schema</span><span class="p">,</span>
-</span><span id="line-234">            <span class="s2">"structured_response_used"</span><span class="p">:</span> <span class="n">structured_used</span><span class="p">,</span>
-</span><span id="line-235">            <span class="s2">"warnings"</span><span class="p">:</span> <span class="n">warnings</span><span class="p">,</span>
-</span><span id="line-236">            <span class="s2">"raw"</span><span class="p">:</span> <span class="n">result</span><span class="p">,</span>
-</span><span id="line-237">        <span class="p">}</span>
-</span><span id="line-238">        <span class="k">return</span> <span class="n">artifact</span><span class="p">,</span> <span class="n">info</span></div>
+</span><span id="line-174">    <span class="k">def</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span>
+</span><span id="line-175">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-176">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span id="line-177"><span class="w">        </span><span class="sd">"""Run the agent over ``input_data``; return ``(artifact, info)`` (aw protocol).</span>
+</span><span id="line-178">
+</span><span id="line-179"><span class="sd">        ``context`` is accepted for ``aw.AgenticStep`` compatibility and ignored. Uses</span>
+</span><span id="line-180"><span class="sd">        the native ``.pydantic`` result when present; otherwise JSON-parses ``.raw``</span>
+</span><span id="line-181"><span class="sd">        (graceful, like litellm). An injected ``runner`` keeps ``crewai`` unimported.</span>
+</span><span id="line-182"><span class="sd">        """</span>
+</span><span id="line-183">        <span class="n">input_text</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-184">            <span class="n">input_data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_data</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">_to_user_text</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
+</span><span id="line-185">        <span class="p">)</span>
+</span><span id="line-186">        <span class="n">response_format</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_response_model</span><span class="p">()</span>
+</span><span id="line-187">        <span class="n">has_schema</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">())</span>
+</span><span id="line-188">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">runner</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-189">            <span class="n">check_requirements</span><span class="p">(</span>
+</span><span id="line-190">                <span class="p">{</span><span class="s2">"crewai"</span><span class="p">:</span> <span class="s2">"crewai"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"realize(backend='crewai')"</span>
+</span><span id="line-191">            <span class="p">)</span>
+</span><span id="line-192">            <span class="n">result</span> <span class="o">=</span> <span class="n">_default_crewai_runner</span><span class="p">(</span>
+</span><span id="line-193">                <span class="n">agent</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">build_agent</span><span class="p">(),</span>
+</span><span id="line-194">                <span class="n">input_text</span><span class="o">=</span><span class="n">input_text</span><span class="p">,</span>
+</span><span id="line-195">                <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">,</span>
+</span><span id="line-196">            <span class="p">)</span>
+</span><span id="line-197">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-198">            <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">runner</span><span class="p">(</span>
+</span><span id="line-199">                <span class="n">agent</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">input_text</span><span class="o">=</span><span class="n">input_text</span><span class="p">,</span> <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span>
+</span><span id="line-200">            <span class="p">)</span>
+</span><span id="line-201">
+</span><span id="line-202">        <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-203">        <span class="n">pyd</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"pydantic"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-204">        <span class="k">if</span> <span class="n">has_schema</span> <span class="ow">and</span> <span class="n">pyd</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-205">            <span class="n">artifact</span> <span class="o">=</span> <span class="n">pyd</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">pyd</span><span class="p">,</span> <span class="s2">"model_dump"</span><span class="p">)</span> <span class="k">else</span> <span class="n">pyd</span>
+</span><span id="line-206">            <span class="n">structured_used</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="line-207">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-208">            <span class="n">raw_text</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"raw"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-209">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw_text</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-210">                <span class="n">raw_text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</span><span id="line-211">            <span class="k">if</span> <span class="n">has_schema</span><span class="p">:</span>
+</span><span id="line-212">                <span class="n">parsed</span> <span class="o">=</span> <span class="n">_try_json</span><span class="p">(</span><span class="n">raw_text</span><span class="p">)</span>
+</span><span id="line-213">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">parsed</span> <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">raw_text</span>
+</span><span id="line-214">            <span class="k">else</span><span class="p">:</span>
+</span><span id="line-215">                <span class="n">artifact</span> <span class="o">=</span> <span class="n">raw_text</span>
+</span><span id="line-216">
+</span><span id="line-217">        <span class="n">warnings</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-218">        <span class="n">_</span><span class="p">,</span> <span class="n">unbound</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_tools</span><span class="p">()</span>
+</span><span id="line-219">        <span class="n">warnings</span> <span class="o">+=</span> <span class="p">[</span>
+</span><span id="line-220">            <span class="sa">f</span><span class="s2">"tool </span><span class="si">{</span><span class="n">n</span><span class="si">!r}</span><span class="s2"> has no callable in tools_map; not bound"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">unbound</span>
+</span><span id="line-221">        <span class="p">]</span>
+</span><span id="line-222">        <span class="k">if</span> <span class="n">has_schema</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_response_format</span> <span class="ow">and</span> <span class="n">response_format</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-223">            <span class="n">warnings</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-224">                <span class="s2">"return schema not synthesizable to a pydantic class (non-flat schema "</span>
+</span><span id="line-225">                <span class="s2">"or pydantic missing); using the prompt-only return-contract fallback"</span>
+</span><span id="line-226">            <span class="p">)</span>
+</span><span id="line-227">        <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-228">            <span class="s2">"agent"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-229">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
+</span><span id="line-230">            <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"crewai"</span><span class="p">,</span>
+</span><span id="line-231">            <span class="s2">"structured"</span><span class="p">:</span> <span class="n">has_schema</span><span class="p">,</span>
+</span><span id="line-232">            <span class="s2">"structured_response_used"</span><span class="p">:</span> <span class="n">structured_used</span><span class="p">,</span>
+</span><span id="line-233">            <span class="s2">"warnings"</span><span class="p">:</span> <span class="n">warnings</span><span class="p">,</span>
+</span><span id="line-234">            <span class="s2">"raw"</span><span class="p">:</span> <span class="n">result</span><span class="p">,</span>
+</span><span id="line-235">        <span class="p">}</span>
+</span><span id="line-236">        <span class="k">return</span> <span class="n">artifact</span><span class="p">,</span> <span class="n">info</span></div>
 </div>
 
-</span><span id="line-239">
-</span><span id="line-240">
-</span><span id="line-241"><span class="k">def</span><span class="w"> </span><span class="nf">_default_crewai_runner</span><span class="p">(</span>
-</span><span id="line-242">    <span class="o">*</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">input_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">response_format</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">type</span><span class="p">]</span>
-</span><span id="line-243"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-244"><span class="w">    </span><span class="sd">"""Run a real ``crewai.Agent`` to completion via ``Agent.kickoff`` (lazy path)."""</span>
-</span><span id="line-245">    <span class="k">return</span> <span class="n">agent</span><span class="o">.</span><span class="n">kickoff</span><span class="p">(</span><span class="n">input_text</span><span class="p">,</span> <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">)</span>
-</span><span id="line-246">
-</span><span id="line-247">
-</span><span id="line-248"><span class="k">def</span><span class="w"> </span><span class="nf">_as_crewai_tool</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-249"><span class="w">    </span><span class="sd">"""Wrap a bare callable as a crewai tool; pass tool-like values through unchanged.</span>
-</span><span id="line-250">
-</span><span id="line-251"><span class="sd">    Runs only on the real (crewai-installed) path. A value that already looks like a</span>
-</span><span id="line-252"><span class="sd">    tool (has ``run``/``_run``) is returned as-is; a plain callable is wrapped via</span>
-</span><span id="line-253"><span class="sd">    ``crewai.tools.tool``. If wrapping fails (crewai's ``tool`` decorator rejects a</span>
-</span><span id="line-254"><span class="sd">    function lacking a docstring or type annotations), an actionable ``ValueError`` is</span>
-</span><span id="line-255"><span class="sd">    raised here rather than letting a confusing pydantic validation error surface later</span>
-</span><span id="line-256"><span class="sd">    from ``Agent(tools=...)`` — tools are an advanced opt-in, and passing a crewai</span>
-</span><span id="line-257"><span class="sd">    ``BaseTool`` instance directly is the reliable route.</span>
-</span><span id="line-258"><span class="sd">    """</span>
-</span><span id="line-259">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"_run"</span><span class="p">):</span>
-</span><span id="line-260">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-261">            <span class="kn">from</span><span class="w"> </span><span class="nn">crewai.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span> <span class="k">as</span> <span class="n">_tool</span>
-</span><span id="line-262">
-</span><span id="line-263">            <span class="k">return</span> <span class="n">_tool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">))(</span><span class="n">value</span><span class="p">)</span>
-</span><span id="line-264">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span id="line-265">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-266">                <span class="sa">f</span><span class="s2">"tools_map callable </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="s1">'__name__'</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> could not be "</span>
-</span><span id="line-267">                <span class="sa">f</span><span class="s2">"wrapped as a crewai tool (</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">). Pass a crewai BaseTool instance in "</span>
-</span><span id="line-268">                <span class="s2">"tools_map, or give the function a docstring and type annotations."</span>
-</span><span id="line-269">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-</span><span id="line-270">    <span class="k">return</span> <span class="n">value</span>
-</span><span id="line-271">
-</span><span id="line-272">
+</span><span id="line-237">
+</span><span id="line-238">
+</span><span id="line-239"><span class="k">def</span><span class="w"> </span><span class="nf">_default_crewai_runner</span><span class="p">(</span>
+</span><span id="line-240">    <span class="o">*</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">input_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">response_format</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">type</span><span class="p">]</span>
+</span><span id="line-241"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-242"><span class="w">    </span><span class="sd">"""Run a real ``crewai.Agent`` to completion via ``Agent.kickoff`` (lazy path)."""</span>
+</span><span id="line-243">    <span class="k">return</span> <span class="n">agent</span><span class="o">.</span><span class="n">kickoff</span><span class="p">(</span><span class="n">input_text</span><span class="p">,</span> <span class="n">response_format</span><span class="o">=</span><span class="n">response_format</span><span class="p">)</span>
+</span><span id="line-244">
+</span><span id="line-245">
+</span><span id="line-246"><span class="k">def</span><span class="w"> </span><span class="nf">_as_crewai_tool</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-247"><span class="w">    </span><span class="sd">"""Wrap a bare callable as a crewai tool; pass tool-like values through unchanged.</span>
+</span><span id="line-248">
+</span><span id="line-249"><span class="sd">    Runs only on the real (crewai-installed) path. A value that already looks like a</span>
+</span><span id="line-250"><span class="sd">    tool (has ``run``/``_run``) is returned as-is; a plain callable is wrapped via</span>
+</span><span id="line-251"><span class="sd">    ``crewai.tools.tool``. If wrapping fails (crewai's ``tool`` decorator rejects a</span>
+</span><span id="line-252"><span class="sd">    function lacking a docstring or type annotations), an actionable ``ValueError`` is</span>
+</span><span id="line-253"><span class="sd">    raised here rather than letting a confusing pydantic validation error surface later</span>
+</span><span id="line-254"><span class="sd">    from ``Agent(tools=...)`` — tools are an advanced opt-in, and passing a crewai</span>
+</span><span id="line-255"><span class="sd">    ``BaseTool`` instance directly is the reliable route.</span>
+</span><span id="line-256"><span class="sd">    """</span>
+</span><span id="line-257">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"_run"</span><span class="p">):</span>
+</span><span id="line-258">        <span class="k">try</span><span class="p">:</span>
+</span><span id="line-259">            <span class="kn">from</span><span class="w"> </span><span class="nn">crewai.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span> <span class="k">as</span> <span class="n">_tool</span>
+</span><span id="line-260">
+</span><span id="line-261">            <span class="k">return</span> <span class="n">_tool</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"__name__"</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">))(</span><span class="n">value</span><span class="p">)</span>
+</span><span id="line-262">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span id="line-263">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-264">                <span class="sa">f</span><span class="s2">"tools_map callable </span><span class="si">{</span><span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="s1">'__name__'</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="si">!r}</span><span class="s2"> could not be "</span>
+</span><span id="line-265">                <span class="sa">f</span><span class="s2">"wrapped as a crewai tool (</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">). Pass a crewai BaseTool instance in "</span>
+</span><span id="line-266">                <span class="s2">"tools_map, or give the function a docstring and type annotations."</span>
+</span><span id="line-267">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+</span><span id="line-268">    <span class="k">return</span> <span class="n">value</span>
+</span><span id="line-269">
+</span><span id="line-270">
 <div class="viewcode-block" id="realize_crewai">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.realize_crewai">[docs]</a>
-</span><span id="line-273"><span class="k">def</span><span class="w"> </span><span class="nf">realize_crewai</span><span class="p">(</span>
-</span><span id="line-274">    <span class="n">target</span><span class="p">:</span> <span class="n">RealizeTarget</span><span class="p">,</span>
-</span><span id="line-275">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-276">    <span class="n">model_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-277">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span><span class="p">,</span>
-</span><span id="line-278">    <span class="n">runner</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-279">    <span class="n">tools_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-280">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="line-281">    <span class="n">policy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CompletionPolicy</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-282"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RunnableCrewAIAgent</span><span class="p">:</span>
-</span><span id="line-283"><span class="w">    </span><span class="sd">"""Realize one agent as a CrewAI-backed :class:`RunnableCrewAIAgent` (aw-compatible).</span>
-</span><span id="line-284">
-</span><span id="line-285"><span class="sd">    ``model_map`` overrides how coact selectors map to LiteLLM model strings;</span>
-</span><span id="line-286"><span class="sd">    ``tools_map`` opt-in binds host-resolved tool *names* to callables/tools (D12);</span>
-</span><span id="line-287"><span class="sd">    ``runner`` injects the run call for testing. Raises if asked to realize more than</span>
-</span><span id="line-288"><span class="sd">    one agent (topology is out of scope — D8).</span>
-</span><span id="line-289"><span class="sd">    """</span>
-</span><span id="line-290">    <span class="n">agents</span> <span class="o">=</span> <span class="n">coerce_agents</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
-</span><span id="line-291">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="line-292">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-293">            <span class="sa">f</span><span class="s2">"backend='crewai' realizes exactly one agent; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
-</span><span id="line-294">            <span class="s2">"Realize each separately (topology is out of scope — DECISIONS D8)."</span>
-</span><span id="line-295">        <span class="p">)</span>
-</span><span id="line-296">    <span class="k">return</span> <span class="n">RunnableCrewAIAgent</span><span class="p">(</span>
-</span><span id="line-297">        <span class="n">agent_def</span><span class="o">=</span><span class="n">agents</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-</span><span id="line-298">        <span class="n">model_map</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">model_map</span><span class="p">)</span> <span class="k">if</span> <span class="n">model_map</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">),</span>
-</span><span id="line-299">        <span class="n">default_model</span><span class="o">=</span><span class="n">default_model</span><span class="p">,</span>
-</span><span id="line-300">        <span class="n">runner</span><span class="o">=</span><span class="n">runner</span><span class="p">,</span>
-</span><span id="line-301">        <span class="n">tools_map</span><span class="o">=</span><span class="n">tools_map</span><span class="p">,</span>
-</span><span id="line-302">        <span class="n">use_response_format</span><span class="o">=</span><span class="n">use_response_format</span><span class="p">,</span>
-</span><span id="line-303">    <span class="p">)</span></div>
+</span><span id="line-271"><span class="k">def</span><span class="w"> </span><span class="nf">realize_crewai</span><span class="p">(</span>
+</span><span id="line-272">    <span class="n">target</span><span class="p">:</span> <span class="n">RealizeTarget</span><span class="p">,</span>
+</span><span id="line-273">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-274">    <span class="n">model_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-275">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span><span class="p">,</span>
+</span><span id="line-276">    <span class="n">runner</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-277">    <span class="n">tools_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-278">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="line-279">    <span class="n">policy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CompletionPolicy</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-280"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RunnableCrewAIAgent</span><span class="p">:</span>
+</span><span id="line-281"><span class="w">    </span><span class="sd">"""Realize one agent as a CrewAI-backed :class:`RunnableCrewAIAgent` (aw-compatible).</span>
+</span><span id="line-282">
+</span><span id="line-283"><span class="sd">    ``model_map`` overrides how coact selectors map to LiteLLM model strings;</span>
+</span><span id="line-284"><span class="sd">    ``tools_map`` opt-in binds host-resolved tool *names* to callables/tools (D12);</span>
+</span><span id="line-285"><span class="sd">    ``runner`` injects the run call for testing. Raises if asked to realize more than</span>
+</span><span id="line-286"><span class="sd">    one agent (topology is out of scope — D8).</span>
+</span><span id="line-287"><span class="sd">    """</span>
+</span><span id="line-288">    <span class="n">agents</span> <span class="o">=</span> <span class="n">coerce_agents</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
+</span><span id="line-289">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+</span><span id="line-290">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-291">            <span class="sa">f</span><span class="s2">"backend='crewai' realizes exactly one agent; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
+</span><span id="line-292">            <span class="s2">"Realize each separately (topology is out of scope — DECISIONS D8)."</span>
+</span><span id="line-293">        <span class="p">)</span>
+</span><span id="line-294">    <span class="k">return</span> <span class="n">RunnableCrewAIAgent</span><span class="p">(</span>
+</span><span id="line-295">        <span class="n">agent_def</span><span class="o">=</span><span class="n">agents</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+</span><span id="line-296">        <span class="n">model_map</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">model_map</span><span class="p">)</span> <span class="k">if</span> <span class="n">model_map</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">),</span>
+</span><span id="line-297">        <span class="n">default_model</span><span class="o">=</span><span class="n">default_model</span><span class="p">,</span>
+</span><span id="line-298">        <span class="n">runner</span><span class="o">=</span><span class="n">runner</span><span class="p">,</span>
+</span><span id="line-299">        <span class="n">tools_map</span><span class="o">=</span><span class="n">tools_map</span><span class="p">,</span>
+</span><span id="line-300">        <span class="n">use_response_format</span><span class="o">=</span><span class="n">use_response_format</span><span class="p">,</span>
+</span><span id="line-301">    <span class="p">)</span></div>
 
-</span><span id="line-304">
-</span><span id="line-305">
-</span><span id="line-306"><span class="n">backends</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"crewai"</span><span class="p">,</span> <span class="n">realize_crewai</span><span class="p">)</span>
+</span><span id="line-302">
+</span><span id="line-303">
+</span><span id="line-304"><span class="n">backends</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"crewai"</span><span class="p">,</span> <span class="n">realize_crewai</span><span class="p">)</span>
 </span></code></pre></div>
     </div></div>
           </main>
@@ -521,7 +519,7 @@
 </footer>
     </div>
     
-    <script src="../../_static/documentation_options.js?v=8c5712d9"></script>
+    <script src="../../_static/documentation_options.js?v=282f96c0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
