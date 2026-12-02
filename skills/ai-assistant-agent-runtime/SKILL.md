@@ -255,6 +255,20 @@ LiteLLM / native provider client                     (Layer 0)
   → Anthropic / OpenAI / Gemini / Bedrock / etc.
 ```
 
+## A plan-backed Claude Code session, for a tool only its plan owner uses
+
+This is a runtime for one case: a tool used by a single person, who owns the Claude plan, where the assistant should have what that person's own Claude Code sessions have (their skills, their `CLAUDE.md`, their commands). It is not the multi-provider default above.
+
+**The line.** Verified 2026-12-02. The Agent SDK overview (https://code.claude.com/docs/en/agent-sdk/overview) says: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK. Use the API key authentication methods described in the Quickstart instead." The Help Center article "Use the Claude Agent SDK with your Claude plan" (https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) says: "For now, nothing has changed: Claude Agent SDK, `claude -p`, and third-party app usage still draw from your subscription limits." So use this runtime only for the plan owner's own tool; for any other user, or a feature shipped to others, use an API key (a bring-your-own-key setup).
+
+**How.** coact's `converse` (`from coact import converse`) opens a conversation with an agent definition, an agent `.md` or a skill, over the Agent SDK. A browser chat element needs a small bridge from the page to that conversation; keep the bridge as its own package rather than inside the app.
+
+**State these, because the session otherwise inherits them from the user's settings:** the model, the effort, hooks off (`disable_hooks`), the skills it may load, and the tools it may use.
+
+**Re-check the terms each quarter**; both pages above changed several times in 2026.
+
+**Browser first still holds.** A browser cannot start `claude`, so this runtime is the one piece of Python that has to exist. The tool registry, the confirmation gate and the chat box stay in the page.
+
 ## Anti-patterns
 
 - **Hand-rolled while-loop driving tool calls.** Almost always missing step budgets, retries, cancellation, or tracing. Use Pydantic AI.
@@ -269,7 +283,7 @@ LiteLLM / native provider client                     (Layer 0)
 - **Pydantic AI** weekly releases; check for `VercelAIAdapter` API stability
 - **LangGraph** v1.2.0 (2026-05-11) — Postgres checkpoints, time-travel, HIL interrupts
 - **OpenAI Agents SDK** v0.17.x (Sandbox Agents, `needs_approval`, Temporal GA March 23, 2026)
-- **Claude Agent SDK** v0.1.80+ — Skills system uses agentskills.io spec; **starting June 15, 2026**, usage draws from separate monthly credit on Claude Pro/Max plans
+- **Claude Agent SDK** v0.1.80+ — Skills system uses agentskills.io spec; billing as of 2026-12-02: when signed in with a Claude plan, the SDK and `claude -p` still draw from the subscription limits (the change announced for June 15, 2026 was paused), and Max, Ultra and Team plans also include a separate monthly API credit spent through an API key (see the plan-backed section below)
 - **Mastra** v1.0 (Jan 2026), Apache-2.0, ~22k stars, ~300k weekly downloads
 - **DBOS** MIT — Postgres-only, library form, optional Conductor SaaS
 - **Temporal** Pydantic AI integration GA March 23, 2026
@@ -283,7 +297,7 @@ LiteLLM / native provider client                     (Layer 0)
 - Pydantic AI's `Agent.run_stream()` inside DBOS — currently unsupported; track for native support.
 - Pydantic AI issue #3590 (universal deferred tool loading) — when shipped, multi-provider Tool Search Tool equivalence.
 - LangGraph cross-process stream — currently in-process only; check release notes.
-- Anthropic Claude Agent SDK billing (June 15, 2026 transition to separate credit pool) — affects cost forecasting.
+- Anthropic's terms for the Claude Agent SDK and plan usage (changed several times in 2026) — re-read the two pages quoted in the plan-backed section before relying on it for more than a quarter.
 - Mastra's Apache-2.0 vs `ee/` Enterprise License split — verify which directories remain free.
 
 ## Related skills
