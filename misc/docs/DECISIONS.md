@@ -554,3 +554,18 @@ is load-bearing (landscape §9.3). Decisions:
   is `>=0.1.5` (the release that actually ships `py2mcp.http`); CLI routing,
   `py2mcp`-absent warning, placeholder audience-binding, and preview truncation are
   now tested.
+
+## D20 — CONVERSE: a definition run as a live conversation (its own verb, not a backend)
+
+`realize` answers "turn a definition into something that runs one task". A host that holds a conversation needs a second shape: many turns on one session, the host's own tools, events as they happen. It is a verb of its own, `converse`, with its own registry (`conversation_runtimes`), because its contract differs from every realize backend's (`turn` yields events; a realize backend returns a runnable with `execute`). Decisions:
+
+- **The contract is hailing's, widened to events.** `turn(text, call)`: the host's tool-calling function arrives with every turn, not at construction, so the host applies its own rules per turn (a trust rule, a person's confirmation, a call forwarded to a browser). `interrupt()` and `close()`. Turns never overlap.
+- **Checked against a second runtime before it was fixed.** An interactive Claude Code session reached through a channel was tried first: its text arrives whole (through a reply tool), it reports no usage, and it sees the session's other tool uses only through hooks. So only `text` and `turn_end` are guaranteed events, `text` carries `delta: true|false`, and `usage`/`cost_usd` may be `None`.
+- **Text that the SDK did not stream is sent whole, once.** After a tool result the SDK has been seen to deliver a message's text without deltas; the runtime tracks which messages streamed and sends the rest whole from the assistant message.
+- **Stated, not inherited.** A session otherwise takes the user's settings, hooks, effort and skills. The defaults are `disableAllHooks`, strict MCP config, `permission_mode="dontAsk"`, the definition's `skills` only. And where `realize_sdk` drops options the installed SDK lacks, `converse` refuses them, because a dropped `skills=` or `setting_sources=` widens what the session may do without saying so.
+- **The credential is a seam, and checked.** `credentials=` returns environment entries laid over the session's: `plan_login` (default) blanks any API key and provider route so the machine's login answers; `api_key(source)` uses a key the user brings and blanks the login token. coact never reads a login; a key is read only when a session starts. Blanking is not proof: the session's init message reports `apiKeySource`, and `check_payer` compares it with what the provider `expects` or `refuses`, ending the turn with `PermissionError` on a mismatch.
+- **A turn always ends at its own result.** The SDK has one message stream per client. A turn whose reader stops early (a Stop button, a dropped socket) is interrupted and read to its result before the lock is released, so the next turn never reads its leftovers; a client whose state is unknown after an error is dropped, and the next turn resumes the session by `session_id` (also what `close()` then `turn()` does).
+- **Settings sources follow skills.** The SDK finds a definition's skills through its setting sources, so they default to none, or to `user` and `project` when the definition names skills, with hooks still off.
+- **A tool may say it failed.** `call` returns text, or an MCP result mapping passed through, so a host can set `is_error` (or return images) without raising.
+- **No return contract.** A conversation has no single artefact; the definition's `returns` is not wired.
+- **The `claude` binary is the SDK's own by default** (`cli_path=None`): each SDK release ships the `claude` it was tested with, and an older SDK cannot parse what a newer `claude` emits.

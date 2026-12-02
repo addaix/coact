@@ -52,7 +52,7 @@ coact_frontmatter = "coact.frontmatter:_coact_validator"
 
 [project.optional-dependencies]
 sdk = [
-    "claude-agent-sdk",
+    "claude-agent-sdk>=0.2.189",
     "aw",
 ]
 mcp = [
