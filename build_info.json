@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-02T09:14:00Z",
+  "built_at": "2026-12-02T09:41:35Z",
   "package": {
     "name": "coact",
     "version": "0.0.5",
@@ -9,24 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "93a22a639ddace5fd159d88ec226dc2cd7ea8308",
-    "short_commit": "93a22a6",
+    "commit": "8169b62c960edcd44919bb722782f09ab57d9b4b",
+    "short_commit": "8169b62",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/coact",
-    "commit_url": "https://github.com/addaix/coact/commit/93a22a639ddace5fd159d88ec226dc2cd7ea8308",
+    "commit_url": "https://github.com/addaix/coact/commit/8169b62c960edcd44919bb722782f09ab57d9b4b",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/coact",
-    "sha": "93a22a639ddace5fd159d88ec226dc2cd7ea8308",
+    "sha": "8169b62c960edcd44919bb722782f09ab57d9b4b",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46848688944",
-    "run_url": "https://github.com/addaix/coact/actions/runs/46848688944",
+    "run_id": "46853292828",
+    "run_url": "https://github.com/addaix/coact/actions/runs/46853292828",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -64,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/coact && cd coact\ngit checkout 93a22a639ddace5fd159d88ec226dc2cd7ea8308\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/coact && cd coact\ngit checkout 8169b62c960edcd44919bb722782f09ab57d9b4b\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

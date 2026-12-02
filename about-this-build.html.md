@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-02 09:14 UTC** from commit <a href="https://github.com/addaix/coact/commit/93a22a639ddace5fd159d88ec226dc2cd7ea8308"><code>93a22a6</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-02 09:41 UTC** from commit <a href="https://github.com/addaix/coact/commit/8169b62c960edcd44919bb722782f09ab57d9b4b"><code>8169b62</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/coact/commit/93a22a639ddace5fd159d88ec226dc2cd7ea8308"><code>93a22a639ddace5fd159d88ec226dc2cd7ea8308</code></a> |
+| Commit              | <a href="https://github.com/addaix/coact/commit/8169b62c960edcd44919bb722782f09ab57d9b4b"><code>8169b62c960edcd44919bb722782f09ab57d9b4b</code></a> |
 | Branch              | <code>main</code>                                                                                                                                   |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/coact</code>                                                                  |
-| Run          | <a href="https://github.com/addaix/coact/actions/runs/46848688944">46848688944</a>         |
+| Run          | <a href="https://github.com/addaix/coact/actions/runs/46853292828">46853292828</a>         |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>93a22a639ddace5fd159d88ec226dc2cd7ea8308</code> (in the history of the built commit) |
+| Event commit | <code>8169b62c960edcd44919bb722782f09ab57d9b4b</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,7 +55,7 @@ Latest release: <a href="https://pypi.org/project/coact/0.0.5/">0.0.5</a>, the s
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout 93a22a639ddace5fd159d88ec226dc2cd7ea8308
+git checkout 8169b62c960edcd44919bb722782f09ab57d9b4b
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
