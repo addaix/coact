@@ -1,4 +1,4 @@
-> built 2026-12-02 20:20 UTC from c4e5029 (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-02 20:47 UTC from 2ce59c9 (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -2722,7 +2722,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'WebFetch', 'Glob', 'Grep', 'Read', 'NotebookRead', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'WebFetch', 'Grep', 'Glob', 'Read', 'NotebookRead', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3294,7 +3294,7 @@ Convert CamelCase / kebab-case / spaces to snake_case.
 
 # About this build
 
-This documentation was built on **2026-12-02 20:20 UTC** from commit <a href="https://github.com/addaix/coact/commit/c4e5029cc8c2d7db4508d9f4865617850849d35e"><code>c4e5029</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-02 20:47 UTC** from commit <a href="https://github.com/addaix/coact/commit/2ce59c9109ad47b576aa1d6253bf71428f25714e"><code>2ce59c9</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3303,7 +3303,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/coact/commit/c4e5029cc8c2d7db4508d9f4865617850849d35e"><code>c4e5029cc8c2d7db4508d9f4865617850849d35e</code></a> |
+| Commit              | <a href="https://github.com/addaix/coact/commit/2ce59c9109ad47b576aa1d6253bf71428f25714e"><code>2ce59c9109ad47b576aa1d6253bf71428f25714e</code></a> |
 | Branch              | <code>main</code>                                                                                                                                   |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3314,9 +3314,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/coact</code>                                                                  |
-| Run          | <a href="https://github.com/addaix/coact/actions/runs/46961970692">46961970692</a>         |
+| Run          | <a href="https://github.com/addaix/coact/actions/runs/46966874265">46966874265</a>         |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>c4e5029cc8c2d7db4508d9f4865617850849d35e</code> (in the history of the built commit) |
+| Event commit | <code>2ce59c9109ad47b576aa1d6253bf71428f25714e</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -3347,7 +3347,7 @@ Latest release: <a href="https://pypi.org/project/coact/0.0.5/">0.0.5</a>, the s
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout c4e5029cc8c2d7db4508d9f4865617850849d35e
+git checkout 2ce59c9109ad47b576aa1d6253bf71428f25714e
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
