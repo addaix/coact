@@ -115,6 +115,7 @@ Always default to Path A unless the user objects or the app is genuinely tiny.
 - **Already on Cloudflare Workers?** Workers V2 + Durable Objects at L2; otherwise the stack is unchanged.
 - **Single-tenant, single-user pilot?** Skip multi-tenancy concerns; conversation persistence to local SQLite is fine.
 - **Claude-only acceptable?** The Anthropic Claude Agent SDK collapses L1+L2+L3 into one with native MCP, Skills, hooks. Highest lock-in, lowest integration cost. Recommend only for prototypes.
+- **A tool only the plan owner uses, and the assistant should have the owner's own skills and commands?** A plan-backed Claude Code session through coact's `converse` (see `ai-assistant-agent-runtime`). Never for other users or as a feature shipped to others on their own plans; for them, an API key.
 
 ## Phased plan (for greenfield "add AI assistant" requests)
 
