@@ -208,6 +208,8 @@ Pydantic AI primitives:
 
 For runaway-loop detection beyond `request_limit`, observe with OpenTelemetry and alert on `> 95th percentile` step counts per agent type.
 
+**A tool that runs model-written code** runs it in a subprocess with a time and memory cap, marked `MEM_GUARD=disposable` in its environment so a machine-wide memory guard may stop it without asking (`aix.python_tool` does all three). Never `exec` model output inside the agent's own process: one runaway snippet then takes the whole run, and the machine, with it.
+
 ## Human-in-the-loop (mid-run pause for approval)
 
 Two patterns:
