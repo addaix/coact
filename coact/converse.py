@@ -15,44 +15,51 @@ the Agent SDK can stand behind it (an interactive session reached through a Clau
 channel is the one it was checked against):
 
 - ``turn(text, call)`` yields events for one turn and ends when the turn ends. ``call`` is
-  the host's ``async (name, args) -> str``: a host tool's body calls it. It arrives with
-  each turn, not at construction, so the host can apply rules of its own per turn (refuse
-  an acting tool after the session read untrusted text, ask a person, send the call to
-  another process). Turns never overlap: a second ``turn`` waits for the first.
-- ``interrupt()`` stops the running turn; ``close()`` ends the conversation.
-- ``session_id`` is the session's id once the first turn started (``None`` before).
+  the host's ``async (name, args)``: a host tool's body calls it. It returns the tool's
+  text, or a mapping ``{"content": [...], "is_error": bool}`` passed through as the tool's
+  result. It arrives with each turn, not at construction, so the host applies rules of
+  its own per turn (refuse an acting tool after the session read untrusted text, ask a
+  person, send the call to another process). Turns never overlap: a second ``turn`` waits
+  for the first. A turn whose consumer stops reading is interrupted and drained, so the
+  next turn never reads its leftovers.
+- ``interrupt()`` stops the running turn; ``close()`` ends the conversation. A turn after
+  ``close()`` resumes the same session.
+- ``session_id`` is the session's id: ``None`` until the first turn started (or the
+  ``resume=`` id it was opened with).
 
 **Events** are JSON-ready dicts with a ``type`` (see :data:`EVENT_TYPES`). Only ``text``
 and ``turn_end`` are guaranteed; the rest are reported when the runtime can see them:
 
-- ``session``: at the start of a turn, what is answering (``session_id``, ``model``, ``claude_version``,
-  ``key_source``, ``tools``, ``cwd``).
+- ``session``: at the start of a turn, what is answering (``session_id``, ``model``,
+  ``claude_version``, ``key_source``, ``tools``, ``cwd``).
 - ``text``: text as it is written (``delta: True``), or one whole piece (``delta: False``)
   when the runtime has no deltas for it.
 - ``tool_use``: a tool the session called (``id``, ``name``, ``input``; for a host tool,
-  ``host: True`` and ``tool``, the host's own name).
+  ``host: True`` and ``tool``, the host's own name). Host tools are reported even when a
+  subagent calls them; other subagent activity is not part of the turn.
 - ``tool_result``: that call's result came back (``id``, ``is_error``).
 - ``turn_end``: the turn ended (``session_id``, ``duration_ms``, ``num_turns``,
-  ``stop_reason``, ``is_error``, ``error``; ``usage`` and ``cost_usd`` are ``None`` when
-  the runtime does not report them).
-
-What a subagent of the session says or does is not part of the turn's events.
+  ``subtype``, ``stop_reason``, ``is_error``, ``error``; ``usage`` and ``cost_usd`` are
+  ``None`` when the runtime does not report them).
 
 **Seams** (keyword arguments of :func:`converse`):
 
 - ``runtime=``: what runs the session. Default ``"sdk"``, the Claude Agent SDK's
-  conversation client; register another in :data:`conversers` (open-closed).
-- ``credentials=``: where the session's credential comes from, as a function that returns
-  the environment entries to lay over the child's (:data:`Credentials`). Default
-  :func:`plan_login`: blank any API key so the login already on the machine answers.
-  Replacement: :func:`api_key`, a key the user brings. coact never reads a login.
+  conversation client; register another in :data:`conversation_runtimes` (open-closed).
+- ``credentials=``: where the session's credential comes from (:data:`Credentials`): a
+  function returning the environment entries laid over the session's. Default
+  :func:`plan_login`: blank any API key and provider route so the login already on the
+  machine answers. Replacement: :func:`api_key`, a key the user brings. coact never reads
+  a login. Each turn checks the ``key_source`` the session reports against what the
+  provider allows (:func:`check_payer`) and refuses to go on with the wrong payer.
 - ``client_factory=`` (sdk runtime): how the SDK client is made; tests inject a fake.
 
-What a conversation takes from the user's own setup is stated, not inherited: no setting
-sources, no hooks, only the servers named, ``permission_mode='dontAsk'`` (nothing can be
-answered at a terminal, so whatever is not allowed is refused), unless the host says
-otherwise. The return contract of a definition has no meaning in a conversation and is
-not wired. By default the ``claude`` program is the one the installed SDK release ships
+What a conversation takes from the user's own setup is stated, not inherited: hooks off,
+only the servers named, ``permission_mode='dontAsk'`` (nothing can be answered at a
+terminal, so whatever is not allowed is refused), setting sources only when the
+definition names skills (skills are found through them), unless the host says otherwise.
+The return contract of a definition has no meaning in a conversation and is not wired.
+By default the ``claude`` program is the one the installed SDK release ships
 (``cli_path=None``): each release is tested against its own, and an older SDK cannot
 parse messages a newer ``claude`` emits.
 """
@@ -74,16 +81,20 @@ from coact.base import AgentDefinition
 from coact.policy import CompletionPolicy
 from coact.util import check_requirements
 
-#: The host's tool-calling function: ``await call(name, args)`` returns the tool's text.
-ToolCall = Callable[[str, Mapping], Awaitable[str]]
-#: A credential provider: returns environment entries laid over the session's environment.
+#: What a host tool returns: its text, or an MCP-style result passed through.
+ToolResult = Union[str, Mapping[str, Any]]
+#: The host's tool-calling function: ``await call(name, args)``.
+ToolCall = Callable[[str, Mapping], Awaitable[ToolResult]]
+#: A credential provider: returns environment entries laid over the session's
+#: environment. Optional attributes: ``expects`` (the ``key_source`` the session must
+#: report) and ``refuses`` (one it must not).
 Credentials = Callable[[], Mapping[str, str]]
 
 #: Every event type a runtime may yield. ``text`` and ``turn_end`` are always produced.
 EVENT_TYPES = ("session", "text", "tool_use", "tool_result", "turn_end")
 
 #: Registry of conversation runtimes (``converse(agent, runtime=<name>)``).
-conversers: Registry[Callable] = Registry("conversation_runtimes")
+conversation_runtimes: Registry[Callable] = Registry("conversation_runtimes")
 
 #: Names a model's API accepts for a tool (what acture's ``commandIdToToolName`` produces).
 _TOOL_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -91,6 +102,10 @@ _TOOL_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 DFLT_BUILTINS = ("Read", "Grep", "Glob")
 #: What a tool body returns when the host's ``call`` is used outside a turn.
 NO_TURN = "Refused: no turn is running."
+#: How long an abandoned or closing turn may take to wind down before the session is dropped.
+DRAIN_TIMEOUT_S = 30.0
+#: Options the runtime owns; ``sdk_options`` may not replace them.
+_OWNED_OPTIONS = frozenset({"env", "mcp_servers"})
 
 
 # ---------------------------------------------------------------------------
@@ -116,6 +131,8 @@ class HostTool:
     """A tool the host hands the session: its body is the host's ``call``.
 
     >>> HostTool.coerce({'name': 'board_show', 'description': 'Show cards.'}).input_schema
+    {'type': 'object', 'properties': {}}
+    >>> HostTool.coerce({'name': 'clear', 'inputSchema': {'type': 'object'}}).input_schema
     {'type': 'object', 'properties': {}}
     >>> HostTool.coerce({'name': 'board.show'})
     Traceback (most recent call last):
@@ -147,6 +164,10 @@ class HostTool:
                 "'_' and '-', at most 64): map it first, e.g. with acture's "
                 "commandIdToToolName"
             )
+        if "properties" not in tool.input_schema:
+            # The SDK reads a schema without properties as a map of names to types.
+            schema = {**tool.input_schema, "properties": {}}
+            tool = dataclasses.replace(tool, input_schema=schema)
         return tool
 
 
@@ -160,7 +181,8 @@ def converse(
 ) -> Conversation:
     """Open a conversation with ``agent`` (a definition, an agent ``.md``, or a skill).
 
-    Nothing starts until the first turn. ``kwargs`` go to the runtime.
+    Nothing starts until the first turn. ``kwargs`` go to the runtime (for ``"sdk"``,
+    see :class:`SdkConversation`).
 
     >>> ad = AgentDefinition(name='helper', description='Helps.', prompt='Be brief.')
     >>> conv = converse(ad, tools=[{'name': 'board_show', 'description': 'Show cards.'}])
@@ -175,9 +197,9 @@ def converse(
         coerce_agents,
     )  # realize imports a lot; keep converse light
 
-    impl = conversers.get(runtime)
+    impl = conversation_runtimes.get(runtime)
     if impl is None:
-        available = ", ".join(sorted(conversers))
+        available = ", ".join(sorted(conversation_runtimes))
         raise ValueError(
             f"Unknown conversation runtime: {runtime!r}. Available: {available}"
         )
@@ -191,20 +213,33 @@ def converse(
 # Credentials: the seam for what pays for a turn
 # ---------------------------------------------------------------------------
 
-#: The variables that would make ``claude`` bill an API key instead of the login.
-API_KEY_VARS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+#: Variables that make ``claude`` bill something other than the login: a key, or a
+#: route to another provider or endpoint.
+ROUTING_VARS = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+)
 
 
 def plan_login() -> dict[str, str]:
     """The default: the login already on the machine answers (its plan pays).
 
-    Blanks any API key the host's environment holds, because ``claude`` prefers a key to
-    the login. It reads nothing: the login stays where ``claude`` keeps it.
+    Blanks any API key and provider route the host's environment holds, because
+    ``claude`` prefers those to the login. It reads nothing: the login stays where
+    ``claude`` keeps it (on a server, ``CLAUDE_CODE_OAUTH_TOKEN`` is that login, and is
+    left alone).
 
-    >>> plan_login()
-    {'ANTHROPIC_API_KEY': '', 'ANTHROPIC_AUTH_TOKEN': ''}
+    >>> sorted(k for k, v in plan_login().items() if v == '') == sorted(ROUTING_VARS)
+    True
     """
-    return dict.fromkeys(API_KEY_VARS, "")
+    return dict.fromkeys(ROUTING_VARS, "")
+
+
+plan_login.refuses = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
 
 
 def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Credentials:
@@ -212,11 +247,12 @@ def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Cred
 
     ``source`` is the name of an environment variable holding the key, or a function
     that returns it (a byok store, a secrets manager). The key is read when a session
-    starts, never earlier, and is handed only to that session's environment.
+    starts, never earlier, and is handed only to that session's environment, with the
+    machine's login token and any provider route blanked.
 
-    >>> provider = api_key(lambda: 'sk-test')
-    >>> provider()
-    {'ANTHROPIC_API_KEY': 'sk-test', 'ANTHROPIC_AUTH_TOKEN': ''}
+    >>> env = api_key(lambda: 'sk-test')()
+    >>> env['ANTHROPIC_API_KEY'], env['CLAUDE_CODE_OAUTH_TOKEN'], env['ANTHROPIC_BASE_URL']
+    ('sk-test', '', '')
     >>> api_key('COACT_NO_SUCH_VAR')()
     Traceback (most recent call last):
     ...
@@ -227,15 +263,44 @@ def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Cred
         if callable(source):
             key, where = source(), "the key source"
         else:
-            key, where = (
-                os.environ.get(source, ""),
-                f"the environment variable {source}",
-            )
+            key = os.environ.get(source, "")
+            where = f"the environment variable {source}"
         if not key:
             raise LookupError(f"no API key: {where} is empty or unset")
-        return {"ANTHROPIC_API_KEY": key, "ANTHROPIC_AUTH_TOKEN": ""}
+        return {
+            **dict.fromkeys(ROUTING_VARS, ""),
+            "CLAUDE_CODE_OAUTH_TOKEN": "",
+            "ANTHROPIC_API_KEY": key,
+        }
 
+    provide.expects = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
     return provide
+
+
+def check_payer(credentials: Credentials, key_source: Optional[str]) -> Optional[str]:
+    """Why the reported ``key_source`` is the wrong payer for ``credentials``, or ``None``.
+
+    >>> check_payer(plan_login, 'none') is None
+    True
+    >>> check_payer(plan_login, 'ANTHROPIC_API_KEY')
+    'the session is billed through ANTHROPIC_API_KEY, which these credentials rule out'
+    >>> check_payer(api_key(lambda: 'k'), 'none')
+    "the session reports key source 'none', not ANTHROPIC_API_KEY as these credentials require"
+    """
+    if key_source is None:
+        return None
+    expects = getattr(credentials, "expects", None)
+    refuses = getattr(credentials, "refuses", None)
+    if expects and key_source != expects:
+        return (
+            f"the session reports key source {key_source!r}, not {expects} as these "
+            "credentials require"
+        )
+    if refuses and key_source == refuses:
+        return (
+            f"the session is billed through {refuses}, which these credentials rule out"
+        )
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -253,13 +318,22 @@ def _short(value: Any, limit: int = 2000) -> Any:
     return value if len(text) <= limit else text[: limit - 1] + "…"
 
 
+def _as_result(said: ToolResult) -> dict:
+    """A host tool's answer as the MCP result the SDK expects."""
+    if isinstance(said, Mapping):
+        return dict(said)
+    return {"content": [{"type": "text", "text": str(said)}]}
+
+
 @dataclass
 class _TurnState:
-    """What one turn has streamed: the message being streamed, and the ids of the
-    messages whose text arrived as deltas (so their whole text is not sent again)."""
+    """What one turn has streamed: the message being streamed, the ids of the messages
+    whose text arrived as deltas (so their whole text is not sent again), and whether
+    the turn has ended."""
 
     current: Optional[str] = None
     streamed: set = dataclasses.field(default_factory=set)
+    ended: bool = False
 
 
 class SdkConversation:
@@ -267,8 +341,11 @@ class SdkConversation:
 
     Host tools become one in-process MCP server (``server_name``), so their full names
     are ``mcp__<server_name>__<name>``. Every option the session would otherwise take from
-    the user's own settings is stated here; ``sdk_options`` passes any other
-    ``ClaudeAgentOptions`` field through, checked against the installed SDK.
+    the user's own settings is stated here: ``setting_sources`` defaults to none, or to
+    ``["user", "project"]`` when the definition names skills (they are found there; hooks
+    stay off with ``disable_hooks``). ``sdk_options`` passes any other
+    ``ClaudeAgentOptions`` field through, checked against the installed SDK; it may not
+    replace ``env`` (use ``env=``) or ``mcp_servers`` (the definition's own).
     """
 
     def __init__(
@@ -281,7 +358,7 @@ class SdkConversation:
         cwd: Optional[str] = None,
         preset: Optional[str] = None,
         effort: Optional[str] = None,
-        setting_sources: Iterable[str] = (),
+        setting_sources: Optional[Iterable[str]] = None,
         disable_hooks: bool = True,
         permission_mode: str = "dontAsk",
         cli_path: Optional[str] = None,
@@ -293,15 +370,23 @@ class SdkConversation:
         sdk_options: Optional[Mapping[str, Any]] = None,
         client_factory: Optional[Callable[["SdkConversation"], Any]] = None,
     ):
+        owned = _OWNED_OPTIONS & set(sdk_options or {})
+        if owned:
+            raise ValueError(
+                f"sdk_options may not set {sorted(owned)}: pass env= for the "
+                "environment; MCP servers come from the definition and the host tools"
+            )
         self.agent = agent
         self.tools = [HostTool.coerce(t) for t in tools]
         self.credentials = credentials
         self.env = dict(env or {})
         self.cwd, self.preset, self.effort = cwd, preset, effort
+        if setting_sources is None:
+            setting_sources = ("user", "project") if agent.skills else ()
         self.setting_sources = list(setting_sources)
         self.disable_hooks, self.permission_mode = disable_hooks, permission_mode
         self.cli_path, self.max_turns = cli_path, max_turns
-        self.max_budget_usd, self.resume = max_budget_usd, resume
+        self.max_budget_usd = max_budget_usd
         self.server_name = server_name
         self.include_partial_messages = include_partial_messages
         self.sdk_options = dict(sdk_options or {})
@@ -309,29 +394,26 @@ class SdkConversation:
         self.session_id: Optional[str] = resume
         self._client: Any = None
         self._call: Optional[ToolCall] = None
+        self._interrupt_pending = False
         self._lock = asyncio.Lock()
-        self._by_full = {self.full_name(t.name): t.name for t in self.tools}
+        self._by_full = {self._full_name(t.name): t.name for t in self.tools}
+        self._agent_servers()  # a bad server list fails here, not at the first turn
 
-    def full_name(self, name: str) -> str:
-        """The name the session knows a host tool by.
-
-        >>> SdkConversation(AgentDefinition(name='a', description='d')).full_name('x')
-        'mcp__host__x'
-        """
+    def _full_name(self, name: str) -> str:
         return f"mcp__{self.server_name}__{name}"
 
     # -- options -----------------------------------------------------------
 
-    def option_kwargs(self) -> dict[str, Any]:
+    def _option_kwargs(self) -> dict[str, Any]:
         """The ``ClaudeAgentOptions`` fields, before the host tools' server is built.
 
         >>> ad = AgentDefinition(name='a', description='d', prompt='Be brief.',
         ...                      tools=['Read', 'Bash(git log:*)'], skills=['notes'])
-        >>> kw = SdkConversation(ad, tools=[{'name': 'show'}]).option_kwargs()
+        >>> kw = SdkConversation(ad, tools=[{'name': 'show'}])._option_kwargs()
         >>> kw['tools'], kw['allowed_tools'], kw['skills']
         (['Bash', 'Read', 'Skill'], ['Read', 'Bash(git log:*)', 'Skill', 'mcp__host__show'], ['notes'])
         >>> kw['env']['ANTHROPIC_API_KEY'], kw['setting_sources'], kw['permission_mode']
-        ('', [], 'dontAsk')
+        ('', ['user', 'project'], 'dontAsk')
         """
         rules = (
             list(self.agent.tools)
@@ -351,7 +433,7 @@ class SdkConversation:
                 else prompt
             ),
             "tools": builtins,
-            "allowed_tools": rules + [self.full_name(t.name) for t in self.tools],
+            "allowed_tools": rules + [self._full_name(t.name) for t in self.tools],
             "skills": list(self.agent.skills),
             "setting_sources": self.setting_sources,
             "strict_mcp_config": True,
@@ -370,13 +452,14 @@ class SdkConversation:
             "cli_path": self.cli_path,
             "max_turns": self.max_turns,
             "max_budget_usd": self.max_budget_usd,
-            "resume": self.resume,
+            # a reconnect after close() resumes the same session
+            "resume": self.session_id,
         }
         kwargs.update({k: v for k, v in optional.items() if v is not None})
         kwargs.update(self.sdk_options)
         return kwargs
 
-    def build_options(self) -> Any:
+    def _build_options(self) -> Any:
         """``ClaudeAgentOptions`` with the host tools' in-process server (no session yet).
 
         Strict where ``realize_sdk`` is tolerant: an option the installed SDK does not
@@ -386,7 +469,7 @@ class SdkConversation:
         check_requirements({"claude_agent_sdk": "claude-agent-sdk"}, feature="converse")
         from claude_agent_sdk import ClaudeAgentOptions
 
-        kwargs = self.option_kwargs()
+        kwargs = self._option_kwargs()
         known = {f.name for f in dataclasses.fields(ClaudeAgentOptions)}
         unknown = sorted(set(kwargs) - known)
         if unknown:
@@ -402,11 +485,16 @@ class SdkConversation:
         return ClaudeAgentOptions(**kwargs)
 
     def _agent_servers(self) -> dict:
-        from coact.realize import _coerce_mcp_servers
+        from coact.realize import coerce_mcp_servers
 
-        servers, warnings = _coerce_mcp_servers(self.agent.mcp_servers)
+        servers, warnings = coerce_mcp_servers(self.agent.mcp_servers)
         if warnings:
             raise ValueError("; ".join(warnings))
+        if self.tools and self.server_name in servers:
+            raise ValueError(
+                f"the definition already has an MCP server named {self.server_name!r}: "
+                "pass another server_name= for the host tools"
+            )
         return servers
 
     def _host_server(self) -> Any:
@@ -415,9 +503,7 @@ class SdkConversation:
         def wrap(spec: HostTool):
             @tool(spec.name, spec.description or spec.name, dict(spec.input_schema))
             async def run(args):  # pragma: no cover - runs inside the SDK loop
-                text, failed = await self.dispatch(spec.name, args)
-                result = {"content": [{"type": "text", "text": text}]}
-                return {**result, "is_error": True} if failed else result
+                return await self._dispatch(spec.name, args)
 
             return run
 
@@ -425,20 +511,21 @@ class SdkConversation:
             self.server_name, tools=[wrap(t) for t in self.tools]
         )
 
-    async def dispatch(self, name: str, args: Mapping) -> tuple[str, bool]:
-        """Run one host tool through the current turn's ``call``: ``(text, failed)``.
+    async def _dispatch(self, name: str, args: Mapping) -> dict:
+        """Run one host tool through the current turn's ``call``: an MCP tool result.
 
         >>> conv = SdkConversation(AgentDefinition(name='a', description='d'))
-        >>> asyncio.run(conv.dispatch('show', {}))
-        ('Refused: no turn is running.', True)
+        >>> asyncio.run(conv._dispatch('show', {}))['is_error']
+        True
         """
         call = self._call
         if call is None:
-            return NO_TURN, True
+            return {**_as_result(NO_TURN), "is_error": True}
         try:
-            return str(await call(name, dict(args))), False
+            return _as_result(await call(name, dict(args)))
         except Exception as e:  # the session reads the failure as the tool's result
-            return f"That did not work: {type(e).__name__}: {e}"[:2000], True
+            said = f"That did not work: {type(e).__name__}: {e}"[:2000]
+            return {**_as_result(said), "is_error": True}
 
     # -- turns -------------------------------------------------------------
 
@@ -448,30 +535,75 @@ class SdkConversation:
         else:
             from claude_agent_sdk import ClaudeSDKClient
 
-            client = ClaudeSDKClient(options=self.build_options())
+            client = ClaudeSDKClient(options=self._build_options())
         await client.connect()
         return client
+
+    async def _drop_client(self) -> None:
+        """Forget the client (failed, stuck or closed); the next turn resumes the session."""
+        client, self._client = self._client, None
+        if client is not None:
+            try:
+                await asyncio.wait_for(client.disconnect(), DRAIN_TIMEOUT_S)
+            except Exception:  # it is being thrown away
+                pass
+
+    async def _wind_down(self, state: _TurnState) -> None:
+        """A turn left before its end: interrupt it and read to its end, so the next
+        turn does not read this one's messages. A session that will not end is dropped."""
+
+        async def drain():
+            await self._client.interrupt()
+            async for message in self._client.receive_response():
+                for _ in self._events(message, state):
+                    pass
+
+        try:
+            await asyncio.wait_for(drain(), DRAIN_TIMEOUT_S)
+        except Exception:
+            await self._drop_client()
 
     async def turn(self, text: str, call: ToolCall) -> AsyncIterator[dict]:
         """One turn: events until the turn ends (see the module docstring)."""
         async with self._lock:
-            if self._client is None:
-                self._client = await self._connect()
-            self._call = call
             state = _TurnState()
             try:
+                if self._client is None:
+                    self._client = await self._connect()
+                self._call = call
                 await self._client.query(text)
+                if self._interrupt_pending:
+                    await self._client.interrupt()
                 async for message in self._client.receive_response():
                     for event in self._events(message, state):
+                        if event["type"] == "session":
+                            wrong = check_payer(self.credentials, event["key_source"])
+                            if wrong:
+                                await self._drop_client()
+                                raise PermissionError(wrong)
                         yield event
+            except (Exception, asyncio.CancelledError):
+                # the client's state is unknown: drop it, the next turn resumes
+                if self._client is not None and not state.ended:
+                    await asyncio.shield(self._drop_client())
+                raise
             finally:
+                if self._client is not None and not state.ended:
+                    # the consumer stopped reading (GeneratorExit): wind the turn down
+                    await asyncio.shield(self._wind_down(state))
                 self._call = None
+                self._interrupt_pending = False
 
     def _events(self, message: Any, state: _TurnState) -> Iterable[dict]:
         """SDK messages to events. Duck-typed on class names, so a test needs no SDK."""
-        if getattr(message, "parent_tool_use_id", None):
-            return  # a subagent's, not the turn's own
         kind = type(message).__name__
+        if getattr(message, "parent_tool_use_id", None):
+            # a subagent's: only its use of host tools is the host's business
+            if kind == "AssistantMessage":
+                for event in self._assistant_events(message, state, text=False):
+                    if event.get("host"):
+                        yield event
+            return
         if kind == "StreamEvent":
             yield from self._stream_events(getattr(message, "event", None) or {}, state)
         elif kind == "SystemMessage" and getattr(message, "subtype", None) == "init":
@@ -498,18 +630,25 @@ class SdkConversation:
                         "is_error": bool(block.is_error),
                     }
         elif kind == "ResultMessage":
+            state.ended = True
             self.session_id = getattr(message, "session_id", None) or self.session_id
             is_error = bool(getattr(message, "is_error", False))
+            errors = "; ".join(map(str, getattr(message, "errors", None) or []))
             yield {
                 "type": "turn_end",
                 "session_id": self.session_id,
                 "duration_ms": getattr(message, "duration_ms", None),
                 "num_turns": getattr(message, "num_turns", None),
+                "subtype": getattr(message, "subtype", None),
                 "stop_reason": getattr(message, "stop_reason", None),
                 "usage": getattr(message, "usage", None),
                 "cost_usd": getattr(message, "total_cost_usd", None),
                 "is_error": is_error,
-                "error": getattr(message, "result", None) if is_error else None,
+                "error": (
+                    (getattr(message, "result", None) or errors or None)
+                    if is_error
+                    else None
+                ),
             }
 
     @staticmethod
@@ -524,10 +663,12 @@ class SdkConversation:
             state.streamed.add(state.current)
             yield {"type": "text", "text": delta.get("text", ""), "delta": True}
 
-    def _assistant_events(self, message: Any, state: _TurnState) -> Iterable[dict]:
+    def _assistant_events(
+        self, message: Any, state: _TurnState, *, text: bool = True
+    ) -> Iterable[dict]:
         # Text after a tool result has been seen to arrive without deltas: then the whole
         # text is in the message, and it is sent once, whole.
-        whole = getattr(message, "message_id", None) not in state.streamed
+        whole = text and getattr(message, "message_id", None) not in state.streamed
         for block in getattr(message, "content", None) or []:
             kind = type(block).__name__
             if kind == "TextBlock" and whole and block.text:
@@ -544,15 +685,28 @@ class SdkConversation:
                 yield event
 
     async def interrupt(self) -> None:
-        """Stop the running turn (its ``turn_end`` still arrives)."""
+        """Stop the running turn (its ``turn_end`` still arrives). Pressed before the
+        session has started, it takes effect as soon as the turn is sent."""
+        if not self._lock.locked():
+            return
         if self._client is not None:
             await self._client.interrupt()
+        else:
+            self._interrupt_pending = True
 
     async def close(self) -> None:
-        """End the conversation. Its session can still be resumed by ``session_id``."""
-        client, self._client = self._client, None
-        if client is not None:
-            await client.disconnect()
+        """End the conversation: a running turn is interrupted and allowed to end first.
+        The session can be resumed by ``session_id``, and a later ``turn`` does so."""
+        await self.interrupt()
+        try:
+            await asyncio.wait_for(self._lock.acquire(), DRAIN_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            await self._drop_client()
+            return
+        try:
+            await self._drop_client()
+        finally:
+            self._lock.release()
 
     async def __aenter__(self) -> "SdkConversation":
         return self
@@ -561,4 +715,4 @@ class SdkConversation:
         await self.close()
 
 
-conversers.register("sdk", SdkConversation)
+conversation_runtimes.register("sdk", SdkConversation)

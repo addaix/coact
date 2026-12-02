@@ -18,7 +18,8 @@ from coact.converse import (
     SdkConversation,
     api_key,
     converse,
-    conversers,
+    conversation_runtimes,
+    check_payer,
     plan_login,
 )
 
@@ -102,27 +103,34 @@ def result(session="s1", is_error=False):
 
 
 class FakeClient:
-    """Plays one scripted list of messages per query. ``tool_calls`` lists, per query,
-    the host tools the 'session' calls (through the conversation, as the SDK would)."""
+    """One message stream, as the SDK has: each query queues its scripted messages, and
+    ``receive_response`` reads the stream up to the next result, whoever queued it.
+    ``tool_calls`` lists, per query, the host tools the 'session' calls (through the
+    conversation, as the SDK would) when that query is answered."""
 
     def __init__(self, conv, scripts, tool_calls=()):
         self.conv, self.scripts, self.tool_calls = conv, list(scripts), list(tool_calls)
         self.queries, self.connected, self.interrupted = [], False, False
-        self.tool_results = []
+        self.tool_results, self.stream, self.due_calls = [], [], []
 
     async def connect(self):
         self.connected = True
 
     async def query(self, text):
         self.queries.append(text)
+        self.stream.extend(self.scripts.pop(0))
+        self.due_calls.extend(self.tool_calls.pop(0) if self.tool_calls else [])
 
     async def receive_response(self):
-        calls = self.tool_calls.pop(0) if self.tool_calls else []
-        for name, args in calls:
-            self.tool_results.append(await self.conv.dispatch(name, args))
-        for message in self.scripts.pop(0):
+        while self.due_calls:
+            name, args = self.due_calls.pop(0)
+            self.tool_results.append(await self.conv._dispatch(name, args))
+        while self.stream:
+            message = self.stream.pop(0)
             await asyncio.sleep(0)
             yield message
+            if type(message).__name__ == "ResultMessage":
+                return
 
     async def interrupt(self):
         self.interrupted = True
@@ -160,7 +168,7 @@ async def collect(conv, said, call=None):
 
 def test_registry_and_protocol():
     conv, _ = make([[]])
-    assert "sdk" in conversers
+    assert "sdk" in conversation_runtimes
     assert isinstance(conv, Conversation)
 
 
@@ -245,14 +253,19 @@ def test_call_arrives_per_turn_and_failures_become_results():
     asyncio.run(collect(conv, "one", first))
     asyncio.run(collect(conv, "two", second))
     assert seen == [("first", "board_show", {"items": [1]})]
-    assert holder["client"].tool_results[0] == ("shown", False)
-    text, failed = holder["client"].tool_results[1]
-    assert failed and "the page went away" in text
+    assert holder["client"].tool_results[0] == {
+        "content": [{"type": "text", "text": "shown"}]
+    }
+    failed = holder["client"].tool_results[1]
+    assert failed["is_error"] and "the page went away" in failed["content"][0]["text"]
 
 
 def test_no_call_outside_a_turn():
     conv, _ = make([[result()]])
-    assert asyncio.run(conv.dispatch("board_show", {})) == (NO_TURN, True)
+    assert asyncio.run(conv._dispatch("board_show", {})) == {
+        "content": [{"type": "text", "text": NO_TURN}],
+        "is_error": True,
+    }
 
 
 def test_turns_do_not_overlap():
@@ -276,8 +289,8 @@ def test_error_turn_and_close():
     conv, holder = make([[result(is_error=True)]])
     events = asyncio.run(collect(conv, "q"))
     assert events[-1]["is_error"] and events[-1]["error"] == "boom"
-    asyncio.run(conv.interrupt())
-    assert holder["client"].interrupted
+    asyncio.run(conv.interrupt())  # no turn running: nothing to stop
+    assert not holder["client"].interrupted
     asyncio.run(conv.close())
     assert not holder["client"].connected and conv._client is None
 
@@ -296,7 +309,7 @@ def test_options_state_what_the_session_may_use():
     )
     kw = SdkConversation(
         agent, tools=[{"name": "show"}], effort="low", preset="claude_code"
-    ).option_kwargs()
+    )._option_kwargs()
     assert kw["tools"] == ["Bash", "Read", "Skill"]
     assert kw["allowed_tools"] == [
         "Read",
@@ -304,7 +317,9 @@ def test_options_state_what_the_session_may_use():
         "Skill",
         "mcp__host__show",
     ]
-    assert kw["setting_sources"] == [] and kw["strict_mcp_config"] is True
+    assert (
+        kw["setting_sources"] == ["user", "project"] and kw["strict_mcp_config"] is True
+    )
     assert (
         kw["permission_mode"] == "dontAsk"
         and '"disableAllHooks": true' in kw["settings"]
@@ -322,7 +337,7 @@ def test_plan_login_blanks_a_key_from_the_hosts_env(monkeypatch):
     kw = SdkConversation(
         AgentDefinition(name="a", description="d"),
         env={"ANTHROPIC_API_KEY": "sk-dummy"},
-    ).option_kwargs()
+    )._option_kwargs()
     assert (
         kw["env"]["ANTHROPIC_API_KEY"] == "" and kw["env"]["ANTHROPIC_AUTH_TOKEN"] == ""
     )
@@ -330,17 +345,17 @@ def test_plan_login_blanks_a_key_from_the_hosts_env(monkeypatch):
 
 def test_swapping_the_credential_provider():
     agent = AgentDefinition(name="a", description="d")
-    default = SdkConversation(agent).option_kwargs()["env"]
+    default = SdkConversation(agent)._option_kwargs()["env"]
     brought = SdkConversation(
         agent, credentials=api_key(lambda: "sk-dummy-brought")
-    ).option_kwargs()["env"]
+    )._option_kwargs()["env"]
     custom = SdkConversation(
         agent,
         credentials=lambda: {
             "ANTHROPIC_API_KEY": "",
             "CLAUDE_CONFIG_DIR": "/elsewhere",
         },
-    ).option_kwargs()["env"]
+    )._option_kwargs()["env"]
     assert default["ANTHROPIC_API_KEY"] == "" == plan_login()["ANTHROPIC_API_KEY"]
     assert brought["ANTHROPIC_API_KEY"] == "sk-dummy-brought"
     assert custom["CLAUDE_CONFIG_DIR"] == "/elsewhere"
@@ -365,7 +380,7 @@ def test_an_option_the_sdk_lacks_is_an_error(monkeypatch):
     fake.ClaudeAgentOptions = OldOptions
     monkeypatch.setitem(sys.modules, "claude_agent_sdk", fake)
     with pytest.raises(RuntimeError, match="upgrade"):
-        SdkConversation(AgentDefinition(name="a", description="d")).build_options()
+        SdkConversation(AgentDefinition(name="a", description="d"))._build_options()
 
 
 def test_bad_tool_name_and_bare_server_name():
@@ -376,3 +391,108 @@ def test_bad_tool_name_and_bare_server_name():
         SdkConversation(
             AgentDefinition(name="a", description="d", mcp_servers=["fleet"])
         )._agent_servers()
+
+
+# --- behaviours from the review ------------------------------------------------
+
+
+def test_skills_need_setting_sources_and_none_without():
+    plain = SdkConversation(AgentDefinition(name="a", description="d"))._option_kwargs()
+    assert plain["setting_sources"] == []
+    chosen = SdkConversation(
+        AgentDefinition(name="a", description="d", skills=["x"]),
+        setting_sources=["project"],
+    )._option_kwargs()
+    assert chosen["setting_sources"] == ["project"]
+
+
+def test_a_mapping_result_passes_through():
+    async def call(name, args):
+        return {"content": [{"type": "text", "text": "no"}], "is_error": True}
+
+    conv, holder = make([[result()]], tool_calls=[[("board_show", {})]])
+    asyncio.run(collect(conv, "q", call))
+    assert holder["client"].tool_results[0]["is_error"] is True
+
+
+def test_an_abandoned_turn_is_wound_down_before_the_next():
+    first = [init(), start("m1"), delta("a"), delta("b"), result(session="s1")]
+    conv, holder = make([first, [init(), start("m2"), delta("second"), result()]])
+
+    async def go():
+        turn = conv.turn("one", None)
+        async for event in turn:
+            if event["type"] == "text":
+                break  # the page went away mid-turn
+        await turn.aclose()
+        return [e async for e in conv.turn("two", None)]
+
+    events = asyncio.run(go())
+    assert holder["client"].interrupted
+    assert [e["text"] for e in events if e["type"] == "text"] == ["second"]
+
+
+def test_a_turn_after_close_resumes_the_session():
+    seen = []
+
+    def factory(conv):
+        seen.append(conv._option_kwargs().get("resume"))
+        return FakeClient(conv, [[init("s7"), result("s7")]])
+
+    agent = AgentDefinition(name="a", description="d")
+    conv = converse(agent, client_factory=factory)
+    asyncio.run(collect(conv, "one"))
+    asyncio.run(conv.close())
+    asyncio.run(collect(conv, "two"))
+    assert seen == [None, "s7"]
+
+
+def test_the_wrong_payer_stops_the_turn():
+    def keyed():
+        return _msg(
+            "SystemMessage",
+            subtype="init",
+            data={"session_id": "s", "apiKeySource": "ANTHROPIC_API_KEY"},
+        )
+
+    conv, holder = make([[keyed(), result()]])
+    with pytest.raises(PermissionError, match="rule out"):
+        asyncio.run(collect(conv, "q"))
+    assert conv._client is None
+    assert check_payer(api_key(lambda: "k"), "ANTHROPIC_API_KEY") is None
+
+
+def test_sdk_options_cannot_replace_env_or_servers():
+    agent = AgentDefinition(name="a", description="d")
+    for key in ("env", "mcp_servers"):
+        with pytest.raises(ValueError, match="sdk_options may not set"):
+            SdkConversation(agent, sdk_options={key: {}})
+
+
+def test_a_subagents_use_of_a_host_tool_is_reported():
+    conv, _ = make(
+        [
+            [
+                assistant(
+                    "x",
+                    text("inner"),
+                    tool_use("t2", "mcp__host__board_show"),
+                    parent="t1",
+                ),
+                result(),
+            ]
+        ]
+    )
+    events = asyncio.run(collect(conv, "q"))
+    assert [e["type"] for e in events] == ["tool_use", "turn_end"]
+    assert events[0]["tool"] == "board_show"
+
+
+def test_server_name_clash():
+    agent = AgentDefinition(
+        name="a",
+        description="d",
+        mcp_servers=[{"name": "host", "type": "stdio", "command": "x"}],
+    )
+    with pytest.raises(ValueError, match="server_name"):
+        SdkConversation(agent, tools=[{"name": "show"}])

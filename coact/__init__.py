@@ -73,10 +73,9 @@ from coact.realize_crewai import (
 from coact.converse import (
     Conversation,
     HostTool,
-    SdkConversation,
     api_key,
+    conversation_runtimes,
     converse,
-    conversers as conversation_runtimes,
     plan_login,
 )
 from coact.integration import IntegrationSpec, ToolSpec, integration_spec_from
@@ -141,7 +140,6 @@ __all__ = [
     "converse",
     "Conversation",
     "HostTool",
-    "SdkConversation",
     "conversation_runtimes",
     "plan_login",
     "api_key",

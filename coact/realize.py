@@ -306,7 +306,7 @@ def _filter_kwargs(cls: type, kwargs: dict) -> dict:
 # (the in-process MCP server, ``ClaudeAgentOptions``, ``mcp_servers`` coercion).
 
 
-def _coerce_mcp_servers(servers: Any) -> tuple[dict, list[str]]:
+def coerce_mcp_servers(servers: Any) -> tuple[dict, list[str]]:
     """Coerce coact's ``mcp_servers`` to the SDK's ``dict[name -> config]`` shape.
 
     ``AgentDefinition.mcp_servers`` is a list of *names or inline-dict configs* (the
@@ -320,11 +320,11 @@ def _coerce_mcp_servers(servers: Any) -> tuple[dict, list[str]]:
       reported in ``warnings`` (not silently dropped) — the ``host`` backend
       resolves such names, the ``sdk`` backend needs an inline config.
 
-    >>> _coerce_mcp_servers([])
+    >>> coerce_mcp_servers([])
     ({}, [])
-    >>> _coerce_mcp_servers({'s': {'type': 'sdk'}})
+    >>> coerce_mcp_servers({'s': {'type': 'sdk'}})
     ({'s': {'type': 'sdk'}}, [])
-    >>> d, w = _coerce_mcp_servers(['bare_name'])
+    >>> d, w = coerce_mcp_servers(['bare_name'])
     >>> d, ('bare_name' in w[0])
     ({}, True)
     """
@@ -352,6 +352,10 @@ def _coerce_mcp_servers(servers: Any) -> tuple[dict, list[str]]:
         else:
             warnings.append(f"unrecognized mcp_servers entry: {item!r}")
     return out, warnings
+
+
+#: The old private name, kept for code that imported it.
+_coerce_mcp_servers = coerce_mcp_servers
 
 
 @dataclass
@@ -441,7 +445,7 @@ class RunnableAgent:
             kwargs["model"] = self.agent_def.model
         # Normalize mcp_servers to the SDK's dict shape on EVERY path (never hand
         # the SDK a bare list); the return-tool fallback then merges into this dict.
-        servers, _ = _coerce_mcp_servers(self.agent_def.mcp_servers)
+        servers, _ = coerce_mcp_servers(self.agent_def.mcp_servers)
         if servers:
             kwargs["mcp_servers"] = servers
         if self.agent_def.permission_mode:
@@ -500,7 +504,7 @@ class RunnableAgent:
         """Run the agent over ``input_data``; return ``(artifact, info)`` (aw protocol)."""
         options = self.build_options()
         plan = self._resolved_return()
-        _, mcp_warnings = _coerce_mcp_servers(self.agent_def.mcp_servers)
+        _, mcp_warnings = coerce_mcp_servers(self.agent_def.mcp_servers)
         prompt = self._prompt_from(input_data)
         runner = self.runner or _default_sdk_runner
         raw = runner(prompt, options)
