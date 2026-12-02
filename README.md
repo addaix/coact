@@ -179,6 +179,29 @@ graph_step = realize(
 crew_step = realize(agent, backend="crewai")  # crew_step.agent is a crewai.Agent
 ```
 
+## Converse — the same definition as a live conversation
+
+`realize` runs a definition as one task. `converse` runs it as a conversation: many turns on one session, tools the host hands in, and what happens as plain JSON-ready events, for a chat panel, a voice loop or a page assistant.
+
+<!-- wads-docs: skip needs claude-agent-sdk and a Claude login -->
+```python
+from coact import converse
+
+conv = converse(agent, tools=[{"name": "board_show", "description": "Show cards.",
+                               "inputSchema": {"type": "object", "properties": {}}}])
+
+async def call(name, args):          # the host runs its own tools, its own rules, per turn
+    return "shown"
+
+async for event in conv.turn("what changed since yesterday?", call):
+    print(event["type"])             # session, text, tool_use, tool_result, turn_end
+await conv.close()
+```
+
+The contract is `turn(text, call)`, `interrupt()`, `close()`; only `text` and `turn_end` events are guaranteed, so a runtime that cannot stream (an interactive session reached through a Claude Code channel) can stand behind it too. Runtimes are a registry (`conversation_runtimes`, default `"sdk"`). What the session takes from your own setup is stated rather than inherited: no setting sources, no hooks, only the servers named, and `permission_mode="dontAsk"`, unless you pass otherwise.
+
+**Who pays for a turn** is one seam, `credentials=`: a function returning the environment entries laid over the session's. The default, `plan_login`, blanks any API key so the Claude login already on the machine answers (coact never reads it); `api_key("MY_KEY_VAR")` or `api_key(lambda: store.get())` uses a key the user brings. Anthropic's terms allow a plan login for your own use only: anything you offer to other people should run on their API keys.
+
 ## Two boundaries to know
 
 - **Topology is out of scope.** A subagent definition can't express graphs, conditional edges, or cycles, and subagents can't spawn subagents. `coact` emits *definitions + tool/MCP wiring* and stops. Multi-agent orchestration is left to the host's manager or a thin shim you own (against the Agent SDK or `aw`'s workflow chaining) — `coact` is not LangGraph. It *can* realize a single definition **into** a LangGraph node or a CrewAI `Agent` (the `langgraph`/`crewai` backends above), but it builds no graph or crew of its own — you compose the exposed `.agent` into *your* topology.

@@ -11,6 +11,8 @@ two transitions the rest of the ecosystem doesn't::
   model, memory).
 - **REALIZE** turns a completed definition into an actually running agent,
   picking an execution backend (host agent / Agent SDK / MCP-exposed).
+- **CONVERSE** runs a definition as a live conversation instead of one task: many
+  turns, the host's own tools, events as they happen (``converse``).
 
 It is glue over ``skill`` (foundation), ``aw`` (runtime substrate), and
 ``py2mcp`` (tool exposure) — see ``misc/docs/REUSE.md``.
@@ -68,6 +70,15 @@ from coact.realize_crewai import (
     RunnableCrewAIAgent,
     realize_crewai,
 )  # registers 'crewai'
+from coact.converse import (
+    Conversation,
+    HostTool,
+    SdkConversation,
+    api_key,
+    converse,
+    conversers as conversation_runtimes,
+    plan_login,
+)
 from coact.integration import IntegrationSpec, ToolSpec, integration_spec_from
 from coact.nl_ingress import integration_spec_from_description
 from coact.publish import PublishResult, publish, publish_targets
@@ -126,6 +137,14 @@ __all__ = [
     "RunnableLLMGraphAgent",
     "RunnableCrewAIAgent",
     "realization_backends",
+    # CONVERSE (a definition run as a live conversation: many turns, the host's tools)
+    "converse",
+    "Conversation",
+    "HostTool",
+    "SdkConversation",
+    "conversation_runtimes",
+    "plan_login",
+    "api_key",
     # PUBLISH (ship a capability to a chatbot host; Claude-local .mcpb first; D17)
     "IntegrationSpec",
     "ToolSpec",

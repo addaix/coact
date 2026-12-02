@@ -33,6 +33,7 @@ job belongs to one of those, delegate — don't reimplement.
 | `complete.py` | COMPLETE: `complete()` / `plan_completion()`. Mechanical, no-LLM. Records per-field provenance. Owns the public `resolve_skill`. |
 | `emit.py` | `AgentDefinition` → serializations. Open-closed `emitters` registry (`claude-agents-md`, `sdk-agent-dict`, + `crewai`/`openai-tools` when `aw` is present). |
 | `realize.py` | REALIZE: `realize()` + the open-closed `backends` registry (`host`, `sdk`, `mcp`; `litellm` self-registers from `realize_litellm.py`). Owns the public `coerce_agents` and the SDK *wiring*. `host` has a `dry_run` preview. |
+| `converse.py` | CONVERSE: `converse()`, the `Conversation` contract (`turn(text, call)`, `interrupt`, `close`), the open-closed `conversers` registry (`sdk` runtime: `SdkConversation`), and the credential seam (`plan_login`, `api_key`). Events are plain dicts; only `text` and `turn_end` are guaranteed (DECISIONS D20). |
 | `return_contract.py` | The backend-agnostic D6 helpers extracted from `realize.py`: `ReturnPlan`, `auto_return_mode`, `as_object_schema`, the two instruction renderers, `extract_return_tool_input`. |
 | `realize_litellm.py` | The provider-agnostic `litellm` backend (`RunnableLLMAgent`). Self-registers into `realize.backends`. |
 | `scaffold.py` | `scaffold_fleet` — emits a **starter** multi-agent shim (the one topology-adjacent emit; D8). Pure string/file render, no runtime. |
