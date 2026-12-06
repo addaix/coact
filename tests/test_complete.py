@@ -250,3 +250,40 @@ def test_resolve_skill_project_fallback(tmp_path, monkeypatch):
     from coact.complete import resolve_skill
 
     assert resolve_skill("projskill").meta.name == "projskill"
+
+
+# ---------------------------------------------------------------------------
+# layering with opsward's subagent twins (#49): metadata.subagent is read as an alias
+# ---------------------------------------------------------------------------
+
+
+def _alias_skill(tmp_path, *, extra=""):
+    skill_dir = tmp_path / "twin-me"
+    skill_dir.mkdir(exist_ok=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: twin-me\ndescription: Audit a bundle for issues.\n"
+        f'metadata:\n  subagent: "true"\n{extra}---\nDo the steps.\n'
+    )
+    return skill_dir
+
+
+def test_complete_and_emit_agent_read_the_subagent_alias(tmp_path):
+    from coact import emit_agent
+
+    agent = complete(_alias_skill(tmp_path))  # no coact: block at all
+    assert agent.name == "twin-me" and agent.skills == ["twin-me"]
+    text = emit_agent(agent, "claude-agents-md")
+    assert text.startswith("---") and "name: twin-me" in text
+    plan = plan_completion(_alias_skill(tmp_path))
+    assert any("deprecated alias" in w for w in plan.warnings)
+
+
+def test_a_coact_block_still_wins_next_to_the_alias(tmp_path):
+    skill_dir = _alias_skill(tmp_path, extra="coact:\n  model: opus\n")
+    plan = plan_completion(skill_dir)
+    assert plan.agent.model == "opus"
+    assert any("deprecated alias" in w for w in plan.warnings)
+
+
+def test_no_alias_no_warning(tmp_path):
+    assert not any("alias" in w for w in plan_completion(_skill()).warnings)

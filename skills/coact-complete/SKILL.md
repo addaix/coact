@@ -92,6 +92,10 @@ validate_coact_block(skill_frontmatter_dict)  # [] = valid/absent
 parse_coact_meta(".claude/skills/ux-analyst")  # -> CoactMeta
 ```
 
+## Where coact ends and opsward's twins begin
+
+`coact` is the single implementation of skill → agent file (`complete` + `emit_agent`). opsward's subagent twins call it and keep only their own parts: which skills deserve a twin, and the drift report in `opsward maintain`. Declare a skill's agent extras in the `coact:` block, not twice. opsward's `metadata: {subagent: "true"}` is read as a deprecated alias (no extras; `plan_completion` warns).
+
 ## Key behaviors to remember
 
 - **No LLM by default.** The whole path is mechanical. To *draft* a richer
