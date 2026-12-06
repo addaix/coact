@@ -152,6 +152,10 @@ coact:
 ---
 ```
 
+### Where `coact` ends and opsward’s subagent twins begin
+
+`coact` is the one implementation of “skill to agent file”: `complete(skill)` derives the agent (persona, tools, model, memory, return contract) and `emit_agent(agent, "claude-agents-md")` writes the `.claude/agents/<name>.md`. opsward’s twin generation calls those two functions and keeps only what is its own: choosing *which* skills get a twin, and reporting drift between a skill and its twin in `opsward maintain`. The one frontmatter convention for “this skill also runs as an agent” is the `coact:` block above. opsward’s older `metadata: {subagent: "true"}` is still read, as a deprecated alias (it carries no extras, and `plan_completion` records a warning saying so).
+
 ## Realization backends
 
 | backend          | what “running” means                                                                                                                                                                                               | cost                  |

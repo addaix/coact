@@ -250,6 +250,10 @@
 </span></code></pre></div>
 </div>
 </section>
+<section id="where-coact-ends-and-opsward-s-subagent-twins-begin">
+<span id="where-coact-ends-and-opswards-subagent-twins-begin"></span><h3>Where <code class="docutils literal notranslate"><span class="pre">coact</span></code> ends and opsward’s subagent twins begin<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#where-coact-ends-and-opsward-s-subagent-twins-begin" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#where-coact-ends-and-opsward-s-subagent-twins-begin'">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">coact</span></code> is the one implementation of “skill to agent file”: <code class="docutils literal notranslate"><span class="pre">complete(skill)</span></code> derives the agent (persona, tools, model, memory, return contract) and <code class="docutils literal notranslate"><span class="pre">emit_agent(agent,</span> <span class="pre">"claude-agents-md")</span></code> writes the <code class="docutils literal notranslate"><span class="pre">.claude/agents/&lt;name&gt;.md</span></code>. opsward’s twin generation calls those two functions and keeps only what is its own: choosing <em>which</em> skills get a twin, and reporting drift between a skill and its twin in <code class="docutils literal notranslate"><span class="pre">opsward</span> <span class="pre">maintain</span></code>. The one frontmatter convention for “this skill also runs as an agent” is the <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block above. opsward’s older <code class="docutils literal notranslate"><span class="pre">metadata:</span> <span class="pre">{subagent:</span> <span class="pre">"true"}</span></code> is still read, as a deprecated alias (it carries no extras, and <code class="docutils literal notranslate"><span class="pre">plan_completion</span></code> records a warning saying so).</p>
+</section>
 </section>
 <section id="realization-backends">
 <h2>Realization backends<a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#realization-backends" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#realization-backends'">¶</a></h2>
@@ -415,7 +419,7 @@
 
 </section>
 </section>
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-02 20:47 UTC from <a href="https://github.com/addaix/coact/commit/2ce59c9109ad47b576aa1d6253bf71428f25714e">2ce59c9</a> (main) · coact 0.0.5 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 10:10 UTC from <a href="https://github.com/addaix/coact/commit/62e98cfd75aaccd40531d0bb708e603b0f035b39">62e98cf</a> (main) · coact 0.0.5 · <a href="about-this-build.html">about this build</a></p>
 </div></div><aside class="hidden text-sm xl:block" id="right-sidebar">
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
@@ -427,6 +431,7 @@
 <li><a :data-current="activeSection === '#publish-ship-a-capability-to-a-chatbot-host'" class="reference internal" href="#publish-ship-a-capability-to-a-chatbot-host">Publish — ship a capability to a chatbot host</a></li>
 <li><a :data-current="activeSection === '#the-model-in-one-minute'" class="reference internal" href="#the-model-in-one-minute">The model in one minute</a><ul>
 <li><a :data-current="activeSection === '#the-coact-frontmatter-optional'" class="reference internal" href="#the-coact-frontmatter-optional">The <code class="docutils literal notranslate"><span class="pre">coact:</span></code> frontmatter (optional)</a></li>
+<li><a :data-current="activeSection === '#where-coact-ends-and-opsward-s-subagent-twins-begin'" class="reference internal" href="#where-coact-ends-and-opsward-s-subagent-twins-begin">Where <code class="docutils literal notranslate"><span class="pre">coact</span></code> ends and opsward’s subagent twins begin</a></li>
 </ul>
 </li>
 <li><a :data-current="activeSection === '#realization-backends'" class="reference internal" href="#realization-backends">Realization backends</a></li>

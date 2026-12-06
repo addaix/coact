@@ -58,7 +58,7 @@ block without coact having to be the entry point.
 
 The single namespaced frontmatter key coact reads/writes.
 
-### *class* coact.frontmatter.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None)
+### *class* coact.frontmatter.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None, subagent_alias=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -96,6 +96,12 @@ The author-pinned [`ReturnContract`](coact.base.html.md#coact.base.ReturnContrac
 
 * **Return type:**
   [`ReturnContract`](coact.base.html.md#coact.base.ReturnContract)
+
+#### subagent_alias *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+`metadata.subagent: "true"`, opsward’s older “this skill also runs as an agent”
+marker, read as a deprecated alias (it carries no extras; `coact:` does).
+Not part of equality: a skill with only the alias still has an empty block.
 
 ### coact.frontmatter.METADATA_KEY *= 'metadata'*
 

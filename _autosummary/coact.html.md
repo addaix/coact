@@ -166,7 +166,7 @@ Keys are agent names; each agent is one `<name>.md` file.
 0
 ```
 
-### *class* coact.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None)
+### *class* coact.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None, subagent_alias=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -204,6 +204,12 @@ The author-pinned [`ReturnContract`](coact.base.html.md#coact.base.ReturnContrac
 
 * **Return type:**
   [`ReturnContract`](coact.base.html.md#coact.base.ReturnContract)
+
+#### subagent_alias *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+`metadata.subagent: "true"`, opsward’s older “this skill also runs as an agent”
+marker, read as a deprecated alias (it carries no extras; `coact:` does).
+Not part of equality: a skill with only the alias still has an empty block.
 
 ### *class* coact.CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Glob', 'Grep', 'NotebookRead', 'Read', 'WebFetch', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))
 

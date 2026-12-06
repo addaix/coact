@@ -1,4 +1,4 @@
-> built 2026-12-02 20:47 UTC from 2ce59c9 (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-06 10:10 UTC from 62e98cf (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -155,6 +155,10 @@ coact:
       functions: [score_contrast, find_tap_targets]
 ---
 ```
+
+### Where `coact` ends and opsward’s subagent twins begin
+
+`coact` is the one implementation of “skill to agent file”: `complete(skill)` derives the agent (persona, tools, model, memory, return contract) and `emit_agent(agent, "claude-agents-md")` writes the `.claude/agents/<name>.md`. opsward’s twin generation calls those two functions and keeps only what is its own: choosing *which* skills get a twin, and reporting drift between a skill and its twin in `opsward maintain`. The one frontmatter convention for “this skill also runs as an agent” is the `coact:` block above. opsward’s older `metadata: {subagent: "true"}` is still read, as a deprecated alias (it carries no extras, and `plan_completion` records a warning saying so).
 
 ## Realization backends
 
@@ -786,7 +790,7 @@ block without coact having to be the entry point.
 
 The single namespaced frontmatter key coact reads/writes.
 
-### *class* coact.frontmatter.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None)
+### *class* coact.frontmatter.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None, subagent_alias=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -824,6 +828,12 @@ The author-pinned [`ReturnContract`](_autosummary/coact.base.html.md#coact.base.
 
 * **Return type:**
   [`ReturnContract`](_autosummary/coact.base.html.md#coact.base.ReturnContract)
+
+#### subagent_alias *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+`metadata.subagent: "true"`, opsward’s older “this skill also runs as an agent”
+marker, read as a deprecated alias (it carries no extras; `coact:` does).
+Not part of equality: a skill with only the alias still has an empty block.
 
 ### coact.frontmatter.METADATA_KEY *= 'metadata'*
 
@@ -1074,7 +1084,7 @@ Keys are agent names; each agent is one `<name>.md` file.
 0
 ```
 
-### *class* coact.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None)
+### *class* coact.CoactMeta(tools=None, disallowed_tools=list(), model=None, memory=None, permission_mode=None, skills=list(), mcp=list(), returns=None, consumes=None, persona=None, subagent_alias=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1112,6 +1122,12 @@ The author-pinned [`ReturnContract`](_autosummary/coact.base.html.md#coact.base.
 
 * **Return type:**
   [`ReturnContract`](_autosummary/coact.base.html.md#coact.base.ReturnContract)
+
+#### subagent_alias *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= False*
+
+`metadata.subagent: "true"`, opsward’s older “this skill also runs as an agent”
+marker, read as a deprecated alias (it carries no extras; `coact:` does).
+Not part of equality: a skill with only the alias still has an empty block.
 
 ### *class* coact.CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Glob', 'Grep', 'NotebookRead', 'Read', 'WebFetch', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))
 
@@ -2722,7 +2738,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'WebFetch', 'Grep', 'Glob', 'Read', 'NotebookRead', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Glob', 'WebSearch', 'Read', 'WebFetch', 'NotebookRead', 'Grep'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3294,7 +3310,7 @@ Convert CamelCase / kebab-case / spaces to snake_case.
 
 # About this build
 
-This documentation was built on **2026-12-02 20:47 UTC** from commit <a href="https://github.com/addaix/coact/commit/2ce59c9109ad47b576aa1d6253bf71428f25714e"><code>2ce59c9</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 10:10 UTC** from commit <a href="https://github.com/addaix/coact/commit/62e98cfd75aaccd40531d0bb708e603b0f035b39"><code>62e98cf</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3303,7 +3319,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                     |
 |---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/addaix/coact/commit/2ce59c9109ad47b576aa1d6253bf71428f25714e"><code>2ce59c9109ad47b576aa1d6253bf71428f25714e</code></a> |
+| Commit              | <a href="https://github.com/addaix/coact/commit/62e98cfd75aaccd40531d0bb708e603b0f035b39"><code>62e98cfd75aaccd40531d0bb708e603b0f035b39</code></a> |
 | Branch              | <code>main</code>                                                                                                                                   |
 | Tags at this commit | none                                                                                                                                                |
 | Working tree        | clean                                                                                                                                               |
@@ -3314,15 +3330,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>addaix/coact</code>                                                                  |
-| Run          | <a href="https://github.com/addaix/coact/actions/runs/46966874265">46966874265</a>         |
+| Run          | <a href="https://github.com/addaix/coact/actions/runs/47636813705">47636813705</a>         |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>2ce59c9109ad47b576aa1d6253bf71428f25714e</code> (in the history of the built commit) |
+| Event commit | <code>62e98cfd75aaccd40531d0bb708e603b0f035b39</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -3347,8 +3363,8 @@ Latest release: <a href="https://pypi.org/project/coact/0.0.5/">0.0.5</a>, the s
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout 2ce59c9109ad47b576aa1d6253bf71428f25714e
-pip install "epythet==0.2.25"
+git checkout 62e98cfd75aaccd40531d0bb708e603b0f035b39
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
