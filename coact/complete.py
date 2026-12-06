@@ -94,6 +94,11 @@ def plan_completion(
     coact_meta = parse_coact_meta(skill)
     prov: list[FieldProvenance] = []
     warnings: list[str] = []
+    if coact_meta.subagent_alias:
+        warnings.append(
+            "metadata.subagent is a deprecated alias for 'this skill also runs as an "
+            "agent': read here, but it carries no extras. Declare them in a `coact:` block."
+        )
 
     name = skill.meta.name
     prov.append(FieldProvenance("name", name, "skill", "skill name"))

@@ -87,6 +87,10 @@ class CoactMeta:
     returns: Optional[dict] = None
     consumes: Optional[str] = None
     persona: Optional[str] = None
+    #: ``metadata.subagent: "true"``, opsward's older "this skill also runs as an agent"
+    #: marker, read as a deprecated alias (it carries no extras; ``coact:`` does).
+    #: Not part of equality: a skill with only the alias still has an empty block.
+    subagent_alias: bool = field(default=False, compare=False)
 
     @classmethod
     def from_frontmatter(cls, meta: dict) -> "CoactMeta":
@@ -96,7 +100,7 @@ class CoactMeta:
         """
         block = coact_block_location(meta)[0] or {}
         if not isinstance(block, dict):
-            return cls()
+            return cls(subagent_alias=_has_subagent_alias(meta))
         return cls(
             tools=block.get("tools"),
             disallowed_tools=block.get("disallowed_tools") or [],
@@ -108,6 +112,7 @@ class CoactMeta:
             returns=block.get("returns"),
             consumes=block.get("consumes"),
             persona=block.get("persona"),
+            subagent_alias=_has_subagent_alias(meta),
         )
 
     def is_empty(self) -> bool:
@@ -117,6 +122,19 @@ class CoactMeta:
     def return_contract(self) -> ReturnContract:
         """The author-pinned :class:`~coact.base.ReturnContract`, if any."""
         return ReturnContract.from_dict(self.returns)
+
+
+def _has_subagent_alias(meta: dict) -> bool:
+    """Whether the frontmatter carries ``metadata.subagent: "true"`` (the deprecated alias).
+
+    >>> _has_subagent_alias({'metadata': {'subagent': 'true'}})
+    True
+    >>> _has_subagent_alias({'metadata': {'subagent': 'false'}}), _has_subagent_alias({})
+    (False, False)
+    """
+    metadata = (meta or {}).get(METADATA_KEY)
+    value = metadata.get("subagent") if isinstance(metadata, dict) else None
+    return str(value).strip().lower() == "true"
 
 
 def coact_block_location(meta: dict) -> tuple[Any, str]:
