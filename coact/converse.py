@@ -38,6 +38,12 @@ and ``turn_end`` are guaranteed; the rest are reported when the runtime can see 
   ``host: True`` and ``tool``, the host's own name). Host tools are reported even when a
   subagent calls them; other subagent activity is not part of the turn.
 - ``tool_result``: that call's result came back (``id``, ``is_error``).
+- ``rate_limit``: how much of the plan's usage limits is used, when the runtime reports it
+  (the Claude CLI does with each turn on a plan login): ``status`` (``allowed``,
+  ``allowed_warning`` or ``rejected``), ``window`` (the window that applies, e.g.
+  ``five_hour`` or ``seven_day``), ``used`` (0 to 1, or ``None``), ``resets_at`` (Unix
+  seconds, or ``None``), and ``windows``: every window reported, by name, each with
+  ``used``, ``resets_at`` and ``status``.
 - ``turn_end``: the turn ended (``session_id``, ``duration_ms``, ``num_turns``,
   ``subtype``, ``stop_reason``, ``is_error``, ``error``; ``usage`` and ``cost_usd`` are
   ``None`` when the runtime does not report them).
@@ -91,7 +97,7 @@ ToolCall = Callable[[str, Mapping], Awaitable[ToolResult]]
 Credentials = Callable[[], Mapping[str, str]]
 
 #: Every event type a runtime may yield. ``text`` and ``turn_end`` are always produced.
-EVENT_TYPES = ("session", "text", "tool_use", "tool_result", "turn_end")
+EVENT_TYPES = ("session", "text", "tool_use", "tool_result", "rate_limit", "turn_end")
 
 #: Registry of conversation runtimes (``converse(agent, runtime=<name>)``).
 conversation_runtimes: Registry[Callable] = Registry("conversation_runtimes")
@@ -275,6 +281,45 @@ def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Cred
 
     provide.expects = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
     return provide
+
+
+def _rate_limit_event(info: Any) -> Optional[dict]:
+    """A ``rate_limit`` event from the SDK's ``RateLimitInfo`` (duck-typed), or ``None``.
+
+    >>> info = type('I', (), dict(status='allowed', rate_limit_type='seven_day',
+    ...     utilization=None, resets_at=9, raw={'unifiedWindows': {'seven_day':
+    ...     {'utilization': 0.42, 'resetsAt': 9, 'status': 'allowed'}}}))()
+    >>> e = _rate_limit_event(info)
+    >>> e['window'], e['used'], e['windows']['seven_day']['used']
+    ('seven_day', 0.42, 0.42)
+    """
+    if info is None:
+        return None
+
+    def number(value: Any) -> Optional[float]:
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+    raw = getattr(info, "raw", None) or {}
+    windows = {}
+    for name, w in (raw.get("unifiedWindows") or {}).items():
+        if isinstance(w, Mapping):
+            windows[str(name)] = {
+                "used": number(w.get("utilization")),
+                "resets_at": number(w.get("resetsAt")),
+                "status": w.get("status"),
+            }
+    window = getattr(info, "rate_limit_type", None)
+    used = number(getattr(info, "utilization", None))
+    if used is None and window in windows:
+        used = windows[window]["used"]
+    return {
+        "type": "rate_limit",
+        "status": getattr(info, "status", None),
+        "window": window,
+        "used": used,
+        "resets_at": number(getattr(info, "resets_at", None)),
+        "windows": windows,
+    }
 
 
 def check_payer(credentials: Credentials, key_source: Optional[str]) -> Optional[str]:
@@ -629,6 +674,10 @@ class SdkConversation:
                         "id": block.tool_use_id,
                         "is_error": bool(block.is_error),
                     }
+        elif kind == "RateLimitEvent":
+            event = _rate_limit_event(getattr(message, "rate_limit_info", None))
+            if event:
+                yield event
         elif kind == "ResultMessage":
             state.ended = True
             self.session_id = getattr(message, "session_id", None) or self.session_id
