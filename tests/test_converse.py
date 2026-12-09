@@ -496,3 +496,30 @@ def test_server_name_clash():
     )
     with pytest.raises(ValueError, match="server_name"):
         SdkConversation(agent, tools=[{"name": "show"}])
+
+
+def rate_limit(used=0.42, window="seven_day"):
+    info = _msg(
+        "RateLimitInfo",
+        status="allowed",
+        rate_limit_type=window,
+        utilization=None,
+        resets_at=1797292800,
+        raw={
+            "unifiedWindows": {
+                window: {"utilization": used, "resetsAt": 1797292800, "status": "allowed"}
+            }
+        },
+    )
+    return _msg("RateLimitEvent", rate_limit_info=info, uuid="u", session_id="s1")
+
+
+def test_the_plan_usage_is_reported_as_a_rate_limit_event():
+    conv, _ = make([[init(), start("m1"), delta("Hi"), rate_limit(), result()]])
+    events = asyncio.run(collect(conv, "hi"))
+    assert [e["type"] for e in events] == ["session", "text", "rate_limit", "turn_end"]
+    limit = events[2]
+    assert (limit["window"], limit["used"], limit["resets_at"]) == ("seven_day", 0.42, 1797292800)
+    assert limit["windows"] == {
+        "seven_day": {"used": 0.42, "resets_at": 1797292800, "status": "allowed"}
+    }
