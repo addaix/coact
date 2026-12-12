@@ -1,0 +1,27 @@
+# Live (real-model) tests: on demand only. No push/PR/schedule trigger.
+#
+# Run: gh workflow run live.yml -R addaix/coact   (or the Actions tab)
+# ANTHROPIC_API_KEY must be a key from a dedicated, spend-capped workspace
+# (see the private setup issue); never reuse a general-purpose key.
+name: Live tests
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "LiteLLM model id for the live tests"
+        default: "anthropic/claude-haiku-4-5"
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COACT_RUN_REAL_LLM: "1"
+      COACT_LIVE_MODEL: ${{ inputs.model }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra dev --extra litellm
+      - run: uv run pytest tests/test_live_realize.py -v

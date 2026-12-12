@@ -126,9 +126,10 @@ Non-obvious gotchas that the build surfaced (recorded so they aren't re-discover
   annotations fall back to `{}` so resolution never crashes.
 
 **Live tests are opt-in.** A `real_llm` pytest marker gates the end-to-end smoke
-tests (`tests/test_live_realize.py`); `tests/conftest.py` skips them unless
-`COACT_RUN_REAL_LLM=1` is set, so the default suite stays offline and CI spends no
-tokens. Both the `sdk` and `litellm` backends were verified live this way (the
+tests (`tests/test_live_realize.py`); `tests/conftest.py` skips them unless `--run-real-llm` is passed or
+`COACT_RUN_REAL_LLM` is truthy (`1`/`true`/`yes`/`on`; `0` stays off), so the default
+suite stays offline and CI spends no tokens. They run on demand only, via the
+`live.yml` `workflow_dispatch` workflow (key from a spend-capped workspace). Both the `sdk` and `litellm` backends were verified live this way (the
 streaming-runner fix above is confirmed end-to-end, not just unit-tested).
 
 ## D7 — Validator registered into `skill.create.validators` (+ entry point)

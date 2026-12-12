@@ -147,7 +147,7 @@ doctest_optionflags = [
     "ELLIPSIS",
 ]
 markers = [
-    "real_llm: live test that calls a real LLM / agent backend (opt-in; set COACT_RUN_REAL_LLM=1 to run, else skipped)",
+    "real_llm: live test that calls a real LLM / agent backend (opt-in; pass --run-real-llm or set COACT_RUN_REAL_LLM=1, else skipped)",
 ]
 
 [tool.wads.ci]
