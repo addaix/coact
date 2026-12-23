@@ -29,7 +29,7 @@ from skill.base import parse_frontmatter, render_frontmatter
 from skill.registry import Registry
 
 from coact.base import AgentDefinition, ReturnContract
-from coact.util import agent_filename, check_requirements
+from coact.util import agent_filename, as_name_list, check_requirements
 
 #: Registry of emit targets: ``AgentDefinition -> serialized form`` (str or dict).
 emitters: Registry[Callable[[AgentDefinition], Any]] = Registry("emitters")
@@ -104,7 +104,8 @@ def from_claude_agent_md(text: str) -> AgentDefinition:
 
     The inverse of :func:`to_claude_agent_md`: lossless for every **structured**
     field; the ``prompt`` body is whitespace-trimmed on both ends (personas are
-    not whitespace-sensitive).
+    not whitespace-sensitive). A list may also be written as text, as the host
+    allows (``tools: Read, Grep``).
 
     >>> ad = AgentDefinition(name='ux', description='Analyze.', prompt='You are an analyst.',
     ...     tools=['Read', 'Grep'], model='sonnet',
@@ -121,12 +122,12 @@ def from_claude_agent_md(text: str) -> AgentDefinition:
         name=meta.get("name", ""),
         description=meta.get("description", ""),
         prompt=body.strip(),
-        tools=meta.get("tools"),
-        disallowed_tools=meta.get("disallowedTools") or [],
+        tools=as_name_list(meta.get("tools")),
+        disallowed_tools=as_name_list(meta.get("disallowedTools")) or [],
         model=meta.get("model"),
-        skills=meta.get("skills") or [],
+        skills=as_name_list(meta.get("skills")) or [],
         memory=meta.get("memory"),
-        mcp_servers=meta.get("mcpServers") or [],
+        mcp_servers=as_name_list(meta.get("mcpServers")) or [],
         permission_mode=meta.get("permissionMode"),
         returns=ReturnContract.from_dict(coact_block.get("returns")),
         consumes=coact_block.get("consumes"),

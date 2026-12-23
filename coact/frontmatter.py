@@ -41,6 +41,7 @@ from typing import Any, Optional
 from skill.base import Skill, parse_frontmatter
 
 from coact.base import ReturnContract
+from coact.util import as_name_list
 
 #: The single namespaced frontmatter key coact reads/writes.
 COACT_KEY = "coact"
@@ -102,12 +103,12 @@ class CoactMeta:
         if not isinstance(block, dict):
             return cls(subagent_alias=_has_subagent_alias(meta))
         return cls(
-            tools=block.get("tools"),
-            disallowed_tools=block.get("disallowed_tools") or [],
+            tools=as_name_list(block.get("tools")),
+            disallowed_tools=as_name_list(block.get("disallowed_tools")) or [],
             model=block.get("model"),
             memory=block.get("memory"),
             permission_mode=block.get("permission_mode"),
-            skills=block.get("skills") or [],
+            skills=as_name_list(block.get("skills")) or [],
             mcp=block.get("mcp") or [],
             returns=block.get("returns"),
             consumes=block.get("consumes"),
