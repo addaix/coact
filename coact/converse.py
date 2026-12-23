@@ -85,6 +85,12 @@ from skill.registry import Registry
 
 from coact.base import AgentDefinition
 from coact.policy import CompletionPolicy
+from coact.session_options import (
+    SKILL_TOOL,
+    default_setting_sources,
+    require_options,
+    session_limits,
+)
 from coact.util import check_requirements
 
 #: What a host tool returns: its text, or an MCP-style result passed through.
@@ -427,7 +433,7 @@ class SdkConversation:
         self.env = dict(env or {})
         self.cwd, self.preset, self.effort = cwd, preset, effort
         if setting_sources is None:
-            setting_sources = ("user", "project") if agent.skills else ()
+            setting_sources = default_setting_sources(agent)
         self.setting_sources = list(setting_sources)
         self.disable_hooks, self.permission_mode = disable_hooks, permission_mode
         self.cli_path, self.max_turns = cli_path, max_turns
@@ -465,11 +471,8 @@ class SdkConversation:
             if self.agent.tools is not None
             else list(DFLT_BUILTINS)
         )
-        if self.agent.skills and "Skill" not in rules:
-            rules.append("Skill")
-        builtins = sorted(
-            {r.split("(", 1)[0] for r in rules if not r.startswith("mcp__")}
-        )
+        if self.agent.skills and SKILL_TOOL not in rules:
+            rules.append(SKILL_TOOL)
         prompt = self.agent.prompt or self.agent.description
         kwargs: dict[str, Any] = {
             "system_prompt": (
@@ -477,19 +480,19 @@ class SdkConversation:
                 if self.preset
                 else prompt
             ),
-            "tools": builtins,
+            **session_limits(
+                self.agent,
+                rules,
+                setting_sources=self.setting_sources,
+                disable_hooks=self.disable_hooks,
+                permission_mode=self.permission_mode,
+            ),
             "allowed_tools": rules + [self._full_name(t.name) for t in self.tools],
-            "skills": list(self.agent.skills),
-            "setting_sources": self.setting_sources,
-            "strict_mcp_config": True,
-            "permission_mode": self.permission_mode,
             "env": {**self.env, **self.credentials()},
             "include_partial_messages": self.include_partial_messages,
         }
         if self.agent.disallowed_tools:
             kwargs["disallowed_tools"] = list(self.agent.disallowed_tools)
-        if self.disable_hooks:
-            kwargs["settings"] = json.dumps({"disableAllHooks": True})
         optional = {
             "model": self.agent.model,
             "effort": self.effort,
@@ -507,21 +510,15 @@ class SdkConversation:
     def _build_options(self) -> Any:
         """``ClaudeAgentOptions`` with the host tools' in-process server (no session yet).
 
-        Strict where ``realize_sdk`` is tolerant: an option the installed SDK does not
-        know is an error, because dropping one (``skills``, ``setting_sources``) would
-        widen what the session may do without saying so.
+        An option the installed SDK does not know is an error, because dropping one
+        (``skills``, ``setting_sources``) would widen what the session may do without
+        saying so.
         """
         check_requirements({"claude_agent_sdk": "claude-agent-sdk"}, feature="converse")
         from claude_agent_sdk import ClaudeAgentOptions
 
         kwargs = self._option_kwargs()
-        known = {f.name for f in dataclasses.fields(ClaudeAgentOptions)}
-        unknown = sorted(set(kwargs) - known)
-        if unknown:
-            raise RuntimeError(
-                f"the installed claude-agent-sdk has no option(s) {unknown}: upgrade "
-                "it (converse needs tools=, skills= and effort=, e.g. >=0.2.189)"
-            )
+        require_options(ClaudeAgentOptions, kwargs, needed_by="converse")
         servers = self._agent_servers()
         if self.tools:
             servers[self.server_name] = self._host_server()

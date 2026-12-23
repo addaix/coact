@@ -45,6 +45,7 @@ from coact.return_contract import (
     extract_return_tool_input,
     render_tool_return_instruction,
 )
+from coact.session_options import ALL_TOOLS, require_options, session_limits
 from coact.stores import agents_dir
 from coact.util import agent_filename, check_requirements
 
@@ -426,7 +427,13 @@ class RunnableAgent:
         return ReturnPlan("tool", obj_schema, unwrap_key, RETURN_TOOL_FULLNAME)
 
     def build_options(self) -> Any:
-        """Construct ``ClaudeAgentOptions`` from the agent definition (no API call)."""
+        """Construct ``ClaudeAgentOptions`` from the agent definition (no API call).
+
+        The session is bounded as a conversation is (:func:`coact.session_options.session_limits`):
+        only the tools the definition names exist in it (``*`` names them all), only its own
+        skills and MCP servers are loaded, the user's hooks are off, and what no rule allows
+        is refused, unless the definition states another ``permission_mode``.
+        """
         check_requirements(
             {"claude_agent_sdk": "claude-agent-sdk"}, feature="realize(backend='sdk')"
         )
@@ -436,9 +443,13 @@ class RunnableAgent:
             "system_prompt": self.agent_def.prompt or self.agent_def.description,
         }
         tools = self.agent_def.tools
-        kwargs["allowed_tools"] = (
-            list(tools) if tools is not None else list(self.default_tools)
-        )
+        rules = list(tools) if tools is not None else list(self.default_tools)
+        kwargs["allowed_tools"] = rules
+        limits = session_limits(self.agent_def, rules)
+        if ALL_TOOLS in rules:
+            limits["tools"] = {"type": "preset", "preset": "claude_code"}
+        require_options(ClaudeAgentOptions, limits, needed_by="realize(backend='sdk')")
+        kwargs.update(limits)
         if self.agent_def.disallowed_tools:
             kwargs["disallowed_tools"] = list(self.agent_def.disallowed_tools)
         if self.agent_def.model:
