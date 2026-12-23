@@ -13,6 +13,33 @@ from pathlib import Path
 from typing import Any, Optional
 
 
+def as_name_list(value: Any) -> Any:
+    """A frontmatter list of names or tool rules: text becomes a list, the rest is as given.
+
+    Text is split on commas and spaces outside parentheses, as ``claude --allowedTools`` is.
+    ``None`` stays ``None``, whether the key is absent or has no value: the tools are the
+    default ones, where an empty list means none. A ``coact:`` block written this way is
+    read, though its validation still asks for a list, and so does the host for ``mcpServers``.
+
+    >>> as_name_list('Read, Grep'), as_name_list(['Read']), as_name_list(None)
+    (['Read', 'Grep'], ['Read'], None)
+    >>> as_name_list('Bash(git log:*, git diff:*) Read')
+    ['Bash(git log:*, git diff:*)', 'Read']
+    >>> as_name_list('')
+    []
+    """
+    if not isinstance(value, str):
+        return value
+    names, depth = [""], 0
+    for char in value:
+        depth = max(0, depth + (char == "(") - (char == ")"))
+        if depth == 0 and (char == "," or char.isspace()):
+            names.append("")
+        else:
+            names[-1] += char
+    return [name for name in names if name]
+
+
 def to_kebab_case(name: str) -> str:
     """Convert CamelCase / snake_case / spaces to kebab-case.
 
