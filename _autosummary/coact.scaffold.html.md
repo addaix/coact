@@ -30,7 +30,7 @@ all topology to the human who owns it.
 
 Default filename when `dest` is a directory.
 
-### coact.scaffold.scaffold_fleet(target, , dest=None, agents_dir='.claude/agents', policy=None)
+### coact.scaffold.scaffold_fleet(target, `*`, dest=None, agents_dir='.claude/agents', policy=None)
 
 Emit a starter shim wiring the target agents as a runnable `sdk` fleet.
 

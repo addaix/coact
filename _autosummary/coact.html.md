@@ -144,7 +144,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### *class* coact.AgentStore(root=None, , scope='project', project_dir=None)
+### *class* coact.AgentStore(root=None, `*`, scope='project', project_dir=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`AgentDefinition`](coact.base.html.md#coact.base.AgentDefinition)]
 
@@ -234,7 +234,7 @@ The default memory scope (opt-in; None = no memory).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'user'`, `'project'`, `'local'`]], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### choose_model(, tools, description, n_skills)
+#### choose_model(`*`, tools, description, n_skills)
 
 Route to a model from the effective tools / description / skill count.
 
@@ -805,7 +805,7 @@ True when a `module:function` handler backs this tool (so it can run).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### coact.agents_dir(, scope='project', project_dir=None)
+### coact.agents_dir(`*`, scope='project', project_dir=None)
 
 Resolve the `.claude/agents` directory for the given scope.
 
@@ -864,7 +864,7 @@ True
 * **Return type:**
   `Skill`
 
-### coact.complete(source, , policy=None, llm=None, ceiling=None)
+### coact.complete(source, `*`, policy=None, llm=None, ceiling=None)
 
 Complete a skill into an [`AgentDefinition`](#coact.AgentDefinition) (the plan’s agent).
 
@@ -879,7 +879,7 @@ Complete a skill into an [`AgentDefinition`](#coact.AgentDefinition) (the plan�
 * **Return type:**
   [`AgentDefinition`](coact.base.html.md#coact.base.AgentDefinition)
 
-### coact.converse(agent, , tools=(), runtime='sdk', policy=None, \*\*kwargs)
+### coact.converse(agent, `*`, tools=(), runtime='sdk', policy=None, \*\*kwargs)
 
 Open a conversation with `agent` (a definition, an agent `.md`, or a skill).
 
@@ -919,7 +919,7 @@ True
 * **Return type:**
   [`AgentDiff`](coact.analysis.html.md#coact.analysis.AgentDiff)
 
-### coact.emit_agent(ad, target='claude-agents-md', , dest=None)
+### coact.emit_agent(ad, target='claude-agents-md', `*`, dest=None)
 
 Emit an agent to a registered target; optionally write a file target to `dest`.
 
@@ -958,7 +958,8 @@ Parse `.claude/agents/*.md` content back into an [`AgentDefinition`](#coact.Agen
 
 The inverse of [`to_claude_agent_md()`](#coact.to_claude_agent_md): lossless for every **structured**
 field; the `prompt` body is whitespace-trimmed on both ends (personas are
-not whitespace-sensitive).
+not whitespace-sensitive). A list may also be written as text, as the host
+allows (`tools: Read, Grep`).
 
 ```pycon
 >>> ad = AgentDefinition(name='ux', description='Analyze.', prompt='You are an analyst.',
@@ -974,7 +975,7 @@ True
 * **Return type:**
   [`AgentDefinition`](coact.base.html.md#coact.base.AgentDefinition)
 
-### coact.integration_spec_from(source, , name=None, description='', version='0.1.0', author=None)
+### coact.integration_spec_from(source, `*`, name=None, description='', version='0.1.0', author=None)
 
 Coerce a capability source into an [`IntegrationSpec`](#coact.IntegrationSpec).
 
@@ -994,7 +995,7 @@ machine-readable bundle identifier.
 * **Return type:**
   [`IntegrationSpec`](coact.integration.html.md#coact.integration.IntegrationSpec)
 
-### coact.integration_spec_from_description(description, , llm=None, model=None, name=None, version='0.1.0', author=None, prompt_template=None, infer_tool_schemas=True)
+### coact.integration_spec_from_description(description, `*`, llm=None, model=None, name=None, version='0.1.0', author=None, prompt_template=None, infer_tool_schemas=True)
 
 Refine a natural-language `description` into a **draft** IntegrationSpec.
 
@@ -1071,7 +1072,7 @@ Accepts the several shapes coact callers have on hand:
 * **Return type:**
   [`CoactMeta`](coact.frontmatter.html.md#coact.frontmatter.CoactMeta)
 
-### coact.plan_completion(source, , policy=None, llm=None, ceiling=None)
+### coact.plan_completion(source, `*`, policy=None, llm=None, ceiling=None)
 
 Plan the skill→agent completion, recording the provenance of every field.
 
@@ -1116,7 +1117,7 @@ True
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### coact.publish(source, , target='claude-local-mcpb', dry_run=False, \*\*kwargs)
+### coact.publish(source, `*`, target='claude-local-mcpb', dry_run=False, \*\*kwargs)
 
 Publish a capability to a chatbot host via the named target.
 
@@ -1129,7 +1130,7 @@ keyword arguments.
 * **Return type:**
   [`PublishResult`](#coact.PublishResult)
 
-### coact.publish_mcpb(source, , dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', python_command='python', manifest_version='0.3')
+### coact.publish_mcpb(source, `*`, dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', python_command='python', manifest_version='0.3')
 
 Bundle `source` into a Claude Desktop `.mcpb` extension.
 
@@ -1142,7 +1143,7 @@ Bundle `source` into a Claude Desktop `.mcpb` extension.
 * **Return type:**
   [`PublishResult`](#coact.PublishResult)
 
-### coact.publish_remote(source, , dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', connector_url=None, idp_issuer=None, jwks_uri=None, audience=None, required_scopes=None, host='127.0.0.1', port=8000, transport='streamable-http', include_dockerfile=True)
+### coact.publish_remote(source, `*`, dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', connector_url=None, idp_issuer=None, jwks_uri=None, audience=None, required_scopes=None, host='127.0.0.1', port=8000, transport='streamable-http', include_dockerfile=True)
 
 Scaffold a remote Claude connector (Streamable-HTTP MCP server + OAuth 2.1).
 
@@ -1173,7 +1174,7 @@ True
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### coact.realize(target, , backend='host', \*\*kwargs)
+### coact.realize(target, `*`, backend='host', \*\*kwargs)
 
 Realize an agent (or skill, or list) via the named backend.
 
@@ -1189,7 +1190,7 @@ Realize an agent (or skill, or list) via the named backend.
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
-### coact.realize_crewai(target, , model_map=None, default_model='openai/gpt-4o-mini', runner=None, tools_map=None, use_response_format=True, policy=None)
+### coact.realize_crewai(target, `*`, model_map=None, default_model='openai/gpt-4o-mini', runner=None, tools_map=None, use_response_format=True, policy=None)
 
 Realize one agent as a CrewAI-backed [`RunnableCrewAIAgent`](#coact.RunnableCrewAIAgent) (aw-compatible).
 
@@ -1201,7 +1202,7 @@ one agent (topology is out of scope — D8).
 * **Return type:**
   [`RunnableCrewAIAgent`](#coact.RunnableCrewAIAgent)
 
-### coact.realize_host(target, , scope='project', dest=None, project_dir=None, link=True, skills_source=None, force=False, dry_run=False, policy=None)
+### coact.realize_host(target, `*`, scope='project', dest=None, project_dir=None, link=True, skills_source=None, force=False, dry_run=False, policy=None)
 
 Materialize agents (+ linked skills) so the host agent runs them.
 
@@ -1220,7 +1221,7 @@ for the one backend that mutates the filesystem (progressive disclosure).
 * **Return type:**
   [`RealizedHost`](#coact.RealizedHost)
 
-### coact.realize_langgraph(target, , model_map=None, default_model='openai:gpt-4o-mini', factory=None, runner=None, tools_map=None, structured_strategy='auto', use_response_format=True, policy=None)
+### coact.realize_langgraph(target, `*`, model_map=None, default_model='openai:gpt-4o-mini', factory=None, runner=None, tools_map=None, structured_strategy='auto', use_response_format=True, policy=None)
 
 Realize one agent as a LangGraph-backed [`RunnableLLMGraphAgent`](#coact.RunnableLLMGraphAgent) (aw-compatible).
 
@@ -1232,7 +1233,7 @@ testing. Raises if asked to realize more than one agent (topology is out — D8)
 * **Return type:**
   [`RunnableLLMGraphAgent`](#coact.RunnableLLMGraphAgent)
 
-### coact.realize_litellm(target, , model_map=None, default_model='openai/gpt-4o-mini', completion=None, use_response_format=True, policy=None)
+### coact.realize_litellm(target, `*`, model_map=None, default_model='openai/gpt-4o-mini', completion=None, use_response_format=True, policy=None)
 
 Realize one agent as a provider-agnostic [`RunnableLLMAgent`](#coact.RunnableLLMAgent) (via LiteLLM).
 
@@ -1242,7 +1243,7 @@ map to LiteLLM model strings — point them at any provider to prove portability
 * **Return type:**
   [`RunnableLLMAgent`](#coact.RunnableLLMAgent)
 
-### coact.realize_mcp(target, , name=None, input_trans=None)
+### coact.realize_mcp(target, `*`, name=None, input_trans=None)
 
 Expose a skill’s declared Python tools as a FastMCP server (foreign-host).
 
@@ -1255,7 +1256,7 @@ skill that carries the declaration).
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
-### coact.realize_sdk(target, , llm=None, runner=None, return_mode='auto', policy=None)
+### coact.realize_sdk(target, `*`, llm=None, runner=None, return_mode='auto', policy=None)
 
 Realize a single agent as a runnable [`RunnableAgent`](#coact.RunnableAgent) (aw-compatible).
 
@@ -1289,7 +1290,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### coact.scaffold_fleet(target, , dest=None, agents_dir='.claude/agents', policy=None)
+### coact.scaffold_fleet(target, `*`, dest=None, agents_dir='.claude/agents', policy=None)
 
 Emit a starter shim wiring the target agents as a runnable `sdk` fleet.
 
@@ -1317,7 +1318,7 @@ True
 * **Return type:**
   [`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 
-### coact.structured(prompt, schema, , llm=None, retries=1)
+### coact.structured(prompt, schema, `*`, llm=None, retries=1)
 
 Best-effort schema-conforming dict from an LLM, or `None` if unavailable.
 
@@ -1329,7 +1330,7 @@ callers fall back to a template (DECISIONS D10).
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### coact.synthesize_persona(skill, , return_contract, tools=None, extra_skills=None, llm=None)
+### coact.synthesize_persona(skill, `*`, return_contract, tools=None, extra_skills=None, llm=None)
 
 Synthesize the system prompt (persona) for an agent derived from `skill`.
 
@@ -1353,7 +1354,7 @@ True
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'skill'`, `'coact-frontmatter'`, `'policy'`, `'inferred'`, `'synthesized-template'`, `'synthesized-llm'`, `'default'`]]
 
-### coact.synthesize_return_contract(skill, , coact_meta)
+### coact.synthesize_return_contract(skill, `*`, coact_meta)
 
 Choose the agent’s return contract: author-pinned, else a template default.
 

@@ -39,7 +39,7 @@ Per-target authoring-prompt library. coact owns these templates as the SSOT
 recommended place to *manage and iterate* on authoring prompts; load one there
 and pass it via `prompt_template=` to override the default used here.
 
-### coact.nl_ingress.integration_spec_from_description(description, , llm=None, model=None, name=None, version='0.1.0', author=None, prompt_template=None, infer_tool_schemas=True)
+### coact.nl_ingress.integration_spec_from_description(description, `*`, llm=None, model=None, name=None, version='0.1.0', author=None, prompt_template=None, infer_tool_schemas=True)
 
 Refine a natural-language `description` into a **draft** IntegrationSpec.
 

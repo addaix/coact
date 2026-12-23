@@ -8,14 +8,15 @@ provider). Kept dependency-free so every other coact module can import it.
 
 ### Functions
 
-| [`agent_filename`](#coact.util.agent_filename)(name)                     | Return the safe `<name>.md` filename for an agent, rejecting unsafe names.   |
-|-------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| [`check_requirements`](#coact.util.check_requirements)(modules, \*, feature) | Verify optional dependencies are importable, else raise an actionable error. |
-| [`first_balanced_span`](#coact.util.first_balanced_span)(s[, opener, closer]) | Return the first depth-balanced `opener…closer` substring of `s`.            |
-| [`import_object`](#coact.util.import_object)(ref)                       | Resolve a `'module.path:attr'` or `'module.path.attr'` reference.            |
-| [`safe_filename`](#coact.util.safe_filename)(name, \*[, suffix, kind])  | Return `f"{name}{suffix}"` after rejecting unsafe, path-bearing names.       |
-| [`to_kebab_case`](#coact.util.to_kebab_case)(name)                      | Convert CamelCase / snake_case / spaces to kebab-case.                       |
-| [`to_snake_case`](#coact.util.to_snake_case)(name)                      | Convert CamelCase / kebab-case / spaces to snake_case.                       |
+| [`agent_filename`](#coact.util.agent_filename)(name)                     | Return the safe `<name>.md` filename for an agent, rejecting unsafe names.            |
+|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`as_name_list`](#coact.util.as_name_list)(value)                      | A frontmatter list of names or tool rules: text becomes a list, the rest is as given. |
+| [`check_requirements`](#coact.util.check_requirements)(modules, \*, feature) | Verify optional dependencies are importable, else raise an actionable error.          |
+| [`first_balanced_span`](#coact.util.first_balanced_span)(s[, opener, closer]) | Return the first depth-balanced `opener…closer` substring of `s`.                     |
+| [`import_object`](#coact.util.import_object)(ref)                       | Resolve a `'module.path:attr'` or `'module.path.attr'` reference.                     |
+| [`safe_filename`](#coact.util.safe_filename)(name, \*[, suffix, kind])  | Return `f"{name}{suffix}"` after rejecting unsafe, path-bearing names.                |
+| [`to_kebab_case`](#coact.util.to_kebab_case)(name)                      | Convert CamelCase / snake_case / spaces to kebab-case.                                |
+| [`to_snake_case`](#coact.util.to_snake_case)(name)                      | Convert CamelCase / kebab-case / spaces to snake_case.                                |
 
 ### coact.util.agent_filename(name)
 
@@ -40,7 +41,28 @@ ValueError: unsafe agent name '../escape': ...
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### coact.util.check_requirements(modules, , feature)
+### coact.util.as_name_list(value)
+
+A frontmatter list of names or tool rules: text becomes a list, the rest is as given.
+
+Text is split on commas and spaces outside parentheses, as `claude --allowedTools` is.
+`None` stays `None`, whether the key is absent or has no value: the tools are the
+default ones, where an empty list means none. A `coact:` block written this way is
+read, though its validation still asks for a list, and so does the host for `mcpServers`.
+
+```pycon
+>>> as_name_list('Read, Grep'), as_name_list(['Read']), as_name_list(None)
+(['Read', 'Grep'], ['Read'], None)
+>>> as_name_list('Bash(git log:*, git diff:*) Read')
+['Bash(git log:*, git diff:*)', 'Read']
+>>> as_name_list('')
+[]
+```
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+### coact.util.check_requirements(modules, `*`, feature)
 
 Verify optional dependencies are importable, else raise an actionable error.
 
@@ -96,7 +118,7 @@ last dot for the dotted form.
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
-### coact.util.safe_filename(name, , suffix='', kind='name')
+### coact.util.safe_filename(name, `*`, suffix='', kind='name')
 
 Return `f"{name}{suffix}"` after rejecting unsafe, path-bearing names.
 

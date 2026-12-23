@@ -122,7 +122,7 @@ True when a `module:function` handler backs this tool (so it can run).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### coact.integration.integration_spec_from(source, , name=None, description='', version='0.1.0', author=None)
+### coact.integration.integration_spec_from(source, `*`, name=None, description='', version='0.1.0', author=None)
 
 Coerce a capability source into an [`IntegrationSpec`](#coact.integration.IntegrationSpec).
 

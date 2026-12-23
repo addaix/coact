@@ -206,7 +206,7 @@
 </span><span id="line-29"><span class="kn">from</span><span class="w"> </span><span class="nn">skill.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">Registry</span>
 </span><span id="line-30">
 </span><span id="line-31"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentDefinition</span><span class="p">,</span> <span class="n">ReturnContract</span>
-</span><span id="line-32"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">agent_filename</span><span class="p">,</span> <span class="n">check_requirements</span>
+</span><span id="line-32"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">agent_filename</span><span class="p">,</span> <span class="n">as_name_list</span><span class="p">,</span> <span class="n">check_requirements</span>
 </span><span id="line-33">
 </span><span id="line-34"><span class="c1">#: Registry of emit targets: ``AgentDefinition -&gt; serialized form`` (str or dict).</span>
 </span><span id="line-35"><span class="n">emitters</span><span class="p">:</span> <span class="n">Registry</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="n">AgentDefinition</span><span class="p">],</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="n">Registry</span><span class="p">(</span><span class="s2">"emitters"</span><span class="p">)</span>
@@ -289,189 +289,190 @@
 </span><span id="line-104">
 </span><span id="line-105"><span class="sd">    The inverse of :func:`to_claude_agent_md`: lossless for every **structured**</span>
 </span><span id="line-106"><span class="sd">    field; the ``prompt`` body is whitespace-trimmed on both ends (personas are</span>
-</span><span id="line-107"><span class="sd">    not whitespace-sensitive).</span>
-</span><span id="line-108">
-</span><span id="line-109"><span class="sd">    &gt;&gt;&gt; ad = AgentDefinition(name='ux', description='Analyze.', prompt='You are an analyst.',</span>
-</span><span id="line-110"><span class="sd">    ...     tools=['Read', 'Grep'], model='sonnet',</span>
-</span><span id="line-111"><span class="sd">    ...     returns=ReturnContract(json_schema={'type': 'object'}, description='out'))</span>
-</span><span id="line-112"><span class="sd">    &gt;&gt;&gt; back = from_claude_agent_md(to_claude_agent_md(ad))</span>
-</span><span id="line-113"><span class="sd">    &gt;&gt;&gt; (back.name, back.tools, back.model, back.prompt) == (ad.name, ad.tools, ad.model, ad.prompt)</span>
-</span><span id="line-114"><span class="sd">    True</span>
-</span><span id="line-115"><span class="sd">    &gt;&gt;&gt; back.returns.json_schema</span>
-</span><span id="line-116"><span class="sd">    {'type': 'object'}</span>
-</span><span id="line-117"><span class="sd">    """</span>
-</span><span id="line-118">    <span class="n">meta</span><span class="p">,</span> <span class="n">body</span> <span class="o">=</span> <span class="n">parse_frontmatter</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span id="line-119">    <span class="n">coact_block</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"coact"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span id="line-120">    <span class="k">return</span> <span class="n">AgentDefinition</span><span class="p">(</span>
-</span><span id="line-121">        <span class="n">name</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
-</span><span id="line-122">        <span class="n">description</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
-</span><span id="line-123">        <span class="n">prompt</span><span class="o">=</span><span class="n">body</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span>
-</span><span id="line-124">        <span class="n">tools</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">),</span>
-</span><span id="line-125">        <span class="n">disallowed_tools</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"disallowedTools"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
-</span><span id="line-126">        <span class="n">model</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"model"</span><span class="p">),</span>
-</span><span id="line-127">        <span class="n">skills</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"skills"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
-</span><span id="line-128">        <span class="n">memory</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"memory"</span><span class="p">),</span>
-</span><span id="line-129">        <span class="n">mcp_servers</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mcpServers"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
-</span><span id="line-130">        <span class="n">permission_mode</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"permissionMode"</span><span class="p">),</span>
-</span><span id="line-131">        <span class="n">returns</span><span class="o">=</span><span class="n">ReturnContract</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">coact_block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"returns"</span><span class="p">)),</span>
-</span><span id="line-132">        <span class="n">consumes</span><span class="o">=</span><span class="n">coact_block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"consumes"</span><span class="p">),</span>
-</span><span id="line-133">        <span class="n">source_skill</span><span class="o">=</span><span class="n">coact_block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_skill"</span><span class="p">),</span>
-</span><span id="line-134">    <span class="p">)</span></div>
+</span><span id="line-107"><span class="sd">    not whitespace-sensitive). A list may also be written as text, as the host</span>
+</span><span id="line-108"><span class="sd">    allows (``tools: Read, Grep``).</span>
+</span><span id="line-109">
+</span><span id="line-110"><span class="sd">    &gt;&gt;&gt; ad = AgentDefinition(name='ux', description='Analyze.', prompt='You are an analyst.',</span>
+</span><span id="line-111"><span class="sd">    ...     tools=['Read', 'Grep'], model='sonnet',</span>
+</span><span id="line-112"><span class="sd">    ...     returns=ReturnContract(json_schema={'type': 'object'}, description='out'))</span>
+</span><span id="line-113"><span class="sd">    &gt;&gt;&gt; back = from_claude_agent_md(to_claude_agent_md(ad))</span>
+</span><span id="line-114"><span class="sd">    &gt;&gt;&gt; (back.name, back.tools, back.model, back.prompt) == (ad.name, ad.tools, ad.model, ad.prompt)</span>
+</span><span id="line-115"><span class="sd">    True</span>
+</span><span id="line-116"><span class="sd">    &gt;&gt;&gt; back.returns.json_schema</span>
+</span><span id="line-117"><span class="sd">    {'type': 'object'}</span>
+</span><span id="line-118"><span class="sd">    """</span>
+</span><span id="line-119">    <span class="n">meta</span><span class="p">,</span> <span class="n">body</span> <span class="o">=</span> <span class="n">parse_frontmatter</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span id="line-120">    <span class="n">coact_block</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"coact"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span id="line-121">    <span class="k">return</span> <span class="n">AgentDefinition</span><span class="p">(</span>
+</span><span id="line-122">        <span class="n">name</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+</span><span id="line-123">        <span class="n">description</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+</span><span id="line-124">        <span class="n">prompt</span><span class="o">=</span><span class="n">body</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span>
+</span><span id="line-125">        <span class="n">tools</span><span class="o">=</span><span class="n">as_name_list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">)),</span>
+</span><span id="line-126">        <span class="n">disallowed_tools</span><span class="o">=</span><span class="n">as_name_list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"disallowedTools"</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[],</span>
+</span><span id="line-127">        <span class="n">model</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"model"</span><span class="p">),</span>
+</span><span id="line-128">        <span class="n">skills</span><span class="o">=</span><span class="n">as_name_list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"skills"</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[],</span>
+</span><span id="line-129">        <span class="n">memory</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"memory"</span><span class="p">),</span>
+</span><span id="line-130">        <span class="n">mcp_servers</span><span class="o">=</span><span class="n">as_name_list</span><span class="p">(</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mcpServers"</span><span class="p">))</span> <span class="ow">or</span> <span class="p">[],</span>
+</span><span id="line-131">        <span class="n">permission_mode</span><span class="o">=</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"permissionMode"</span><span class="p">),</span>
+</span><span id="line-132">        <span class="n">returns</span><span class="o">=</span><span class="n">ReturnContract</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">coact_block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"returns"</span><span class="p">)),</span>
+</span><span id="line-133">        <span class="n">consumes</span><span class="o">=</span><span class="n">coact_block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"consumes"</span><span class="p">),</span>
+</span><span id="line-134">        <span class="n">source_skill</span><span class="o">=</span><span class="n">coact_block</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_skill"</span><span class="p">),</span>
+</span><span id="line-135">    <span class="p">)</span></div>
 
-</span><span id="line-135">
 </span><span id="line-136">
-</span><span id="line-137"><span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"claude-agents-md"</span><span class="p">,</span> <span class="n">to_claude_agent_md</span><span class="p">)</span>
-</span><span id="line-138">
+</span><span id="line-137">
+</span><span id="line-138"><span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"claude-agents-md"</span><span class="p">,</span> <span class="n">to_claude_agent_md</span><span class="p">)</span>
 </span><span id="line-139">
-</span><span id="line-140"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-141"><span class="c1"># sdk-agent-dict</span>
-</span><span id="line-142"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-143">
-</span><span id="line-144"><span class="c1"># AgentDefinition field -&gt; SDK AgentDefinition field name (camelCase where the</span>
-</span><span id="line-145"><span class="c1"># SDK uses it). Only fields the SDK might accept are listed; we filter against</span>
-</span><span id="line-146"><span class="c1"># the *installed* dataclass so missing ones fall through to `options`.</span>
-</span><span id="line-147"><span class="n">_AD_TO_SDK_FIELD</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-148">    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"description"</span><span class="p">,</span>
-</span><span id="line-149">    <span class="s2">"prompt"</span><span class="p">:</span> <span class="s2">"prompt"</span><span class="p">,</span>
-</span><span id="line-150">    <span class="s2">"tools"</span><span class="p">:</span> <span class="s2">"tools"</span><span class="p">,</span>
-</span><span id="line-151">    <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"model"</span><span class="p">,</span>
-</span><span id="line-152">    <span class="s2">"skills"</span><span class="p">:</span> <span class="s2">"skills"</span><span class="p">,</span>
-</span><span id="line-153">    <span class="s2">"memory"</span><span class="p">:</span> <span class="s2">"memory"</span><span class="p">,</span>
-</span><span id="line-154">    <span class="s2">"mcp_servers"</span><span class="p">:</span> <span class="s2">"mcpServers"</span><span class="p">,</span>
-</span><span id="line-155">    <span class="s2">"disallowed_tools"</span><span class="p">:</span> <span class="s2">"disallowedTools"</span><span class="p">,</span>
-</span><span id="line-156"><span class="p">}</span>
-</span><span id="line-157">
+</span><span id="line-140">
+</span><span id="line-141"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-142"><span class="c1"># sdk-agent-dict</span>
+</span><span id="line-143"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-144">
+</span><span id="line-145"><span class="c1"># AgentDefinition field -&gt; SDK AgentDefinition field name (camelCase where the</span>
+</span><span id="line-146"><span class="c1"># SDK uses it). Only fields the SDK might accept are listed; we filter against</span>
+</span><span id="line-147"><span class="c1"># the *installed* dataclass so missing ones fall through to `options`.</span>
+</span><span id="line-148"><span class="n">_AD_TO_SDK_FIELD</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-149">    <span class="s2">"description"</span><span class="p">:</span> <span class="s2">"description"</span><span class="p">,</span>
+</span><span id="line-150">    <span class="s2">"prompt"</span><span class="p">:</span> <span class="s2">"prompt"</span><span class="p">,</span>
+</span><span id="line-151">    <span class="s2">"tools"</span><span class="p">:</span> <span class="s2">"tools"</span><span class="p">,</span>
+</span><span id="line-152">    <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"model"</span><span class="p">,</span>
+</span><span id="line-153">    <span class="s2">"skills"</span><span class="p">:</span> <span class="s2">"skills"</span><span class="p">,</span>
+</span><span id="line-154">    <span class="s2">"memory"</span><span class="p">:</span> <span class="s2">"memory"</span><span class="p">,</span>
+</span><span id="line-155">    <span class="s2">"mcp_servers"</span><span class="p">:</span> <span class="s2">"mcpServers"</span><span class="p">,</span>
+</span><span id="line-156">    <span class="s2">"disallowed_tools"</span><span class="p">:</span> <span class="s2">"disallowedTools"</span><span class="p">,</span>
+</span><span id="line-157"><span class="p">}</span>
 </span><span id="line-158">
+</span><span id="line-159">
 <div class="viewcode-block" id="to_sdk_agent_dict">
 <a class="viewcode-back" href="../../_autosummary/coact.emit.html#coact.to_sdk_agent_dict">[docs]</a>
-</span><span id="line-159"><span class="k">def</span><span class="w"> </span><span class="nf">to_sdk_agent_dict</span><span class="p">(</span><span class="n">ad</span><span class="p">:</span> <span class="n">AgentDefinition</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-160"><span class="w">    </span><span class="sd">"""Build Agent-SDK kwargs + leftover query options for one agent.</span>
-</span><span id="line-161">
-</span><span id="line-162"><span class="sd">    Returns ``{'name', 'agent_kwargs', 'options'}`` where ``agent_kwargs`` are</span>
-</span><span id="line-163"><span class="sd">    accepted by the *installed* ``claude_agent_sdk.AgentDefinition`` and</span>
-</span><span id="line-164"><span class="sd">    ``options`` holds fields that version cannot express (to be wired into</span>
-</span><span id="line-165"><span class="sd">    ``query()`` by the ``sdk`` realize backend). Requires the Agent SDK.</span>
-</span><span id="line-166"><span class="sd">    """</span>
-</span><span id="line-167">    <span class="n">check_requirements</span><span class="p">(</span>
-</span><span id="line-168">        <span class="p">{</span><span class="s2">"claude_agent_sdk"</span><span class="p">:</span> <span class="s2">"claude-agent-sdk"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"sdk-agent-dict"</span>
-</span><span id="line-169">    <span class="p">)</span>
-</span><span id="line-170">    <span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
-</span><span id="line-171">
-</span><span id="line-172">    <span class="kn">from</span><span class="w"> </span><span class="nn">claude_agent_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentDefinition</span> <span class="k">as</span> <span class="n">SDKAgentDefinition</span>
-</span><span id="line-173">
-</span><span id="line-174">    <span class="n">accepted</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="n">SDKAgentDefinition</span><span class="p">)}</span>
-</span><span id="line-175">    <span class="n">agent_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-176">    <span class="n">options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span id="line-177">
-</span><span id="line-178">    <span class="k">for</span> <span class="n">ad_field</span><span class="p">,</span> <span class="n">sdk_field</span> <span class="ow">in</span> <span class="n">_AD_TO_SDK_FIELD</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="line-179">        <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">ad</span><span class="p">,</span> <span class="n">ad_field</span><span class="p">)</span>
-</span><span id="line-180">        <span class="k">if</span> <span class="n">ad_field</span> <span class="o">==</span> <span class="s2">"tools"</span><span class="p">:</span>
-</span><span id="line-181">            <span class="c1"># Preserve the None (inherit all) vs [] (no tools) distinction (base.py):</span>
-</span><span id="line-182">            <span class="c1"># drop only None; an empty allowlist is meaningful and must be emitted.</span>
-</span><span id="line-183">            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-184">                <span class="k">continue</span>
-</span><span id="line-185">        <span class="k">elif</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="p">[],</span> <span class="s2">""</span><span class="p">,</span> <span class="p">{}):</span>
-</span><span id="line-186">            <span class="k">continue</span>
-</span><span id="line-187">        <span class="k">if</span> <span class="n">sdk_field</span> <span class="ow">in</span> <span class="n">accepted</span><span class="p">:</span>
-</span><span id="line-188">            <span class="n">agent_kwargs</span><span class="p">[</span><span class="n">sdk_field</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
-</span><span id="line-189">        <span class="k">else</span><span class="p">:</span>
-</span><span id="line-190">            <span class="n">options</span><span class="p">[</span><span class="n">ad_field</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
-</span><span id="line-191">
-</span><span id="line-192">    <span class="c1"># description &amp; prompt are required by the SDK dataclass; ensure present.</span>
-</span><span id="line-193">    <span class="n">agent_kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
-</span><span id="line-194">    <span class="n">agent_kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"prompt"</span><span class="p">,</span> <span class="n">ad</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
-</span><span id="line-195">
-</span><span id="line-196">    <span class="k">if</span> <span class="ow">not</span> <span class="n">ad</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">is_empty</span><span class="p">():</span>
-</span><span id="line-197">        <span class="n">options</span><span class="p">[</span><span class="s2">"returns"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">returns</span>
-</span><span id="line-198">    <span class="k">if</span> <span class="n">ad</span><span class="o">.</span><span class="n">permission_mode</span><span class="p">:</span>
-</span><span id="line-199">        <span class="n">options</span><span class="p">[</span><span class="s2">"permission_mode"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">permission_mode</span>
-</span><span id="line-200">
-</span><span id="line-201">    <span class="k">return</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"agent_kwargs"</span><span class="p">:</span> <span class="n">agent_kwargs</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">options</span><span class="p">}</span></div>
+</span><span id="line-160"><span class="k">def</span><span class="w"> </span><span class="nf">to_sdk_agent_dict</span><span class="p">(</span><span class="n">ad</span><span class="p">:</span> <span class="n">AgentDefinition</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-161"><span class="w">    </span><span class="sd">"""Build Agent-SDK kwargs + leftover query options for one agent.</span>
+</span><span id="line-162">
+</span><span id="line-163"><span class="sd">    Returns ``{'name', 'agent_kwargs', 'options'}`` where ``agent_kwargs`` are</span>
+</span><span id="line-164"><span class="sd">    accepted by the *installed* ``claude_agent_sdk.AgentDefinition`` and</span>
+</span><span id="line-165"><span class="sd">    ``options`` holds fields that version cannot express (to be wired into</span>
+</span><span id="line-166"><span class="sd">    ``query()`` by the ``sdk`` realize backend). Requires the Agent SDK.</span>
+</span><span id="line-167"><span class="sd">    """</span>
+</span><span id="line-168">    <span class="n">check_requirements</span><span class="p">(</span>
+</span><span id="line-169">        <span class="p">{</span><span class="s2">"claude_agent_sdk"</span><span class="p">:</span> <span class="s2">"claude-agent-sdk"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"sdk-agent-dict"</span>
+</span><span id="line-170">    <span class="p">)</span>
+</span><span id="line-171">    <span class="kn">import</span><span class="w"> </span><span class="nn">dataclasses</span>
+</span><span id="line-172">
+</span><span id="line-173">    <span class="kn">from</span><span class="w"> </span><span class="nn">claude_agent_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentDefinition</span> <span class="k">as</span> <span class="n">SDKAgentDefinition</span>
+</span><span id="line-174">
+</span><span id="line-175">    <span class="n">accepted</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="n">SDKAgentDefinition</span><span class="p">)}</span>
+</span><span id="line-176">    <span class="n">agent_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-177">    <span class="n">options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span id="line-178">
+</span><span id="line-179">    <span class="k">for</span> <span class="n">ad_field</span><span class="p">,</span> <span class="n">sdk_field</span> <span class="ow">in</span> <span class="n">_AD_TO_SDK_FIELD</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="line-180">        <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">ad</span><span class="p">,</span> <span class="n">ad_field</span><span class="p">)</span>
+</span><span id="line-181">        <span class="k">if</span> <span class="n">ad_field</span> <span class="o">==</span> <span class="s2">"tools"</span><span class="p">:</span>
+</span><span id="line-182">            <span class="c1"># Preserve the None (inherit all) vs [] (no tools) distinction (base.py):</span>
+</span><span id="line-183">            <span class="c1"># drop only None; an empty allowlist is meaningful and must be emitted.</span>
+</span><span id="line-184">            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-185">                <span class="k">continue</span>
+</span><span id="line-186">        <span class="k">elif</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="p">[],</span> <span class="s2">""</span><span class="p">,</span> <span class="p">{}):</span>
+</span><span id="line-187">            <span class="k">continue</span>
+</span><span id="line-188">        <span class="k">if</span> <span class="n">sdk_field</span> <span class="ow">in</span> <span class="n">accepted</span><span class="p">:</span>
+</span><span id="line-189">            <span class="n">agent_kwargs</span><span class="p">[</span><span class="n">sdk_field</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+</span><span id="line-190">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-191">            <span class="n">options</span><span class="p">[</span><span class="n">ad_field</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+</span><span id="line-192">
+</span><span id="line-193">    <span class="c1"># description &amp; prompt are required by the SDK dataclass; ensure present.</span>
+</span><span id="line-194">    <span class="n">agent_kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
+</span><span id="line-195">    <span class="n">agent_kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"prompt"</span><span class="p">,</span> <span class="n">ad</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">)</span>
+</span><span id="line-196">
+</span><span id="line-197">    <span class="k">if</span> <span class="ow">not</span> <span class="n">ad</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">is_empty</span><span class="p">():</span>
+</span><span id="line-198">        <span class="n">options</span><span class="p">[</span><span class="s2">"returns"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">returns</span>
+</span><span id="line-199">    <span class="k">if</span> <span class="n">ad</span><span class="o">.</span><span class="n">permission_mode</span><span class="p">:</span>
+</span><span id="line-200">        <span class="n">options</span><span class="p">[</span><span class="s2">"permission_mode"</span><span class="p">]</span> <span class="o">=</span> <span class="n">ad</span><span class="o">.</span><span class="n">permission_mode</span>
+</span><span id="line-201">
+</span><span id="line-202">    <span class="k">return</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"agent_kwargs"</span><span class="p">:</span> <span class="n">agent_kwargs</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">options</span><span class="p">}</span></div>
 
-</span><span id="line-202">
 </span><span id="line-203">
-</span><span id="line-204"><span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"sdk-agent-dict"</span><span class="p">,</span> <span class="n">to_sdk_agent_dict</span><span class="p">)</span>
-</span><span id="line-205">
+</span><span id="line-204">
+</span><span id="line-205"><span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"sdk-agent-dict"</span><span class="p">,</span> <span class="n">to_sdk_agent_dict</span><span class="p">)</span>
 </span><span id="line-206">
-</span><span id="line-207"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-208"><span class="c1"># Optional aw-bridged emitters (CrewAI / OpenAI) — reuse aw's renderers</span>
-</span><span id="line-209"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-210">
+</span><span id="line-207">
+</span><span id="line-208"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-209"><span class="c1"># Optional aw-bridged emitters (CrewAI / OpenAI) — reuse aw's renderers</span>
+</span><span id="line-210"><span class="c1"># ---------------------------------------------------------------------------</span>
 </span><span id="line-211">
+</span><span id="line-212">
 <div class="viewcode-block" id="to_aw_agent_spec">
 <a class="viewcode-back" href="../../_autosummary/coact.emit.html#coact.to_aw_agent_spec">[docs]</a>
-</span><span id="line-212"><span class="k">def</span><span class="w"> </span><span class="nf">to_aw_agent_spec</span><span class="p">(</span><span class="n">ad</span><span class="p">:</span> <span class="n">AgentDefinition</span><span class="p">):</span>
-</span><span id="line-213"><span class="w">    </span><span class="sd">"""Adapt an :class:`AgentDefinition` to an ``aw.translators.AgentSpec``.</span>
-</span><span id="line-214">
-</span><span id="line-215"><span class="sd">    Lets coact reuse ``aw``'s CrewAI / OpenAI / SKILL.md renderers (the</span>
-</span><span id="line-216"><span class="sd">    ``*_from_spec`` cores) instead of reimplementing them — the ecosystem</span>
-</span><span id="line-217"><span class="sd">    coordination point. Requires ``aw``.</span>
-</span><span id="line-218"><span class="sd">    """</span>
-</span><span id="line-219">    <span class="n">check_requirements</span><span class="p">({</span><span class="s2">"aw"</span><span class="p">:</span> <span class="s2">"aw"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"aw-bridged emitters"</span><span class="p">)</span>
-</span><span id="line-220">    <span class="kn">from</span><span class="w"> </span><span class="nn">aw.translators</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentSpec</span><span class="p">,</span> <span class="n">ToolSpec</span>
-</span><span id="line-221">
-</span><span id="line-222">    <span class="k">return</span> <span class="n">AgentSpec</span><span class="p">(</span>
-</span><span id="line-223">        <span class="n">name</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-224">        <span class="n">description</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
-</span><span id="line-225">        <span class="n">instructions</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
-</span><span id="line-226">        <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">ToolSpec</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ad</span><span class="o">.</span><span class="n">tools</span> <span class="ow">or</span> <span class="p">[])],</span>
-</span><span id="line-227">        <span class="n">model</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">model</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
-</span><span id="line-228">        <span class="n">source_class</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-229">    <span class="p">)</span></div>
+</span><span id="line-213"><span class="k">def</span><span class="w"> </span><span class="nf">to_aw_agent_spec</span><span class="p">(</span><span class="n">ad</span><span class="p">:</span> <span class="n">AgentDefinition</span><span class="p">):</span>
+</span><span id="line-214"><span class="w">    </span><span class="sd">"""Adapt an :class:`AgentDefinition` to an ``aw.translators.AgentSpec``.</span>
+</span><span id="line-215">
+</span><span id="line-216"><span class="sd">    Lets coact reuse ``aw``'s CrewAI / OpenAI / SKILL.md renderers (the</span>
+</span><span id="line-217"><span class="sd">    ``*_from_spec`` cores) instead of reimplementing them — the ecosystem</span>
+</span><span id="line-218"><span class="sd">    coordination point. Requires ``aw``.</span>
+</span><span id="line-219"><span class="sd">    """</span>
+</span><span id="line-220">    <span class="n">check_requirements</span><span class="p">({</span><span class="s2">"aw"</span><span class="p">:</span> <span class="s2">"aw"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"aw-bridged emitters"</span><span class="p">)</span>
+</span><span id="line-221">    <span class="kn">from</span><span class="w"> </span><span class="nn">aw.translators</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentSpec</span><span class="p">,</span> <span class="n">ToolSpec</span>
+</span><span id="line-222">
+</span><span id="line-223">    <span class="k">return</span> <span class="n">AgentSpec</span><span class="p">(</span>
+</span><span id="line-224">        <span class="n">name</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-225">        <span class="n">description</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+</span><span id="line-226">        <span class="n">instructions</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="n">ad</span><span class="o">.</span><span class="n">description</span><span class="p">,</span>
+</span><span id="line-227">        <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">ToolSpec</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">t</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ad</span><span class="o">.</span><span class="n">tools</span> <span class="ow">or</span> <span class="p">[])],</span>
+</span><span id="line-228">        <span class="n">model</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">model</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+</span><span id="line-229">        <span class="n">source_class</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-230">    <span class="p">)</span></div>
 
-</span><span id="line-230">
 </span><span id="line-231">
-</span><span id="line-232"><span class="k">def</span><span class="w"> </span><span class="nf">_register_aw_emitters</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-233"><span class="w">    </span><span class="sd">"""Register ``crewai`` / ``openai-tools`` emitters when ``aw`` is importable."""</span>
-</span><span id="line-234">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-235">        <span class="kn">from</span><span class="w"> </span><span class="nn">aw.translators</span><span class="w"> </span><span class="kn">import</span> <span class="n">crewai_yaml_from_spec</span><span class="p">,</span> <span class="n">openai_tools_from_spec</span>
-</span><span id="line-236">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span id="line-237">        <span class="k">return</span>
-</span><span id="line-238">    <span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
-</span><span id="line-239">        <span class="s2">"crewai"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">ad</span><span class="p">:</span> <span class="n">crewai_yaml_from_spec</span><span class="p">(</span><span class="n">to_aw_agent_spec</span><span class="p">(</span><span class="n">ad</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-</span><span id="line-240">    <span class="p">)</span>
-</span><span id="line-241">    <span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
-</span><span id="line-242">        <span class="s2">"openai-tools"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">ad</span><span class="p">:</span> <span class="n">openai_tools_from_spec</span><span class="p">(</span><span class="n">to_aw_agent_spec</span><span class="p">(</span><span class="n">ad</span><span class="p">))</span>
-</span><span id="line-243">    <span class="p">)</span>
-</span><span id="line-244">
+</span><span id="line-232">
+</span><span id="line-233"><span class="k">def</span><span class="w"> </span><span class="nf">_register_aw_emitters</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-234"><span class="w">    </span><span class="sd">"""Register ``crewai`` / ``openai-tools`` emitters when ``aw`` is importable."""</span>
+</span><span id="line-235">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-236">        <span class="kn">from</span><span class="w"> </span><span class="nn">aw.translators</span><span class="w"> </span><span class="kn">import</span> <span class="n">crewai_yaml_from_spec</span><span class="p">,</span> <span class="n">openai_tools_from_spec</span>
+</span><span id="line-237">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span id="line-238">        <span class="k">return</span>
+</span><span id="line-239">    <span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+</span><span id="line-240">        <span class="s2">"crewai"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">ad</span><span class="p">:</span> <span class="n">crewai_yaml_from_spec</span><span class="p">(</span><span class="n">to_aw_agent_spec</span><span class="p">(</span><span class="n">ad</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span id="line-241">    <span class="p">)</span>
+</span><span id="line-242">    <span class="n">emitters</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+</span><span id="line-243">        <span class="s2">"openai-tools"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">ad</span><span class="p">:</span> <span class="n">openai_tools_from_spec</span><span class="p">(</span><span class="n">to_aw_agent_spec</span><span class="p">(</span><span class="n">ad</span><span class="p">))</span>
+</span><span id="line-244">    <span class="p">)</span>
 </span><span id="line-245">
-</span><span id="line-246"><span class="n">_register_aw_emitters</span><span class="p">()</span>
-</span><span id="line-247">
+</span><span id="line-246">
+</span><span id="line-247"><span class="n">_register_aw_emitters</span><span class="p">()</span>
 </span><span id="line-248">
-</span><span id="line-249"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-250"><span class="c1"># Dispatcher</span>
-</span><span id="line-251"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span id="line-252">
+</span><span id="line-249">
+</span><span id="line-250"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span id="line-251"><span class="c1"># Dispatcher</span>
+</span><span id="line-252"><span class="c1"># ---------------------------------------------------------------------------</span>
 </span><span id="line-253">
+</span><span id="line-254">
 <div class="viewcode-block" id="emit_agent">
 <a class="viewcode-back" href="../../_autosummary/coact.emit.html#coact.emit_agent">[docs]</a>
-</span><span id="line-254"><span class="k">def</span><span class="w"> </span><span class="nf">emit_agent</span><span class="p">(</span>
-</span><span id="line-255">    <span class="n">ad</span><span class="p">:</span> <span class="n">AgentDefinition</span><span class="p">,</span>
-</span><span id="line-256">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"claude-agents-md"</span><span class="p">,</span>
-</span><span id="line-257">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-258">    <span class="n">dest</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-259"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-260"><span class="w">    </span><span class="sd">"""Emit an agent to a registered target; optionally write a file target to ``dest``.</span>
-</span><span id="line-261">
-</span><span id="line-262"><span class="sd">    For string targets (e.g. ``claude-agents-md``) with ``dest`` given, writes</span>
-</span><span id="line-263"><span class="sd">    ``&lt;dest&gt;/&lt;name&gt;.md`` and returns the :class:`~pathlib.Path`. Otherwise</span>
-</span><span id="line-264"><span class="sd">    returns the emitter's value (str or dict).</span>
-</span><span id="line-265">
-</span><span id="line-266"><span class="sd">    &gt;&gt;&gt; ad = AgentDefinition(name='ux', description='Analyze.', prompt='You are...')</span>
-</span><span id="line-267"><span class="sd">    &gt;&gt;&gt; emit_agent(ad).splitlines()[0]</span>
-</span><span id="line-268"><span class="sd">    '---'</span>
-</span><span id="line-269"><span class="sd">    """</span>
-</span><span id="line-270">    <span class="n">emitter</span> <span class="o">=</span> <span class="n">emitters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
-</span><span id="line-271">    <span class="k">if</span> <span class="n">emitter</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-272">        <span class="n">available</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">emitters</span><span class="p">))</span>
-</span><span id="line-273">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown emit target: </span><span class="si">{</span><span class="n">target</span><span class="si">!r}</span><span class="s2">. Available: </span><span class="si">{</span><span class="n">available</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-274">    <span class="n">result</span> <span class="o">=</span> <span class="n">emitter</span><span class="p">(</span><span class="n">ad</span><span class="p">)</span>
-</span><span id="line-275">    <span class="k">if</span> <span class="n">dest</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-276">        <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span> <span class="o">/</span> <span class="n">agent_filename</span><span class="p">(</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>  <span class="c1"># rejects path-traversal names</span>
-</span><span id="line-277">        <span class="n">out</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="line-278">        <span class="n">out</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
-</span><span id="line-279">        <span class="k">return</span> <span class="n">out</span>
-</span><span id="line-280">    <span class="k">return</span> <span class="n">result</span></div>
+</span><span id="line-255"><span class="k">def</span><span class="w"> </span><span class="nf">emit_agent</span><span class="p">(</span>
+</span><span id="line-256">    <span class="n">ad</span><span class="p">:</span> <span class="n">AgentDefinition</span><span class="p">,</span>
+</span><span id="line-257">    <span class="n">target</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"claude-agents-md"</span><span class="p">,</span>
+</span><span id="line-258">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-259">    <span class="n">dest</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-260"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-261"><span class="w">    </span><span class="sd">"""Emit an agent to a registered target; optionally write a file target to ``dest``.</span>
+</span><span id="line-262">
+</span><span id="line-263"><span class="sd">    For string targets (e.g. ``claude-agents-md``) with ``dest`` given, writes</span>
+</span><span id="line-264"><span class="sd">    ``&lt;dest&gt;/&lt;name&gt;.md`` and returns the :class:`~pathlib.Path`. Otherwise</span>
+</span><span id="line-265"><span class="sd">    returns the emitter's value (str or dict).</span>
+</span><span id="line-266">
+</span><span id="line-267"><span class="sd">    &gt;&gt;&gt; ad = AgentDefinition(name='ux', description='Analyze.', prompt='You are...')</span>
+</span><span id="line-268"><span class="sd">    &gt;&gt;&gt; emit_agent(ad).splitlines()[0]</span>
+</span><span id="line-269"><span class="sd">    '---'</span>
+</span><span id="line-270"><span class="sd">    """</span>
+</span><span id="line-271">    <span class="n">emitter</span> <span class="o">=</span> <span class="n">emitters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+</span><span id="line-272">    <span class="k">if</span> <span class="n">emitter</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-273">        <span class="n">available</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">emitters</span><span class="p">))</span>
+</span><span id="line-274">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unknown emit target: </span><span class="si">{</span><span class="n">target</span><span class="si">!r}</span><span class="s2">. Available: </span><span class="si">{</span><span class="n">available</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-275">    <span class="n">result</span> <span class="o">=</span> <span class="n">emitter</span><span class="p">(</span><span class="n">ad</span><span class="p">)</span>
+</span><span id="line-276">    <span class="k">if</span> <span class="n">dest</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-277">        <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">dest</span><span class="p">)</span> <span class="o">/</span> <span class="n">agent_filename</span><span class="p">(</span><span class="n">ad</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>  <span class="c1"># rejects path-traversal names</span>
+</span><span id="line-278">        <span class="n">out</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-279">        <span class="n">out</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</span><span id="line-280">        <span class="k">return</span> <span class="n">out</span>
+</span><span id="line-281">    <span class="k">return</span> <span class="n">result</span></div>
 
 </span></code></pre></div>
     </div></div>

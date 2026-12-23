@@ -36,7 +36,7 @@ True
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]
 
-### coact.llm.structured(prompt, schema, , llm=None, retries=1)
+### coact.llm.structured(prompt, schema, `*`, llm=None, retries=1)
 
 Best-effort schema-conforming dict from an LLM, or `None` if unavailable.
 

@@ -139,22 +139,25 @@ provider). Kept dependency-free so every other coact module can import it.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#coact.util.agent_filename" title="coact.util.agent_filename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">agent_filename</span></code></a>(name)</p></td>
 <td><p>Return the safe <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.md</span></code> filename for an agent, rejecting unsafe names.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.util.check_requirements" title="coact.util.check_requirements"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_requirements</span></code></a>(modules, *, feature)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.util.as_name_list" title="coact.util.as_name_list"><code class="xref py py-obj docutils literal notranslate"><span class="pre">as_name_list</span></code></a>(value)</p></td>
+<td><p>A frontmatter list of names or tool rules: text becomes a list, the rest is as given.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.util.check_requirements" title="coact.util.check_requirements"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_requirements</span></code></a>(modules, *, feature)</p></td>
 <td><p>Verify optional dependencies are importable, else raise an actionable error.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.util.first_balanced_span" title="coact.util.first_balanced_span"><code class="xref py py-obj docutils literal notranslate"><span class="pre">first_balanced_span</span></code></a>(s[, opener, closer])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.util.first_balanced_span" title="coact.util.first_balanced_span"><code class="xref py py-obj docutils literal notranslate"><span class="pre">first_balanced_span</span></code></a>(s[, opener, closer])</p></td>
 <td><p>Return the first depth-balanced <code class="docutils literal notranslate"><span class="pre">opener…closer</span></code> substring of <code class="docutils literal notranslate"><span class="pre">s</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.util.import_object" title="coact.util.import_object"><code class="xref py py-obj docutils literal notranslate"><span class="pre">import_object</span></code></a>(ref)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.util.import_object" title="coact.util.import_object"><code class="xref py py-obj docutils literal notranslate"><span class="pre">import_object</span></code></a>(ref)</p></td>
 <td><p>Resolve a <code class="docutils literal notranslate"><span class="pre">'module.path:attr'</span></code> or <code class="docutils literal notranslate"><span class="pre">'module.path.attr'</span></code> reference.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.util.safe_filename" title="coact.util.safe_filename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">safe_filename</span></code></a>(name, *[, suffix, kind])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.util.safe_filename" title="coact.util.safe_filename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">safe_filename</span></code></a>(name, *[, suffix, kind])</p></td>
 <td><p>Return <code class="docutils literal notranslate"><span class="pre">f"{name}{suffix}"</span></code> after rejecting unsafe, path-bearing names.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#coact.util.to_kebab_case" title="coact.util.to_kebab_case"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_kebab_case</span></code></a>(name)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#coact.util.to_kebab_case" title="coact.util.to_kebab_case"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_kebab_case</span></code></a>(name)</p></td>
 <td><p>Convert CamelCase / snake_case / spaces to kebab-case.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#coact.util.to_snake_case" title="coact.util.to_snake_case"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_snake_case</span></code></a>(name)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#coact.util.to_snake_case" title="coact.util.to_snake_case"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_snake_case</span></code></a>(name)</p></td>
 <td><p>Convert CamelCase / kebab-case / spaces to snake_case.</p></td>
 </tr>
 </tbody>
@@ -180,6 +183,28 @@ unconstrained.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+<dl class="py function">
+<dt class="sig sig-object py" id="coact.util.as_name_list">
+<span class="sig-prename descclassname"><span class="pre">coact.util.</span></span><span class="sig-name descname"><span class="pre">as_name_list</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/util.html#as_name_list"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.util.as_name_list" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.util.as_name_list'">¶</a></dt>
+<dd><p>A frontmatter list of names or tool rules: text becomes a list, the rest is as given.</p>
+<p>Text is split on commas and spaces outside parentheses, as <code class="docutils literal notranslate"><span class="pre">claude</span> <span class="pre">--allowedTools</span></code> is.
+<code class="docutils literal notranslate"><span class="pre">None</span></code> stays <code class="docutils literal notranslate"><span class="pre">None</span></code>, whether the key is absent or has no value: the tools are the
+default ones, where an empty list means none. A <code class="docutils literal notranslate"><span class="pre">coact:</span></code> block written this way is
+read, though its validation still asks for a list, and so does the host for <code class="docutils literal notranslate"><span class="pre">mcpServers</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="n">as_name_list</span><span class="p">(</span><span class="s1">'Read, Grep'</span><span class="p">),</span> <span class="n">as_name_list</span><span class="p">([</span><span class="s1">'Read'</span><span class="p">]),</span> <span class="n">as_name_list</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+</span><span id="line-2"><span class="go">(['Read', 'Grep'], ['Read'], None)</span>
+</span><span id="line-3"><span class="gp">&gt;&gt;&gt; </span><span class="n">as_name_list</span><span class="p">(</span><span class="s1">'Bash(git log:*, git diff:*) Read'</span><span class="p">)</span>
+</span><span id="line-4"><span class="go">['Bash(git log:*, git diff:*)', 'Read']</span>
+</span><span id="line-5"><span class="gp">&gt;&gt;&gt; </span><span class="n">as_name_list</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span>
+</span><span id="line-6"><span class="go">[]</span>
+</span></code></pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -304,6 +329,7 @@ customizes the error wording for the caller’s domain. Shared by
 <div class="sticky top-16 -mt-10 max-h-[calc(100vh-5rem)] h-full overflow-y-auto pt-6 space-y-2"><p class="font-medium">On this page</p>
 <ul>
 <li><a :data-current="activeSection === '#coact.util.agent_filename'" class="reference internal" href="#coact.util.agent_filename"><code class="docutils literal notranslate"><span class="pre">agent_filename()</span></code></a></li>
+<li><a :data-current="activeSection === '#coact.util.as_name_list'" class="reference internal" href="#coact.util.as_name_list"><code class="docutils literal notranslate"><span class="pre">as_name_list()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.util.check_requirements'" class="reference internal" href="#coact.util.check_requirements"><code class="docutils literal notranslate"><span class="pre">check_requirements()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.util.first_balanced_span'" class="reference internal" href="#coact.util.first_balanced_span"><code class="docutils literal notranslate"><span class="pre">first_balanced_span()</span></code></a></li>
 <li><a :data-current="activeSection === '#coact.util.import_object'" class="reference internal" href="#coact.util.import_object"><code class="docutils literal notranslate"><span class="pre">import_object()</span></code></a></li>

@@ -19,7 +19,7 @@ over MCP, and into `coact.analysis.inventory`.
 | [`AgentStore`](#coact.stores.AgentStore)([root, scope, project_dir])   | A `MutableMapping[str, AgentDefinition]` over a `.claude/agents/` dir.   |
 |-------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 
-### *class* coact.stores.AgentStore(root=None, , scope='project', project_dir=None)
+### *class* coact.stores.AgentStore(root=None, `*`, scope='project', project_dir=None)
 
 Bases: [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`AgentDefinition`](coact.base.html.md#coact.base.AgentDefinition)]
 
@@ -41,7 +41,7 @@ Keys are agent names; each agent is one `<name>.md` file.
 0
 ```
 
-### coact.stores.agents_dir(, scope='project', project_dir=None)
+### coact.stores.agents_dir(`*`, scope='project', project_dir=None)
 
 Resolve the `.claude/agents` directory for the given scope.
 

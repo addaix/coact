@@ -190,205 +190,235 @@
 </span><span id="line-13"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
 </span><span id="line-14">
 </span><span id="line-15">
+<div class="viewcode-block" id="as_name_list">
+<a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.as_name_list">[docs]</a>
+</span><span id="line-16"><span class="k">def</span><span class="w"> </span><span class="nf">as_name_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-17"><span class="w">    </span><span class="sd">"""A frontmatter list of names or tool rules: text becomes a list, the rest is as given.</span>
+</span><span id="line-18">
+</span><span id="line-19"><span class="sd">    Text is split on commas and spaces outside parentheses, as ``claude --allowedTools`` is.</span>
+</span><span id="line-20"><span class="sd">    ``None`` stays ``None``, whether the key is absent or has no value: the tools are the</span>
+</span><span id="line-21"><span class="sd">    default ones, where an empty list means none. A ``coact:`` block written this way is</span>
+</span><span id="line-22"><span class="sd">    read, though its validation still asks for a list, and so does the host for ``mcpServers``.</span>
+</span><span id="line-23">
+</span><span id="line-24"><span class="sd">    &gt;&gt;&gt; as_name_list('Read, Grep'), as_name_list(['Read']), as_name_list(None)</span>
+</span><span id="line-25"><span class="sd">    (['Read', 'Grep'], ['Read'], None)</span>
+</span><span id="line-26"><span class="sd">    &gt;&gt;&gt; as_name_list('Bash(git log:*, git diff:*) Read')</span>
+</span><span id="line-27"><span class="sd">    ['Bash(git log:*, git diff:*)', 'Read']</span>
+</span><span id="line-28"><span class="sd">    &gt;&gt;&gt; as_name_list('')</span>
+</span><span id="line-29"><span class="sd">    []</span>
+</span><span id="line-30"><span class="sd">    """</span>
+</span><span id="line-31">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-32">        <span class="k">return</span> <span class="n">value</span>
+</span><span id="line-33">    <span class="n">names</span><span class="p">,</span> <span class="n">depth</span> <span class="o">=</span> <span class="p">[</span><span class="s2">""</span><span class="p">],</span> <span class="mi">0</span>
+</span><span id="line-34">    <span class="k">for</span> <span class="n">char</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+</span><span id="line-35">        <span class="n">depth</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="p">(</span><span class="n">char</span> <span class="o">==</span> <span class="s2">"("</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">char</span> <span class="o">==</span> <span class="s2">")"</span><span class="p">))</span>
+</span><span id="line-36">        <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">char</span> <span class="o">==</span> <span class="s2">","</span> <span class="ow">or</span> <span class="n">char</span><span class="o">.</span><span class="n">isspace</span><span class="p">()):</span>
+</span><span id="line-37">            <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+</span><span id="line-38">        <span class="k">else</span><span class="p">:</span>
+</span><span id="line-39">            <span class="n">names</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+=</span> <span class="n">char</span>
+</span><span id="line-40">    <span class="k">return</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span> <span class="k">if</span> <span class="n">name</span><span class="p">]</span></div>
+
+</span><span id="line-41">
+</span><span id="line-42">
 <div class="viewcode-block" id="to_kebab_case">
 <a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.to_kebab_case">[docs]</a>
-</span><span id="line-16"><span class="k">def</span><span class="w"> </span><span class="nf">to_kebab_case</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-17"><span class="w">    </span><span class="sd">"""Convert CamelCase / snake_case / spaces to kebab-case.</span>
-</span><span id="line-18">
-</span><span id="line-19"><span class="sd">    &gt;&gt;&gt; to_kebab_case('UxAnalyst')</span>
-</span><span id="line-20"><span class="sd">    'ux-analyst'</span>
-</span><span id="line-21"><span class="sd">    &gt;&gt;&gt; to_kebab_case('ux_analyst')</span>
-</span><span id="line-22"><span class="sd">    'ux-analyst'</span>
-</span><span id="line-23"><span class="sd">    &gt;&gt;&gt; to_kebab_case('already-kebab')</span>
-</span><span id="line-24"><span class="sd">    'already-kebab'</span>
-</span><span id="line-25"><span class="sd">    """</span>
-</span><span id="line-26">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[a-z0-9])([A-Z])"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"-\1"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-</span><span id="line-27">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[\s_]+"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
-</span><span id="line-28">    <span class="k">return</span> <span class="n">s</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span></div>
+</span><span id="line-43"><span class="k">def</span><span class="w"> </span><span class="nf">to_kebab_case</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-44"><span class="w">    </span><span class="sd">"""Convert CamelCase / snake_case / spaces to kebab-case.</span>
+</span><span id="line-45">
+</span><span id="line-46"><span class="sd">    &gt;&gt;&gt; to_kebab_case('UxAnalyst')</span>
+</span><span id="line-47"><span class="sd">    'ux-analyst'</span>
+</span><span id="line-48"><span class="sd">    &gt;&gt;&gt; to_kebab_case('ux_analyst')</span>
+</span><span id="line-49"><span class="sd">    'ux-analyst'</span>
+</span><span id="line-50"><span class="sd">    &gt;&gt;&gt; to_kebab_case('already-kebab')</span>
+</span><span id="line-51"><span class="sd">    'already-kebab'</span>
+</span><span id="line-52"><span class="sd">    """</span>
+</span><span id="line-53">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[a-z0-9])([A-Z])"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"-\1"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+</span><span id="line-54">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[\s_]+"</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
+</span><span id="line-55">    <span class="k">return</span> <span class="n">s</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"-"</span><span class="p">)</span></div>
 
-</span><span id="line-29">
-</span><span id="line-30">
+</span><span id="line-56">
+</span><span id="line-57">
 <div class="viewcode-block" id="to_snake_case">
 <a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.to_snake_case">[docs]</a>
-</span><span id="line-31"><span class="k">def</span><span class="w"> </span><span class="nf">to_snake_case</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-32"><span class="w">    </span><span class="sd">"""Convert CamelCase / kebab-case / spaces to snake_case.</span>
-</span><span id="line-33">
-</span><span id="line-34"><span class="sd">    &gt;&gt;&gt; to_snake_case('UxAnalyst')</span>
-</span><span id="line-35"><span class="sd">    'ux_analyst'</span>
-</span><span id="line-36"><span class="sd">    &gt;&gt;&gt; to_snake_case('ux-analyst')</span>
-</span><span id="line-37"><span class="sd">    'ux_analyst'</span>
-</span><span id="line-38"><span class="sd">    """</span>
-</span><span id="line-39">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[a-z0-9])([A-Z])"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"_\1"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-</span><span id="line-40">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[\s-]+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
-</span><span id="line-41">    <span class="k">return</span> <span class="n">s</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span></div>
+</span><span id="line-58"><span class="k">def</span><span class="w"> </span><span class="nf">to_snake_case</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-59"><span class="w">    </span><span class="sd">"""Convert CamelCase / kebab-case / spaces to snake_case.</span>
+</span><span id="line-60">
+</span><span id="line-61"><span class="sd">    &gt;&gt;&gt; to_snake_case('UxAnalyst')</span>
+</span><span id="line-62"><span class="sd">    'ux_analyst'</span>
+</span><span id="line-63"><span class="sd">    &gt;&gt;&gt; to_snake_case('ux-analyst')</span>
+</span><span id="line-64"><span class="sd">    'ux_analyst'</span>
+</span><span id="line-65"><span class="sd">    """</span>
+</span><span id="line-66">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=[a-z0-9])([A-Z])"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"_\1"</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+</span><span id="line-67">    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[\s-]+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
+</span><span id="line-68">    <span class="k">return</span> <span class="n">s</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span></div>
 
-</span><span id="line-42">
-</span><span id="line-43">
+</span><span id="line-69">
+</span><span id="line-70">
 <div class="viewcode-block" id="safe_filename">
 <a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.safe_filename">[docs]</a>
-</span><span id="line-44"><span class="k">def</span><span class="w"> </span><span class="nf">safe_filename</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suffix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"name"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-45"><span class="w">    </span><span class="sd">"""Return ``f"{name}{suffix}"`` after rejecting unsafe, path-bearing names.</span>
-</span><span id="line-46">
-</span><span id="line-47"><span class="sd">    Names that become files must be bare filename stems; one carrying a path</span>
-</span><span id="line-48"><span class="sd">    separator or ``..`` could escape its directory (CWE-22) on write *or* read.</span>
-</span><span id="line-49"><span class="sd">    Raises ``ValueError`` on an empty, non-string, or path-bearing name. ``kind``</span>
-</span><span id="line-50"><span class="sd">    customizes the error wording for the caller's domain. Shared by</span>
-</span><span id="line-51"><span class="sd">    :func:`agent_filename` (``.md`` agents) and the publish axis (``.mcpb`` bundles).</span>
-</span><span id="line-52">
-</span><span id="line-53"><span class="sd">    &gt;&gt;&gt; safe_filename('paths', suffix='.mcpb')</span>
-</span><span id="line-54"><span class="sd">    'paths.mcpb'</span>
-</span><span id="line-55"><span class="sd">    &gt;&gt;&gt; safe_filename('../x', suffix='.mcpb')  # doctest: +ELLIPSIS</span>
-</span><span id="line-56"><span class="sd">    Traceback (most recent call last):</span>
-</span><span id="line-57"><span class="sd">        ...</span>
-</span><span id="line-58"><span class="sd">    ValueError: unsafe name '../x': ...</span>
-</span><span id="line-59"><span class="sd">    """</span>
-</span><span id="line-60">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span id="line-61">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2"> must be a non-empty string, got </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="line-62">    <span class="n">unsafe</span> <span class="o">=</span> <span class="p">(</span>
-</span><span id="line-63">        <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="s2">".."</span><span class="p">)</span>
-</span><span id="line-64">        <span class="ow">or</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">Path</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
-</span><span id="line-65">        <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">sep</span> <span class="ow">in</span> <span class="n">name</span> <span class="k">for</span> <span class="n">sep</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">))</span>
-</span><span id="line-66">        <span class="ow">or</span> <span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">name</span>
-</span><span id="line-67">    <span class="p">)</span>
-</span><span id="line-68">    <span class="k">if</span> <span class="n">unsafe</span><span class="p">:</span>
-</span><span id="line-69">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-70">            <span class="sa">f</span><span class="s2">"unsafe </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: must be a bare filename stem "</span>
-</span><span id="line-71">            <span class="s2">"(no '/', '</span><span class="se">\\</span><span class="s2">', '..', or path separators)"</span>
-</span><span id="line-72">        <span class="p">)</span>
-</span><span id="line-73">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span></div>
+</span><span id="line-71"><span class="k">def</span><span class="w"> </span><span class="nf">safe_filename</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suffix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"name"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-72"><span class="w">    </span><span class="sd">"""Return ``f"{name}{suffix}"`` after rejecting unsafe, path-bearing names.</span>
+</span><span id="line-73">
+</span><span id="line-74"><span class="sd">    Names that become files must be bare filename stems; one carrying a path</span>
+</span><span id="line-75"><span class="sd">    separator or ``..`` could escape its directory (CWE-22) on write *or* read.</span>
+</span><span id="line-76"><span class="sd">    Raises ``ValueError`` on an empty, non-string, or path-bearing name. ``kind``</span>
+</span><span id="line-77"><span class="sd">    customizes the error wording for the caller's domain. Shared by</span>
+</span><span id="line-78"><span class="sd">    :func:`agent_filename` (``.md`` agents) and the publish axis (``.mcpb`` bundles).</span>
+</span><span id="line-79">
+</span><span id="line-80"><span class="sd">    &gt;&gt;&gt; safe_filename('paths', suffix='.mcpb')</span>
+</span><span id="line-81"><span class="sd">    'paths.mcpb'</span>
+</span><span id="line-82"><span class="sd">    &gt;&gt;&gt; safe_filename('../x', suffix='.mcpb')  # doctest: +ELLIPSIS</span>
+</span><span id="line-83"><span class="sd">    Traceback (most recent call last):</span>
+</span><span id="line-84"><span class="sd">        ...</span>
+</span><span id="line-85"><span class="sd">    ValueError: unsafe name '../x': ...</span>
+</span><span id="line-86"><span class="sd">    """</span>
+</span><span id="line-87">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+</span><span id="line-88">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2"> must be a non-empty string, got </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="line-89">    <span class="n">unsafe</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="line-90">        <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="s2">".."</span><span class="p">)</span>
+</span><span id="line-91">        <span class="ow">or</span> <span class="n">name</span> <span class="o">!=</span> <span class="n">Path</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
+</span><span id="line-92">        <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">sep</span> <span class="ow">in</span> <span class="n">name</span> <span class="k">for</span> <span class="n">sep</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">))</span>
+</span><span id="line-93">        <span class="ow">or</span> <span class="s2">"</span><span class="se">\x00</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">name</span>
+</span><span id="line-94">    <span class="p">)</span>
+</span><span id="line-95">    <span class="k">if</span> <span class="n">unsafe</span><span class="p">:</span>
+</span><span id="line-96">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-97">            <span class="sa">f</span><span class="s2">"unsafe </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">: must be a bare filename stem "</span>
+</span><span id="line-98">            <span class="s2">"(no '/', '</span><span class="se">\\</span><span class="s2">', '..', or path separators)"</span>
+</span><span id="line-99">        <span class="p">)</span>
+</span><span id="line-100">    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span></div>
 
-</span><span id="line-74">
-</span><span id="line-75">
+</span><span id="line-101">
+</span><span id="line-102">
 <div class="viewcode-block" id="agent_filename">
 <a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.agent_filename">[docs]</a>
-</span><span id="line-76"><span class="k">def</span><span class="w"> </span><span class="nf">agent_filename</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-77"><span class="w">    </span><span class="sd">"""Return the safe ``&lt;name&gt;.md`` filename for an agent, rejecting unsafe names.</span>
-</span><span id="line-78">
-</span><span id="line-79"><span class="sd">    Agent names become files under ``.claude/agents/``; a name carrying a path</span>
-</span><span id="line-80"><span class="sd">    separator or ``..`` could escape that directory (CWE-22 path traversal) on</span>
-</span><span id="line-81"><span class="sd">    write *or* read. Names must be a bare filename stem. Raises ``ValueError`` on</span>
-</span><span id="line-82"><span class="sd">    an empty, non-string, or path-bearing name — the check lives at the</span>
-</span><span id="line-83"><span class="sd">    filesystem boundary so in-memory :class:`~coact.base.AgentDefinition`\\ s stay</span>
-</span><span id="line-84"><span class="sd">    unconstrained.</span>
-</span><span id="line-85">
-</span><span id="line-86"><span class="sd">    &gt;&gt;&gt; agent_filename('ux-analyst')</span>
-</span><span id="line-87"><span class="sd">    'ux-analyst.md'</span>
-</span><span id="line-88"><span class="sd">    &gt;&gt;&gt; agent_filename('../escape')  # doctest: +ELLIPSIS</span>
-</span><span id="line-89"><span class="sd">    Traceback (most recent call last):</span>
-</span><span id="line-90"><span class="sd">        ...</span>
-</span><span id="line-91"><span class="sd">    ValueError: unsafe agent name '../escape': ...</span>
-</span><span id="line-92"><span class="sd">    """</span>
-</span><span id="line-93">    <span class="k">return</span> <span class="n">safe_filename</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"agent name"</span><span class="p">)</span></div>
+</span><span id="line-103"><span class="k">def</span><span class="w"> </span><span class="nf">agent_filename</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-104"><span class="w">    </span><span class="sd">"""Return the safe ``&lt;name&gt;.md`` filename for an agent, rejecting unsafe names.</span>
+</span><span id="line-105">
+</span><span id="line-106"><span class="sd">    Agent names become files under ``.claude/agents/``; a name carrying a path</span>
+</span><span id="line-107"><span class="sd">    separator or ``..`` could escape that directory (CWE-22 path traversal) on</span>
+</span><span id="line-108"><span class="sd">    write *or* read. Names must be a bare filename stem. Raises ``ValueError`` on</span>
+</span><span id="line-109"><span class="sd">    an empty, non-string, or path-bearing name — the check lives at the</span>
+</span><span id="line-110"><span class="sd">    filesystem boundary so in-memory :class:`~coact.base.AgentDefinition`\\ s stay</span>
+</span><span id="line-111"><span class="sd">    unconstrained.</span>
+</span><span id="line-112">
+</span><span id="line-113"><span class="sd">    &gt;&gt;&gt; agent_filename('ux-analyst')</span>
+</span><span id="line-114"><span class="sd">    'ux-analyst.md'</span>
+</span><span id="line-115"><span class="sd">    &gt;&gt;&gt; agent_filename('../escape')  # doctest: +ELLIPSIS</span>
+</span><span id="line-116"><span class="sd">    Traceback (most recent call last):</span>
+</span><span id="line-117"><span class="sd">        ...</span>
+</span><span id="line-118"><span class="sd">    ValueError: unsafe agent name '../escape': ...</span>
+</span><span id="line-119"><span class="sd">    """</span>
+</span><span id="line-120">    <span class="k">return</span> <span class="n">safe_filename</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".md"</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"agent name"</span><span class="p">)</span></div>
 
-</span><span id="line-94">
-</span><span id="line-95">
+</span><span id="line-121">
+</span><span id="line-122">
 <div class="viewcode-block" id="first_balanced_span">
 <a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.first_balanced_span">[docs]</a>
-</span><span id="line-96"><span class="k">def</span><span class="w"> </span><span class="nf">first_balanced_span</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">opener</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"{"</span><span class="p">,</span> <span class="n">closer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"}"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-97"><span class="w">    </span><span class="sd">"""Return the first depth-balanced ``opener…closer`` substring of ``s``.</span>
-</span><span id="line-98">
-</span><span id="line-99"><span class="sd">    Brackets inside double-quoted JSON strings are ignored, so a valid value</span>
-</span><span id="line-100"><span class="sd">    followed by prose that itself contains brackets is not over-captured (a</span>
-</span><span id="line-101"><span class="sd">    greedy ``opener.*closer`` would run to the *last* ``closer`` and fail to</span>
-</span><span id="line-102"><span class="sd">    parse). Returns ``None`` when no balanced span starts in ``s``. Shared by the</span>
-</span><span id="line-103"><span class="sd">    LLM-reply JSON extractors (:mod:`coact.llm`, :mod:`coact.realize_litellm`).</span>
-</span><span id="line-104">
-</span><span id="line-105"><span class="sd">    &gt;&gt;&gt; first_balanced_span('Result: {"a": 1}. Note: {braces}.')</span>
-</span><span id="line-106"><span class="sd">    '{"a": 1}'</span>
-</span><span id="line-107"><span class="sd">    &gt;&gt;&gt; first_balanced_span('see [1, [2, 3]] end', '[', ']')</span>
-</span><span id="line-108"><span class="sd">    '[1, [2, 3]]'</span>
-</span><span id="line-109"><span class="sd">    &gt;&gt;&gt; first_balanced_span('no brackets here') is None</span>
-</span><span id="line-110"><span class="sd">    True</span>
-</span><span id="line-111"><span class="sd">    """</span>
-</span><span id="line-112">    <span class="n">start</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">opener</span><span class="p">)</span>
-</span><span id="line-113">    <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-114">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-115">    <span class="n">depth</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="line-116">    <span class="n">in_str</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-117">    <span class="n">escaped</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-118">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)):</span>
-</span><span id="line-119">        <span class="n">ch</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-</span><span id="line-120">        <span class="k">if</span> <span class="n">in_str</span><span class="p">:</span>
-</span><span id="line-121">            <span class="k">if</span> <span class="n">escaped</span><span class="p">:</span>
-</span><span id="line-122">                <span class="n">escaped</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-123">            <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">:</span>
-</span><span id="line-124">                <span class="n">escaped</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="line-125">            <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="s1">'"'</span><span class="p">:</span>
-</span><span id="line-126">                <span class="n">in_str</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span id="line-127">        <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="s1">'"'</span><span class="p">:</span>
-</span><span id="line-128">            <span class="n">in_str</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="line-129">        <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="n">opener</span><span class="p">:</span>
-</span><span id="line-130">            <span class="n">depth</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span id="line-131">        <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="n">closer</span><span class="p">:</span>
-</span><span id="line-132">            <span class="n">depth</span> <span class="o">-=</span> <span class="mi">1</span>
-</span><span id="line-133">            <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-134">                <span class="k">return</span> <span class="n">s</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
-</span><span id="line-135">    <span class="k">return</span> <span class="kc">None</span></div>
-
-</span><span id="line-136">
-</span><span id="line-137">
-<div class="viewcode-block" id="import_object">
-<a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.import_object">[docs]</a>
-</span><span id="line-138"><span class="k">def</span><span class="w"> </span><span class="nf">import_object</span><span class="p">(</span><span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-139"><span class="w">    </span><span class="sd">"""Resolve a ``'module.path:attr'`` or ``'module.path.attr'`` reference.</span>
-</span><span id="line-140">
-</span><span id="line-141"><span class="sd">    Prefer the ``module:attr`` form (unambiguous). Falls back to splitting on the</span>
-</span><span id="line-142"><span class="sd">    last dot for the dotted form.</span>
-</span><span id="line-143">
-</span><span id="line-144"><span class="sd">    &gt;&gt;&gt; import_object('json:dumps')  # doctest: +ELLIPSIS</span>
-</span><span id="line-145"><span class="sd">    &lt;function dumps at ...&gt;</span>
-</span><span id="line-146"><span class="sd">    &gt;&gt;&gt; import_object('os.path.join')  # doctest: +ELLIPSIS</span>
-</span><span id="line-147"><span class="sd">    &lt;function join at ...&gt;</span>
-</span><span id="line-148"><span class="sd">    """</span>
-</span><span id="line-149">    <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">ref</span><span class="p">:</span>
-</span><span id="line-150">        <span class="n">module_name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">attr</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
-</span><span id="line-151">    <span class="k">else</span><span class="p">:</span>
-</span><span id="line-152">        <span class="n">module_name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">attr</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
-</span><span id="line-153">    <span class="k">if</span> <span class="ow">not</span> <span class="n">module_name</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">attr</span><span class="p">:</span>
-</span><span id="line-154">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-155">            <span class="sa">f</span><span class="s2">"Invalid object reference </span><span class="si">{</span><span class="n">ref</span><span class="si">!r}</span><span class="s2">; expected 'module:attr' "</span>
-</span><span id="line-156">            <span class="sa">f</span><span class="s2">"or 'module.path.attr'."</span>
-</span><span id="line-157">        <span class="p">)</span>
-</span><span id="line-158">    <span class="n">module</span> <span class="o">=</span> <span class="n">import_module</span><span class="p">(</span><span class="n">module_name</span><span class="p">)</span>
-</span><span id="line-159">    <span class="n">obj</span> <span class="o">=</span> <span class="n">module</span>
-</span><span id="line-160">    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">attr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
-</span><span id="line-161">        <span class="n">obj</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">part</span><span class="p">)</span>
-</span><span id="line-162">    <span class="k">return</span> <span class="n">obj</span></div>
+</span><span id="line-123"><span class="k">def</span><span class="w"> </span><span class="nf">first_balanced_span</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">opener</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"{"</span><span class="p">,</span> <span class="n">closer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"}"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-124"><span class="w">    </span><span class="sd">"""Return the first depth-balanced ``opener…closer`` substring of ``s``.</span>
+</span><span id="line-125">
+</span><span id="line-126"><span class="sd">    Brackets inside double-quoted JSON strings are ignored, so a valid value</span>
+</span><span id="line-127"><span class="sd">    followed by prose that itself contains brackets is not over-captured (a</span>
+</span><span id="line-128"><span class="sd">    greedy ``opener.*closer`` would run to the *last* ``closer`` and fail to</span>
+</span><span id="line-129"><span class="sd">    parse). Returns ``None`` when no balanced span starts in ``s``. Shared by the</span>
+</span><span id="line-130"><span class="sd">    LLM-reply JSON extractors (:mod:`coact.llm`, :mod:`coact.realize_litellm`).</span>
+</span><span id="line-131">
+</span><span id="line-132"><span class="sd">    &gt;&gt;&gt; first_balanced_span('Result: {"a": 1}. Note: {braces}.')</span>
+</span><span id="line-133"><span class="sd">    '{"a": 1}'</span>
+</span><span id="line-134"><span class="sd">    &gt;&gt;&gt; first_balanced_span('see [1, [2, 3]] end', '[', ']')</span>
+</span><span id="line-135"><span class="sd">    '[1, [2, 3]]'</span>
+</span><span id="line-136"><span class="sd">    &gt;&gt;&gt; first_balanced_span('no brackets here') is None</span>
+</span><span id="line-137"><span class="sd">    True</span>
+</span><span id="line-138"><span class="sd">    """</span>
+</span><span id="line-139">    <span class="n">start</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">opener</span><span class="p">)</span>
+</span><span id="line-140">    <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-141">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-142">    <span class="n">depth</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="line-143">    <span class="n">in_str</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-144">    <span class="n">escaped</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-145">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)):</span>
+</span><span id="line-146">        <span class="n">ch</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+</span><span id="line-147">        <span class="k">if</span> <span class="n">in_str</span><span class="p">:</span>
+</span><span id="line-148">            <span class="k">if</span> <span class="n">escaped</span><span class="p">:</span>
+</span><span id="line-149">                <span class="n">escaped</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-150">            <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">"</span><span class="p">:</span>
+</span><span id="line-151">                <span class="n">escaped</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="line-152">            <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="s1">'"'</span><span class="p">:</span>
+</span><span id="line-153">                <span class="n">in_str</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-154">        <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="s1">'"'</span><span class="p">:</span>
+</span><span id="line-155">            <span class="n">in_str</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="line-156">        <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="n">opener</span><span class="p">:</span>
+</span><span id="line-157">            <span class="n">depth</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span id="line-158">        <span class="k">elif</span> <span class="n">ch</span> <span class="o">==</span> <span class="n">closer</span><span class="p">:</span>
+</span><span id="line-159">            <span class="n">depth</span> <span class="o">-=</span> <span class="mi">1</span>
+</span><span id="line-160">            <span class="k">if</span> <span class="n">depth</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span id="line-161">                <span class="k">return</span> <span class="n">s</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+</span><span id="line-162">    <span class="k">return</span> <span class="kc">None</span></div>
 
 </span><span id="line-163">
 </span><span id="line-164">
+<div class="viewcode-block" id="import_object">
+<a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.import_object">[docs]</a>
+</span><span id="line-165"><span class="k">def</span><span class="w"> </span><span class="nf">import_object</span><span class="p">(</span><span class="n">ref</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-166"><span class="w">    </span><span class="sd">"""Resolve a ``'module.path:attr'`` or ``'module.path.attr'`` reference.</span>
+</span><span id="line-167">
+</span><span id="line-168"><span class="sd">    Prefer the ``module:attr`` form (unambiguous). Falls back to splitting on the</span>
+</span><span id="line-169"><span class="sd">    last dot for the dotted form.</span>
+</span><span id="line-170">
+</span><span id="line-171"><span class="sd">    &gt;&gt;&gt; import_object('json:dumps')  # doctest: +ELLIPSIS</span>
+</span><span id="line-172"><span class="sd">    &lt;function dumps at ...&gt;</span>
+</span><span id="line-173"><span class="sd">    &gt;&gt;&gt; import_object('os.path.join')  # doctest: +ELLIPSIS</span>
+</span><span id="line-174"><span class="sd">    &lt;function join at ...&gt;</span>
+</span><span id="line-175"><span class="sd">    """</span>
+</span><span id="line-176">    <span class="k">if</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">ref</span><span class="p">:</span>
+</span><span id="line-177">        <span class="n">module_name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">attr</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+</span><span id="line-178">    <span class="k">else</span><span class="p">:</span>
+</span><span id="line-179">        <span class="n">module_name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">attr</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">rpartition</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+</span><span id="line-180">    <span class="k">if</span> <span class="ow">not</span> <span class="n">module_name</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">attr</span><span class="p">:</span>
+</span><span id="line-181">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-182">            <span class="sa">f</span><span class="s2">"Invalid object reference </span><span class="si">{</span><span class="n">ref</span><span class="si">!r}</span><span class="s2">; expected 'module:attr' "</span>
+</span><span id="line-183">            <span class="sa">f</span><span class="s2">"or 'module.path.attr'."</span>
+</span><span id="line-184">        <span class="p">)</span>
+</span><span id="line-185">    <span class="n">module</span> <span class="o">=</span> <span class="n">import_module</span><span class="p">(</span><span class="n">module_name</span><span class="p">)</span>
+</span><span id="line-186">    <span class="n">obj</span> <span class="o">=</span> <span class="n">module</span>
+</span><span id="line-187">    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">attr</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">):</span>
+</span><span id="line-188">        <span class="n">obj</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">part</span><span class="p">)</span>
+</span><span id="line-189">    <span class="k">return</span> <span class="n">obj</span></div>
+
+</span><span id="line-190">
+</span><span id="line-191">
 <div class="viewcode-block" id="check_requirements">
 <a class="viewcode-back" href="../../_autosummary/coact.util.html#coact.util.check_requirements">[docs]</a>
-</span><span id="line-165"><span class="k">def</span><span class="w"> </span><span class="nf">check_requirements</span><span class="p">(</span>
-</span><span id="line-166">    <span class="n">modules</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
-</span><span id="line-167">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-168">    <span class="n">feature</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-169"><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-170"><span class="w">    </span><span class="sd">"""Verify optional dependencies are importable, else raise an actionable error.</span>
-</span><span id="line-171">
-</span><span id="line-172"><span class="sd">    ``modules`` maps an importable module name to the pip target that provides</span>
-</span><span id="line-173"><span class="sd">    it (e.g. ``{'claude_agent_sdk': 'claude-agent-sdk'}``). Raises</span>
-</span><span id="line-174"><span class="sd">    ``ImportError`` listing the exact ``pip install`` line for whatever is</span>
-</span><span id="line-175"><span class="sd">    missing — and, when some requirements *are* present, which ones — the</span>
-</span><span id="line-176"><span class="sd">    package-UX convention for optional backends (informative, actionable errors).</span>
-</span><span id="line-177">
-</span><span id="line-178"><span class="sd">    &gt;&gt;&gt; check_requirements({'json': 'json'}, feature='noop')  # importable -&gt; no raise</span>
-</span><span id="line-179"><span class="sd">    """</span>
-</span><span id="line-180">    <span class="n">missing</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-181">    <span class="n">present</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-182">    <span class="k">for</span> <span class="n">module_name</span><span class="p">,</span> <span class="n">pip_target</span> <span class="ow">in</span> <span class="n">modules</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="line-183">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-184">            <span class="n">import_module</span><span class="p">(</span><span class="n">module_name</span><span class="p">)</span>
-</span><span id="line-185">            <span class="n">present</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">module_name</span><span class="p">)</span>
-</span><span id="line-186">        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
-</span><span id="line-187">            <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pip_target</span><span class="p">)</span>
-</span><span id="line-188">    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
-</span><span id="line-189">        <span class="n">already</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" (already present: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">present</span><span class="p">))</span><span class="si">}</span><span class="s2">)"</span> <span class="k">if</span> <span class="n">present</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span id="line-190">        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
-</span><span id="line-191">            <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="n">feature</span><span class="si">!r}</span><span class="s2"> feature needs optional dependencies that are not "</span>
-</span><span id="line-192">            <span class="sa">f</span><span class="s2">"installed</span><span class="si">{</span><span class="n">already</span><span class="si">}</span><span class="s2">. Install them with:</span><span class="se">\n\n</span><span class="s2">    "</span>
-</span><span id="line-193">            <span class="sa">f</span><span class="s2">"pip install </span><span class="si">{</span><span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">missing</span><span class="p">)))</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
-</span><span id="line-194">        <span class="p">)</span></div>
+</span><span id="line-192"><span class="k">def</span><span class="w"> </span><span class="nf">check_requirements</span><span class="p">(</span>
+</span><span id="line-193">    <span class="n">modules</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span>
+</span><span id="line-194">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-195">    <span class="n">feature</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-196"><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-197"><span class="w">    </span><span class="sd">"""Verify optional dependencies are importable, else raise an actionable error.</span>
+</span><span id="line-198">
+</span><span id="line-199"><span class="sd">    ``modules`` maps an importable module name to the pip target that provides</span>
+</span><span id="line-200"><span class="sd">    it (e.g. ``{'claude_agent_sdk': 'claude-agent-sdk'}``). Raises</span>
+</span><span id="line-201"><span class="sd">    ``ImportError`` listing the exact ``pip install`` line for whatever is</span>
+</span><span id="line-202"><span class="sd">    missing — and, when some requirements *are* present, which ones — the</span>
+</span><span id="line-203"><span class="sd">    package-UX convention for optional backends (informative, actionable errors).</span>
+</span><span id="line-204">
+</span><span id="line-205"><span class="sd">    &gt;&gt;&gt; check_requirements({'json': 'json'}, feature='noop')  # importable -&gt; no raise</span>
+</span><span id="line-206"><span class="sd">    """</span>
+</span><span id="line-207">    <span class="n">missing</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-208">    <span class="n">present</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-209">    <span class="k">for</span> <span class="n">module_name</span><span class="p">,</span> <span class="n">pip_target</span> <span class="ow">in</span> <span class="n">modules</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="line-210">        <span class="k">try</span><span class="p">:</span>
+</span><span id="line-211">            <span class="n">import_module</span><span class="p">(</span><span class="n">module_name</span><span class="p">)</span>
+</span><span id="line-212">            <span class="n">present</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">module_name</span><span class="p">)</span>
+</span><span id="line-213">        <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
+</span><span id="line-214">            <span class="n">missing</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pip_target</span><span class="p">)</span>
+</span><span id="line-215">    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+</span><span id="line-216">        <span class="n">already</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">" (already present: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">present</span><span class="p">))</span><span class="si">}</span><span class="s2">)"</span> <span class="k">if</span> <span class="n">present</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span id="line-217">        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
+</span><span id="line-218">            <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="n">feature</span><span class="si">!r}</span><span class="s2"> feature needs optional dependencies that are not "</span>
+</span><span id="line-219">            <span class="sa">f</span><span class="s2">"installed</span><span class="si">{</span><span class="n">already</span><span class="si">}</span><span class="s2">. Install them with:</span><span class="se">\n\n</span><span class="s2">    "</span>
+</span><span id="line-220">            <span class="sa">f</span><span class="s2">"pip install </span><span class="si">{</span><span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">missing</span><span class="p">)))</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+</span><span id="line-221">        <span class="p">)</span></div>
 
 </span></code></pre></div>
     </div></div>

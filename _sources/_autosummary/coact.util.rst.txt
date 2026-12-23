@@ -9,6 +9,7 @@ coact.util
    .. autosummary::
    
       agent_filename
+      as_name_list
       check_requirements
       first_balanced_span
       import_object

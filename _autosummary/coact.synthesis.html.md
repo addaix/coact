@@ -45,7 +45,7 @@ True
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### coact.synthesis.synthesize_persona(skill, , return_contract, tools=None, extra_skills=None, llm=None)
+### coact.synthesis.synthesize_persona(skill, `*`, return_contract, tools=None, extra_skills=None, llm=None)
 
 Synthesize the system prompt (persona) for an agent derived from `skill`.
 
@@ -69,7 +69,7 @@ True
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'skill'`, `'coact-frontmatter'`, `'policy'`, `'inferred'`, `'synthesized-template'`, `'synthesized-llm'`, `'default'`]]
 
-### coact.synthesis.synthesize_return_contract(skill, , coact_meta)
+### coact.synthesis.synthesize_return_contract(skill, `*`, coact_meta)
 
 Choose the agent’s return contract: author-pinned, else a template default.
 

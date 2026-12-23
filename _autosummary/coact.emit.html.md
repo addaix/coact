@@ -49,7 +49,7 @@ Build the host frontmatter dict for an agent (omitting empty fields).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### coact.emit.emit_agent(ad, target='claude-agents-md', , dest=None)
+### coact.emit.emit_agent(ad, target='claude-agents-md', `*`, dest=None)
 
 Emit an agent to a registered target; optionally write a file target to `dest`.
 
@@ -79,7 +79,8 @@ Parse `.claude/agents/*.md` content back into an `AgentDefinition`.
 
 The inverse of [`to_claude_agent_md()`](#coact.emit.to_claude_agent_md): lossless for every **structured**
 field; the `prompt` body is whitespace-trimmed on both ends (personas are
-not whitespace-sensitive).
+not whitespace-sensitive). A list may also be written as text, as the host
+allows (`tools: Read, Grep`).
 
 ```pycon
 >>> ad = AgentDefinition(name='ux', description='Analyze.', prompt='You are an analyst.',
