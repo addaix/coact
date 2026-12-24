@@ -7,8 +7,9 @@ it gets there:
 - part of the standard library: nothing to do;
 - an installed release: a line for ``requirements.txt``;
 - code of your own (an editable install, a folder on the path, a single file): a copy
-  under :data:`CODE_DIR`. All modules of its distribution go along, and so do the
-  dependencies it declares: as requirements, or as copies when they are editable too;
+  under :data:`CODE_DIR`. All modules its distribution lists go along (what lies beside
+  the code of one that lists none is named in a warning), and so do the dependencies it
+  declares: as requirements, or as copies when they are editable too;
 - not found: a warning.
 
 The plan lists every file, so a dry run says what a real one does; :func:`copy_code` makes
@@ -39,8 +40,11 @@ WRITTEN = ".written-by-coact.json"
 #: Top-level names that the scaffold itself uses.
 RESERVED = {"server"}
 _SKIPPED = {"__pycache__", "node_modules"}
-#: Packages beside another that are no part of what a project ships.
-_NOT_SHIPPED = {"test", "tests", "docs", "examples", "scripts", "misc"}
+#: Packages and modules beside another that are no part of what a project ships.
+_NOT_SHIPPED = {"test", "tests", "docs", "examples", "scripts", "misc"} | {
+    "setup",
+    "conftest",
+}
 _COMPILED = (".so", ".pyd", ".dylib")
 
 
@@ -52,7 +56,7 @@ class CodePlan:
     #: The files to copy, by their path under :data:`CODE_DIR`.
     copies: dict[str, Path] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
-    #: The copies that are not Python code, to look at before they are deployed.
+    #: The copies that are not Python source, to look at before they are deployed.
     look_at: list[str] = field(default_factory=list)
 
     def modules(self) -> dict[str, int]:
@@ -96,7 +100,7 @@ def plan_code(refs: Iterable[str]) -> CodePlan:
                 f"requirements.txt, and modules of your own to {CODE_DIR}/"
             )
             continue
-        todo.extend(m for m in _modules_of(dist) if _module_path(m) is not None)
+        todo.extend(_modules_of(dist))
         if beside := _unlisted_beside(path, dist):
             plan.warnings.append(
                 f"beside {module!r} are {', '.join(beside)}: if your tools import them, "
@@ -154,13 +158,20 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
                 move(folder / name, old / name)
         for name in (*names, WRITTEN):
             move(fresh / name, folder / name)
-    except BaseException:
-        for source, target in reversed(moved):
-            os.replace(target, source)
+    except BaseException as error:
+        try:
+            for source, target in reversed(moved):
+                os.replace(target, source)
+        except OSError:
+            raise OSError(
+                f"the earlier copies could not be put back: see {old}"
+            ) from error
+        shutil.rmtree(old, ignore_errors=True)
         raise
+    else:
+        shutil.rmtree(old, ignore_errors=True)
     finally:
         shutil.rmtree(fresh, ignore_errors=True)
-        shutil.rmtree(old, ignore_errors=True)
 
 
 def _names_in(written: Path) -> list[str]:
@@ -289,14 +300,15 @@ def _plan_dependency(requirement: str, plan: CodePlan) -> list[str]:
         else:
             plan.requirements.append(requirement)
         return []
-    modules = [m for m in _modules_of(dist) if _module_path(m) is not None]
-    if not modules:
+    modules = _modules_of(dist)
+    if not any(_module_path(module) for module in modules):
         plan.requirements.append(requirement)
         plan.warnings.append(
             f"{line!r} is a project of your own whose code was not found: copy it to "
             f"{CODE_DIR}/ and take it out of requirements.txt, unless the index has it"
         )
-    elif extras:
+        return []
+    if extras:
         plan.warnings.append(
             f"{line!r} is copied without what {extras} asks for: add that to "
             "requirements.txt"
@@ -305,20 +317,21 @@ def _plan_dependency(requirement: str, plan: CodePlan) -> list[str]:
 
 
 def _modules_of(dist: metadata.Distribution) -> list[str]:
-    """The top-level modules of an editable ``dist``: those it lists, else its name."""
-    listed = (dist.read_text("top_level.txt") or "").split()
-    return listed or [re.sub(r"[-.]+", "_", dist.metadata["Name"])]
+    """The top-level modules of an editable ``dist``: those it lists, else the one of its
+    name, if there is one."""
+    if listed := (dist.read_text("top_level.txt") or "").split():
+        return listed
+    guess = re.sub(r"[-.]+", "_", dist.metadata["Name"])
+    return [guess] if _module_path(guess) else []
 
 
 def _unlisted_beside(path: Path, dist: metadata.Distribution) -> list[str]:
-    """The packages next to the package ``path``, when ``dist`` does not list its modules."""
-    if dist.read_text("top_level.txt") or not path.is_dir():
+    """The packages and modules next to ``path``, when ``dist`` does not list its own."""
+    if dist.read_text("top_level.txt"):
         return []
-    return sorted(
-        file.parent.name
-        for file in path.parent.glob("*/__init__.py")
-        if file.parent != path and file.parent.name not in _NOT_SHIPPED
-    )
+    packages = [file.parent for file in path.parent.glob("*/__init__.py")]
+    beside = [p for p in (*packages, *path.parent.glob("*.py")) if p != path]
+    return sorted(p.name for p in beside if p.stem not in _NOT_SHIPPED)
 
 
 def _dependencies(dist: metadata.Distribution) -> list[str]:
@@ -333,6 +346,11 @@ def _dependencies(dist: metadata.Distribution) -> list[str]:
 def _add_files(module: str, path: Path, plan: CodePlan) -> None:
     """Plan the copies of ``module``, and say what deserves a look."""
     links: list[str] = []
+    if path.is_symlink():
+        plan.warnings.append(
+            f"{module!r} is a link itself: what it leads to is copied, "
+            f"{path.resolve().name!r}"
+        )
     if path.is_dir():
         found = {f"{module}/{rel}": path / rel for rel in _files(path, links)}
     else:
@@ -344,7 +362,7 @@ def _add_files(module: str, path: Path, plan: CodePlan) -> None:
         for rel in found
         if not rel.endswith((".py", ".pyi", "/py.typed", *_COMPILED))
     ]
-    plan.look_at.extend(others)
+    plan.look_at.extend(compiled + others)
     for files, what in (
         (
             compiled,

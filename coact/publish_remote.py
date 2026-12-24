@@ -351,7 +351,7 @@ your IdP. (Team/Enterprise admins can manage org-wide.)
 
 def _dockerfile(code: CodePlan) -> str:
     """The Dockerfile, with git when a requirement comes from a repository."""
-    needs_git = any(" @ git+" in line for line in code.requirements)
+    needs_git = any("git+" in line for line in code.requirements)
     install = "RUN apt-get update && apt-get install -y --no-install-recommends git\n"
     return _DOCKERFILE.format(git=install if needs_git else "")
 
@@ -376,7 +376,7 @@ def _your_code_md(code: CodePlan) -> str:
         )
     if code.look_at:
         lines.append(
-            "- Not Python code, look at each before you deploy: "
+            "- Not Python source, look at each before you deploy: "
             + ", ".join(f"`{rel}`" for rel in code.look_at)
             + "."
         )

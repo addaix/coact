@@ -314,9 +314,53 @@ def test_a_project_that_does_not_list_its_modules(mypkg, site):
     (mypkg.parent / "demo_other/__init__.py").write_text("")
     install(site, "another-name", modules=["x"], **editable(mypkg.parent))
     (site / "another_name-1.2.dist-info/top_level.txt").unlink()
+    for name in ("demo_single.py", "setup.py"):
+        (mypkg.parent / name).write_text("")
     plan = plan_code(["demo_tools_pkg:f"])
     assert list(plan.modules()) == ["demo_tools_pkg"]
-    assert "demo_other" in plan.warnings[-1] and len(plan.warnings) == 1
+    assert "are demo_other, demo_single.py: if" in plan.warnings[-1]
+    assert len(plan.warnings) == 1
+
+
+def test_what_a_project_lists_and_cannot_be_copied_is_said(mypkg, site):
+    (mypkg.parent / "demo_shared").mkdir()  # no __init__.py
+    (mypkg.parent / "demo_shared/x.py").write_text("")
+    both = ["demo_tools_pkg", "demo_shared"]
+    install(site, "demo", modules=both, **editable(mypkg.parent))
+    plan = plan_code(["demo_tools_pkg:f"])
+    assert "'demo_shared' is a folder without an __init__.py" in plan.warnings[-1]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links")
+def test_a_module_that_is_a_link_is_said(mypkg, site):
+    (mypkg.parent / "demo_link").symlink_to(mypkg, target_is_directory=True)
+    install(site, "demo", modules=["demo_link"], **editable(mypkg.parent))
+    assert "is a link itself" in plan_code(["demo_link:f"]).warnings[0]
+
+
+def test_every_compiled_file_is_named(mypkg):
+    for i in range(7):
+        (mypkg / f"ext{i}.so").write_bytes(b"")
+    res = scaffold("demo_tools_pkg:f", mypkg.parent / "out")
+    said = (res.artifact / "DEPLOY.md").read_text()
+    assert all(f"demo_tools_pkg/ext{i}.so" in said for i in range(7))
+
+
+def test_copies_that_cannot_be_put_back_are_kept(mypkg, tmp_path, monkeypatch):
+    out, ref = tmp_path / "out", "demo_tools_pkg:f"
+    scaffold(ref, out)
+    replace, calls = os.replace, []
+
+    def failing(source, target):
+        calls.append(source)
+        if len(calls) > 1:
+            raise OSError("gone")
+        replace(source, target)
+
+    monkeypatch.setattr("os.replace", failing)
+    with pytest.raises(OSError, match="could not be put back"):
+        scaffold(ref, out)
+    assert list(out.glob("demo-connector/.packages-old-*/demo_tools_pkg/__init__.py"))
 
 
 def test_a_dependency_whose_code_is_not_found_is_said(mypkg, site, tmp_path):
@@ -358,7 +402,7 @@ def test_what_deserves_a_look_is_said(mypkg):
     (mypkg / "venv/pyvenv.cfg").write_text("")
     plan = plan_code(["demo_tools_pkg:f"])
     said = "\n".join(plan.warnings)
-    assert plan.look_at == ["demo_tools_pkg/secrets.json"]
+    assert plan.look_at == ["demo_tools_pkg/fast.so", "demo_tools_pkg/secrets.json"]
     assert "not Python code" in said and "secrets.json" in said
     assert "compiled for this machine" in said and "fast.so" in said
     assert not any("venv" in rel for rel in plan.copies)
