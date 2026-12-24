@@ -33,7 +33,7 @@ from typing import Any, Optional
 
 from coact.integration import IntegrationSource, IntegrationSpec, integration_spec_from
 from coact.publish import PublishResult, targets
-from coact.shipped_code import CODE_DIR, CodePlan, copy_code, plan_code
+from coact.shipped_code import CODE_DIR, CodePlan, check_free, copy_code, plan_code
 from coact.util import safe_filename
 
 #: Placeholder host used in the emitted config when no real connector URL is given.
@@ -85,14 +85,14 @@ _REQUIREMENTS = "py2mcp>=0.1.5\nfastmcp>=3\nuvicorn[standard]>=0.27\n"
 _DOCKERFILE = """\
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements.txt .
+{git}COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY server ./server
 # Your own code, when there is any (the first name is there so that one always matches).
 COPY requirements.txt package[s] ./packages/
 # Bind locally; terminate TLS at your reverse proxy / platform.
 ENV PORT=8000
-CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${{PORT}}"]
 """
 
 
@@ -185,7 +185,7 @@ def publish_remote(
         "DEPLOY.md": _deploy_md(spec, auth, connector_url=connector_url, code=code),
     }
     if include_dockerfile:
-        members["Dockerfile"] = _DOCKERFILE
+        members["Dockerfile"] = _dockerfile(code)
 
     warnings = [*auth_warnings, *code.warnings]
     if find_spec("py2mcp") is None:
@@ -200,6 +200,8 @@ def publish_remote(
     for module, count in code.modules().items():
         previews[f"{CODE_DIR}/{module}"] = f"(a copy of your code: {count} files)"
 
+    dest_dir = (Path(dest) if dest is not None else Path.cwd()) / dir_name
+    check_free(code, dest_dir)
     if dry_run:
         return PublishResult(
             target="claude-remote-connector",
@@ -209,7 +211,6 @@ def publish_remote(
             warnings=warnings,
         )
 
-    dest_dir = (Path(dest) if dest is not None else Path.cwd()) / dir_name
     copy_code(code, dest_dir)
     for rel, content in members.items():
         out = dest_dir / rel
@@ -348,6 +349,13 @@ your IdP. (Team/Enterprise admins can manage org-wide.)
 """
 
 
+def _dockerfile(code: CodePlan) -> str:
+    """The Dockerfile, with git when a requirement comes from a repository."""
+    needs_git = any(" @ git+" in line for line in code.requirements)
+    install = "RUN apt-get update && apt-get install -y --no-install-recommends git\n"
+    return _DOCKERFILE.format(git=install if needs_git else "")
+
+
 def _your_code_md(code: CodePlan) -> str:
     """What DEPLOY.md says of the packages that hold the tools."""
     lines = []
@@ -365,6 +373,12 @@ def _your_code_md(code: CodePlan) -> str:
             + ". Each must be installable where the service runs; a package that is on "
             f"no index has to be copied into `{CODE_DIR}/` by hand. The dependencies of "
             "your own code are those it declared when it was last installed here."
+        )
+    if code.look_at:
+        lines.append(
+            "- Not Python code, look at each before you deploy: "
+            + ", ".join(f"`{rel}`" for rel in code.look_at)
+            + "."
         )
     lines.extend(f"- To do: {warning}" for warning in code.warnings)
     if not lines:

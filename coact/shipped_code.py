@@ -38,7 +38,9 @@ CODE_DIR = "packages"
 WRITTEN = ".written-by-coact.json"
 #: Top-level names that the scaffold itself uses.
 RESERVED = {"server"}
-_SKIPPED_DIRS = {"__pycache__", "node_modules"}
+_SKIPPED = {"__pycache__", "node_modules"}
+#: Packages beside another that are no part of what a project ships.
+_NOT_SHIPPED = {"test", "tests", "docs", "examples", "scripts", "misc"}
 _COMPILED = (".so", ".pyd", ".dylib")
 
 
@@ -50,6 +52,8 @@ class CodePlan:
     #: The files to copy, by their path under :data:`CODE_DIR`.
     copies: dict[str, Path] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    #: The copies that are not Python code, to look at before they are deployed.
+    look_at: list[str] = field(default_factory=list)
 
     def modules(self) -> dict[str, int]:
         """What is copied: each top-level name with its number of files."""
@@ -61,23 +65,23 @@ def plan_code(refs: Iterable[str]) -> CodePlan:
     """The requirements and the copies that make ``refs`` importable elsewhere.
 
     >>> plan_code(['os.path:basename'])
-    CodePlan(requirements=[], copies={}, warnings=[])
+    CodePlan(requirements=[], copies={}, warnings=[], look_at=[])
     >>> plan_code(['no_such_module_here:f']).warnings[0]
     "'no_such_module_here' was not found: add what provides it to requirements.txt"
     """
     plan = CodePlan()
     todo = list(dict.fromkeys(ref.split(":")[0].split(".")[0] for ref in refs))
-    if taken := RESERVED & set(todo):
-        raise ValueError(
-            f"a module named {taken.pop()!r} cannot hold the tools of a scaffold, which "
-            "has a folder of that name; rename it"
-        )
     done: set[str] = set()
     while todo:
         module = todo.pop(0)
         if module in done or module in sys.stdlib_module_names:
             continue
         done.add(module)
+        if module in RESERVED:
+            raise ValueError(
+                f"a module named {module!r} cannot go into a scaffold, which has a "
+                "folder of that name; rename it"
+            )
         path = _module_path(module, plan)
         if path is None:
             continue
@@ -92,41 +96,71 @@ def plan_code(refs: Iterable[str]) -> CodePlan:
                 f"requirements.txt, and modules of your own to {CODE_DIR}/"
             )
             continue
-        todo.extend(_modules_of(dist))
+        todo.extend(m for m in _modules_of(dist) if _module_path(m) is not None)
+        if beside := _unlisted_beside(path, dist):
+            plan.warnings.append(
+                f"beside {module!r} are {', '.join(beside)}: if your tools import them, "
+                f"copy them to {CODE_DIR}/"
+            )
         for line in _dependencies(dist):
-            local = _editable_modules(line)
-            todo.extend(local)
-            if not local:
-                plan.requirements.append(line)
+            todo.extend(_plan_dependency(line, plan))
     plan.requirements = list(dict.fromkeys(plan.requirements))
     return plan
+
+
+def check_free(plan: CodePlan, dest: Path) -> None:
+    """Raise when a copy has the name of something that no publish put there."""
+    folder = dest / CODE_DIR
+    ours = _names_in(folder / WRITTEN)
+    for name in plan.modules():
+        if name not in ours and os.path.lexists(folder / name):
+            raise FileExistsError(
+                f"{folder / name} was not written by a publish and has the name of a "
+                "copy to make: move it away first"
+            )
 
 
 def copy_code(plan: CodePlan, dest: Path) -> None:
     """Make the copies of ``plan`` in ``dest / CODE_DIR``.
 
-    They replace what an earlier publish wrote there, also when the plan has none; what
-    somebody else put there stays, unless it has the name of a copy.
+    They replace what an earlier publish wrote there, also when the plan has none. What
+    somebody else put there stays; see :func:`check_free`. After a failure all is as it was.
     """
+    check_free(plan, dest)
     folder = dest / CODE_DIR
     written = folder / WRITTEN
     if not plan.copies and not written.is_file():
         return
-    fresh = dest / f".{CODE_DIR}-{uuid.uuid4().hex[:8]}"
+    tag = uuid.uuid4().hex[:8]
+    fresh, old = dest / f".{CODE_DIR}-new-{tag}", dest / f".{CODE_DIR}-old-{tag}"
+    moved: list[tuple[Path, Path]] = []
+
+    def move(source: Path, target: Path) -> None:
+        os.replace(source, target)
+        moved.append((source, target))
+
     try:
         for rel, source in plan.copies.items():
             target = fresh / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
-        folder.mkdir(parents=True, exist_ok=True)
+        fresh.mkdir(parents=True, exist_ok=True)
         names = list(plan.modules())
-        for name in {*names, *_names_in(written)}:
-            _remove(folder / name)
-        written.write_text(json.dumps(names), encoding="utf-8")
-        for name in names:
-            os.replace(fresh / name, folder / name)
+        (fresh / WRITTEN).write_text(json.dumps(names), encoding="utf-8")
+        old.mkdir()
+        folder.mkdir(exist_ok=True)
+        for name in (*_names_in(written), WRITTEN):
+            if os.path.lexists(folder / name):
+                move(folder / name, old / name)
+        for name in (*names, WRITTEN):
+            move(fresh / name, folder / name)
+    except BaseException:
+        for source, target in reversed(moved):
+            os.replace(target, source)
+        raise
     finally:
         shutil.rmtree(fresh, ignore_errors=True)
+        shutil.rmtree(old, ignore_errors=True)
 
 
 def _names_in(written: Path) -> list[str]:
@@ -135,18 +169,12 @@ def _names_in(written: Path) -> list[str]:
         names = json.loads(written.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return [n for n in names if isinstance(n, str) and re.fullmatch(r"\w+(\.py)?", n)]
+    return [n for n in names if isinstance(n, str) and re.fullmatch(r"\w[^/\\:]*", n)]
 
 
-def _remove(path: Path) -> None:
-    if path.is_dir() and not path.is_symlink():
-        shutil.rmtree(path)
-    else:
-        path.unlink(missing_ok=True)
-
-
-def _module_path(module: str, plan: CodePlan) -> Optional[Path]:
-    """The folder of a package or the file of a module; a warning when there is none."""
+def _module_path(module: str, plan: Optional[CodePlan] = None) -> Optional[Path]:
+    """The folder of a package or the file of a module; when there is none, None and a
+    warning in ``plan``."""
     try:
         spec = find_spec(module)
     except (ImportError, ValueError):
@@ -154,12 +182,12 @@ def _module_path(module: str, plan: CodePlan) -> Optional[Path]:
     if spec is not None and spec.origin and Path(spec.origin).is_file():
         origin = Path(spec.origin)
         return origin.parent if spec.submodule_search_locations else origin
-    if spec is not None and spec.submodule_search_locations:
+    if plan is not None and spec is not None and spec.submodule_search_locations:
         plan.warnings.append(
             f"{module!r} is a folder without an __init__.py, which is not looked into: "
             f"add what provides it to requirements.txt, or copy it to {CODE_DIR}/"
         )
-    else:
+    elif plan is not None:
         plan.warnings.append(
             f"{module!r} was not found: add what provides it to requirements.txt"
         )
@@ -195,17 +223,22 @@ def _is_editable(dist: metadata.Distribution) -> bool:
 
 
 def _owner(path: Path) -> Optional[metadata.Distribution]:
-    """The distribution that ``path``, a package folder or a module file, belongs to."""
+    """The distribution that ``path``, a package folder or a module file, belongs to:
+    the one that wrote it, else the innermost project that holds it. (A project may hold
+    others, and a virtual environment with releases.)"""
     file = path / "__init__.py" if path.is_dir() else path
+    real = file.resolve()
+    holders: list[tuple[int, metadata.Distribution]] = []
     for dist in metadata.distributions():
+        if not dist.metadata["Name"]:
+            continue  # broken metadata
         project = _project_folder(dist)
-        if project is not None:
-            owns = project in file.resolve().parents
-        else:
-            owns = _lists(dist, file)
-        if owns and dist.metadata["Name"]:  # (none: broken metadata)
-            return dist
-    return None
+        if project is None:
+            if _lists(dist, file):
+                return dist
+        elif project in real.parents:
+            holders.append((len(project.parts), dist))
+    return max(holders, key=lambda found: found[0])[1] if holders else None
 
 
 def _lists(dist: metadata.Distribution, file: Path) -> bool:
@@ -220,21 +253,55 @@ def _lists(dist: metadata.Distribution, file: Path) -> bool:
     return re.search(rf'^"?{re.escape(rel)}"?,', record, re.MULTILINE) is not None
 
 
-def _require(dist: metadata.Distribution, plan: CodePlan) -> None:
+def _require(
+    dist: metadata.Distribution, plan: CodePlan, *, extras: str = "", marker: str = ""
+) -> None:
     """Add the line that installs the same ``dist`` elsewhere."""
-    name, source = dist.metadata["Name"], _direct_url(dist)
-    url = source.get("url", "")
+    name, source = dist.metadata["Name"] + extras, _direct_url(dist)
+    url, folder = source.get("url", ""), source.get("subdirectory")
+    end = f"#subdirectory={folder}" if folder else ""
     if vcs := source.get("vcs_info"):
-        plan.requirements.append(f"{name} @ {vcs['vcs']}+{url}@{vcs['commit_id']}")
+        line = f"{name} @ {vcs['vcs']}+{url}@{vcs['commit_id']}{end}"
     elif url.startswith("http"):
-        plan.requirements.append(f"{name} @ {url}")
+        line = f"{name} @ {url}{end}"
     else:
-        plan.requirements.append(f"{name}=={dist.version}")
+        line = f"{name}=={dist.version}"
         if url:
             plan.warnings.append(
-                f"'{name}=={dist.version}' was installed here from a local file: check "
-                "that the index has the same package under that name"
+                f"{line!r} was installed here from a local file: check that the index "
+                "has the same package under that name"
             )
+    plan.requirements.append(f"{line} ; {marker}" if marker else line)
+
+
+def _plan_dependency(requirement: str, plan: CodePlan) -> list[str]:
+    """Plan what local code declares it needs; returns the modules to copy for it, when it
+    is an editable install itself."""
+    line, _, marker = (part.strip() for part in requirement.partition(";"))
+    name, extras = re.match(r"([\w.-]*)\s*(\[[^\]]*\])?", line).groups()
+    try:
+        dist = metadata.distribution(name)
+    except (metadata.PackageNotFoundError, ValueError):
+        dist = None
+    if dist is None or not dist.metadata["Name"] or not _is_editable(dist):
+        if dist is not None and dist.metadata["Name"] and _direct_url(dist):
+            _require(dist, plan, extras=extras or "", marker=marker)
+        else:
+            plan.requirements.append(requirement)
+        return []
+    modules = [m for m in _modules_of(dist) if _module_path(m) is not None]
+    if not modules:
+        plan.requirements.append(requirement)
+        plan.warnings.append(
+            f"{line!r} is a project of your own whose code was not found: copy it to "
+            f"{CODE_DIR}/ and take it out of requirements.txt, unless the index has it"
+        )
+    elif extras:
+        plan.warnings.append(
+            f"{line!r} is copied without what {extras} asks for: add that to "
+            "requirements.txt"
+        )
+    return modules
 
 
 def _modules_of(dist: metadata.Distribution) -> list[str]:
@@ -243,24 +310,21 @@ def _modules_of(dist: metadata.Distribution) -> list[str]:
     return listed or [re.sub(r"[-.]+", "_", dist.metadata["Name"])]
 
 
+def _unlisted_beside(path: Path, dist: metadata.Distribution) -> list[str]:
+    """The packages next to the package ``path``, when ``dist`` does not list its modules."""
+    if dist.read_text("top_level.txt") or not path.is_dir():
+        return []
+    return sorted(
+        file.parent.name
+        for file in path.parent.glob("*/__init__.py")
+        if file.parent != path and file.parent.name not in _NOT_SHIPPED
+    )
+
+
 def _dependencies(dist: metadata.Distribution) -> list[str]:
     """The declared dependencies of ``dist``, those of its extras left out."""
     lines = dist.requires or []
     return [x for x in lines if not re.search(r"\bextra\b", x.partition(";")[2])]
-
-
-def _editable_modules(requirement: str) -> list[str]:
-    """The modules of what meets ``requirement`` here, when that is an editable install
-    whose code can be found."""
-    name = re.match(r"[\w.-]+", requirement)
-    try:
-        dist = metadata.distribution(name.group()) if name else None
-    except metadata.PackageNotFoundError:
-        return []
-    if dist is None or not dist.metadata["Name"] or not _is_editable(dist):
-        return []
-    modules = _modules_of(dist)
-    return modules if all(_module_path(m, CodePlan()) for m in modules) else []
 
 
 # -- files ------------------------------------------------------------------------
@@ -268,67 +332,58 @@ def _editable_modules(requirement: str) -> list[str]:
 
 def _add_files(module: str, path: Path, plan: CodePlan) -> None:
     """Plan the copies of ``module``, and say what deserves a look."""
-    if not path.is_dir():
-        plan.copies[path.name] = path
-        found, links = [path.name], []
+    links: list[str] = []
+    if path.is_dir():
+        found = {f"{module}/{rel}": path / rel for rel in _files(path, links)}
     else:
-        links = []
-        found = []
-        for rel in _files(path, links):
-            plan.copies[f"{module}/{rel}"] = path / rel
-            found.append(rel)
+        found = {path.name: path}
+    plan.copies.update(found)
     compiled = [rel for rel in found if rel.endswith(_COMPILED)]
     others = [
         rel
         for rel in found
-        if not rel.endswith((".py", ".pyi", *_COMPILED))
-        and not rel.endswith("py.typed")
+        if not rel.endswith((".py", ".pyi", "/py.typed", *_COMPILED))
     ]
+    plan.look_at.extend(others)
     for files, what in (
         (
             compiled,
             "compiled for this machine, which may not load where the server runs",
         ),
         (others, "not Python code: look whether they may be deployed"),
-        (links, "links that lead elsewhere, left out"),
+        (links, "links, which are left out"),
     ):
         if files:
             some = ", ".join(files[:5]) + (", ..." if len(files) > 5 else "")
-            plan.warnings.append(f"{module!r} has {len(files)} files {what} ({some})")
+            plan.warnings.append(f"{module!r} has files that are {what}: {some}")
 
 
 def _files(root: Path, links: list[str]) -> Iterator[str]:
     """The files of a package to copy, as paths relative to it.
 
-    Left out: hidden ones, caches, virtual environments and earlier scaffolds. A linked
-    file counts when it leads to a file of the package that is itself not left out by its
-    name; every other link is added to ``links``.
+    Left out: hidden ones, caches, virtual environments, earlier scaffolds, and links,
+    which may lead anywhere and are added to ``links``.
     """
-    real_root = root.resolve()
     for folder, dirs, names in os.walk(root):
         here = Path(folder)
-        rel = here.relative_to(root)
-        keep = []
-        for name in sorted(dirs):
-            if name.startswith(".") or name in _SKIPPED_DIRS:
-                continue
-            if (here / name).is_symlink():
-                links.append((rel / name).as_posix())
-            elif not _is_foreign(here / name):
-                keep.append(name)
-        dirs[:] = keep
+
+        def rel(name: str) -> str:
+            return (here / name).relative_to(root).as_posix()
+
+        shown = [n for n in sorted(dirs) if not n.startswith(".") and n not in _SKIPPED]
+        links.extend(rel(n) for n in shown if (here / n).is_symlink())
+        dirs[:] = [
+            n
+            for n in shown
+            if not (here / n).is_symlink() and not _is_foreign(here / n)
+        ]
         for name in sorted(names):
             if name.startswith(".") or name.endswith((".pyc", ".pyo")):
                 continue
             if (here / name).is_symlink():
-                real = (here / name).resolve()
-                inside = real_root in real.parents and real.is_file()
-                if not inside or any(
-                    part.startswith(".") for part in real.relative_to(real_root).parts
-                ):
-                    links.append((rel / name).as_posix())
-                    continue
-            yield (rel / name).as_posix()
+                links.append(rel(name))
+            else:
+                yield rel(name)
 
 
 def _is_foreign(folder: Path) -> bool:

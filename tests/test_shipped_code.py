@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from importlib import metadata
 
 import pytest
 
@@ -204,18 +205,132 @@ def test_publishing_again_replaces_what_was_written(mypkg, tmp_path):
     assert (packages / "by_hand.py").read_text() == "mine"
 
 
-def test_a_copy_that_fails_leaves_the_earlier_scaffold(mypkg, tmp_path, monkeypatch):
+@pytest.mark.parametrize("step", ["copy", "swap"])
+def test_a_copy_that_fails_leaves_the_earlier_scaffold(
+    mypkg, tmp_path, monkeypatch, step
+):
     ref, out = "demo_tools_pkg.sub.tools:shout", tmp_path / "out"
     artifact = scaffold(ref, out).artifact
     before = sorted(artifact.rglob("*"))
 
-    def full(*_):
+    replace = os.replace
+
+    def full(source, target):
+        if step == "swap" and "-new-" not in str(source):
+            return replace(source, target)
         raise OSError("disk full")
 
-    monkeypatch.setattr("shutil.copyfile", full)
+    monkeypatch.setattr("shutil.copyfile" if step == "copy" else "os.replace", full)
+    (mypkg / "new.py").write_text("")
     with pytest.raises(OSError, match="disk full"):
         scaffold(ref, out)
     assert sorted(artifact.rglob("*")) == before
+
+
+def test_a_folder_made_by_hand_is_not_overwritten(mypkg, tmp_path):
+    ref, out = "demo_tools_pkg.sub.tools:shout", tmp_path / "out"
+    mine = out / "demo-connector/packages/demo_tools_pkg/mine.txt"
+    mine.parent.mkdir(parents=True)
+    mine.write_text("mine")
+    for dry_run in (True, False):
+        with pytest.raises(FileExistsError, match="move it away"):
+            scaffold(ref, out, dry_run=dry_run)
+    assert mine.read_text() == "mine"
+
+
+@pytest.fixture(params=[False, True], ids=["found first", "found last"])
+def any_order(request, monkeypatch):
+    """The order in which distributions are found depends on the path."""
+    found = metadata.distributions
+
+    def distributions(**kwargs):
+        made = sorted(found(**kwargs), key=lambda d: d.metadata["Name"] or "")
+        return made[::-1] if request.param else made
+
+    monkeypatch.setattr(metadata, "distributions", distributions)
+
+
+def test_a_release_in_a_projects_own_environment_is_a_release(
+    tmp_path, monkeypatch, any_order
+):
+    project = tmp_path / "project"
+    site = project / ".venv/lib/site-packages"
+    site.mkdir(parents=True)
+    monkeypatch.syspath_prepend(str(site))
+    install(site, "a-private-project", modules=["private_pkg"], **editable(project))
+    install(site, "demo-tools-pkg", modules=["demo_tools_pkg"], version="3.0")
+    plan = plan_code(["demo_tools_pkg:f"])
+    assert plan.requirements == ["demo-tools-pkg==3.0"] and not plan.copies
+
+
+def test_a_member_of_a_workspace_is_its_own_project(
+    tmp_path, site, monkeypatch, any_order
+):
+    member = tmp_path / "root/libs/member"
+    (member / "member_pkg").mkdir(parents=True)
+    (member / "member_pkg/__init__.py").write_text("")
+    monkeypatch.syspath_prepend(str(member))
+    root = editable(tmp_path / "root")
+    install(site, "a-root", modules=["root_pkg"], requires=["other"], **root)
+    install(
+        site,
+        "member",
+        modules=["member_pkg"],
+        requires=["needed>=1"],
+        **editable(member),
+    )
+    plan = plan_code(["member_pkg:f"])
+    assert plan.requirements == ["needed>=1"] and list(plan.modules()) == ["member_pkg"]
+
+
+def test_dependencies_that_are_on_no_index(mypkg, site):
+    git = {
+        "url": "https://example.com/m.git",
+        "vcs_info": {"vcs": "git", "commit_id": "abc"},
+        "subdirectory": "libs/x",
+    }
+    install(site, "from-git", **git)
+    install(site, "from-wheel", url="file:///x.whl", archive_info={})
+    install(
+        site,
+        "demo",
+        modules=["demo_tools_pkg"],
+        requires=["from-git[fast]>=1; python_version > '3'", "from-wheel"],
+        **editable(mypkg.parent),
+    )
+    plan = plan_code(["demo_tools_pkg:f"])
+    assert plan.requirements == [
+        "from-git[fast] @ git+https://example.com/m.git@abc#subdirectory=libs/x"
+        " ; python_version > '3'",
+        "from-wheel==1.2",
+    ]
+    assert "installed here from a local file" in plan.warnings[0]
+    res = scaffold("demo_tools_pkg:f", mypkg.parent / "out")
+    assert "apt-get install" in (res.artifact / "Dockerfile").read_text()
+
+
+def test_a_project_that_does_not_list_its_modules(mypkg, site):
+    (mypkg.parent / "demo_other").mkdir()
+    (mypkg.parent / "demo_other/__init__.py").write_text("")
+    install(site, "another-name", modules=["x"], **editable(mypkg.parent))
+    (site / "another_name-1.2.dist-info/top_level.txt").unlink()
+    plan = plan_code(["demo_tools_pkg:f"])
+    assert list(plan.modules()) == ["demo_tools_pkg"]
+    assert "demo_other" in plan.warnings[-1] and len(plan.warnings) == 1
+
+
+def test_a_dependency_whose_code_is_not_found_is_said(mypkg, site, tmp_path):
+    install(site, "lost", modules=["no_such_code"], **editable(tmp_path / "elsewhere"))
+    install(
+        site,
+        "demo",
+        modules=["demo_tools_pkg"],
+        requires=["lost>=1"],
+        **editable(mypkg.parent),
+    )
+    plan = plan_code(["demo_tools_pkg:f"])
+    assert plan.requirements == ["lost>=1"]
+    assert "whose code was not found" in plan.warnings[0]
 
 
 def test_links_that_lead_elsewhere_are_left_out(mypkg, tmp_path):
@@ -230,11 +345,10 @@ def test_links_that_lead_elsewhere_are_left_out(mypkg, tmp_path):
     plan = plan_code(["demo_tools_pkg:f"])
     assert sorted(plan.copies) == [
         "demo_tools_pkg/__init__.py",
-        "demo_tools_pkg/alias.py",
         "demo_tools_pkg/sub/__init__.py",
         "demo_tools_pkg/sub/tools.py",
     ]
-    assert "4 files links that lead elsewhere" in plan.warnings[0]
+    assert "links, which are left out" in plan.warnings[0]
 
 
 def test_what_deserves_a_look_is_said(mypkg):
@@ -244,6 +358,7 @@ def test_what_deserves_a_look_is_said(mypkg):
     (mypkg / "venv/pyvenv.cfg").write_text("")
     plan = plan_code(["demo_tools_pkg:f"])
     said = "\n".join(plan.warnings)
+    assert plan.look_at == ["demo_tools_pkg/secrets.json"]
     assert "not Python code" in said and "secrets.json" in said
     assert "compiled for this machine" in said and "fast.so" in said
     assert not any("venv" in rel for rel in plan.copies)
