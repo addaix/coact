@@ -234,12 +234,16 @@ ROUTING_VARS = (
     "CLAUDE_CODE_USE_BEDROCK",
     "CLAUDE_CODE_USE_VERTEX",
     "CLAUDE_CODE_USE_FOUNDRY",
+    "CLAUDE_CODE_USE_MANTLE",
+    "CLAUDE_CODE_USE_ANTHROPIC_AWS",
+    "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
 )
 
 
-#: The key sources a session reports when a login's plan answers: no key at all. Any
-#: other (a variable, an ``apiKeyHelper`` of the settings, a key made by a Console
-#: login) is billed to an API account.
+#: What a session reports as its key source when it holds no key (``oauth`` is the older
+#: word). It says nothing of a provider route: :data:`ROUTING_VARS` are blanked for that.
+#: Any other source (a variable, an ``apiKeyHelper`` of the settings, a key saved by a
+#: Console login) is a key of an API account.
 LOGIN_KEY_SOURCES = ("none", "oauth")
 
 
@@ -258,6 +262,7 @@ def plan_login() -> dict[str, str]:
     return dict.fromkeys(ROUTING_VARS, "")
 
 
+plan_login.refuses = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
 plan_login.accepts = LOGIN_KEY_SOURCES  # type: ignore[attr-defined]
 
 
@@ -340,31 +345,38 @@ def check_payer(credentials: Credentials, key_source: Optional[str]) -> Optional
 
     A credential provider says what it allows in one of three attributes: ``expects`` (the
     one key source it stands for), ``accepts`` (the only ones it allows) or ``refuses``
-    (one it rules out).
+    (one it rules out). With the first two, a session that reports no key source at all
+    is wrong too.
 
     >>> check_payer(plan_login, 'none') is None
     True
     >>> check_payer(plan_login, 'ANTHROPIC_API_KEY')
     'the session is billed through ANTHROPIC_API_KEY, which these credentials rule out'
     >>> check_payer(plan_login, 'apiKeyHelper')
-    'the session is billed through apiKeyHelper, which these credentials rule out'
+    "the session holds a key from 'apiKeyHelper', which these credentials rule out: remove that key, or pass credentials=api_key(...)"
     >>> check_payer(api_key(lambda: 'k'), 'none')
     "the session reports key source 'none', not ANTHROPIC_API_KEY as these credentials require"
     """
-    if key_source is None:
-        return None
     expects = getattr(credentials, "expects", None)
     accepts = getattr(credentials, "accepts", None)
     refuses = getattr(credentials, "refuses", None)
+    if key_source is None:
+        if expects or accepts:
+            return "the session does not report its key source, so its payer is unknown"
+        return None
     if expects and key_source != expects:
         return (
             f"the session reports key source {key_source!r}, not {expects} as these "
             "credentials require"
         )
-    if (accepts and key_source not in accepts) or (refuses and key_source == refuses):
+    if refuses and key_source == refuses:
         return (
-            f"the session is billed through {key_source}, which these credentials "
-            "rule out"
+            f"the session is billed through {refuses}, which these credentials rule out"
+        )
+    if accepts and key_source not in accepts:
+        return (
+            f"the session holds a key from {key_source!r}, which these credentials rule "
+            "out: remove that key, or pass credentials=api_key(...)"
         )
     return None
 
@@ -605,6 +617,14 @@ class SdkConversation:
             except Exception:  # it is being thrown away
                 pass
 
+    async def _stop_client(self) -> None:
+        """Interrupt the turn under way, then forget the client: it may not go on."""
+        try:
+            await asyncio.wait_for(self._client.interrupt(), DRAIN_TIMEOUT_S)
+        except Exception:  # it is being thrown away
+            pass
+        await self._drop_client()
+
     async def _wind_down(self, state: _TurnState) -> None:
         """A turn left before its end: interrupt it and read to its end, so the next
         turn does not read this one's messages. A session that will not end is dropped."""
@@ -636,7 +656,7 @@ class SdkConversation:
                         if event["type"] == "session":
                             wrong = check_payer(self.credentials, event["key_source"])
                             if wrong:
-                                await self._drop_client()
+                                await self._stop_client()
                                 raise PermissionError(wrong)
                         yield event
             except (Exception, asyncio.CancelledError):

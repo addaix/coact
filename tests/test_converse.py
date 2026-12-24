@@ -473,6 +473,16 @@ def test_a_key_from_the_settings_is_not_the_login(source):
     with pytest.raises(PermissionError, match="rule out"):
         asyncio.run(collect(conv, "q"))
     assert conv._client is None
+    assert holder["client"].interrupted and not holder["client"].connected
+
+
+def test_a_session_that_does_not_name_its_payer_stops_the_turn():
+    silent = _msg("SystemMessage", subtype="init", data={"session_id": "s"})
+    conv, _ = make([[silent, result()]])
+    with pytest.raises(PermissionError, match="payer is unknown"):
+        asyncio.run(collect(conv, "q"))
+    assert check_payer(api_key(lambda: "k"), None)
+    assert check_payer(lambda: {}, None) is None
 
 
 def test_a_provider_may_still_refuse_one_source():
