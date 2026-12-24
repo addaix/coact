@@ -113,6 +113,19 @@ def test_link_skill_force_keeps_a_link_the_skill_was_found_through(tmp_path, mon
         assert (target / "ux" / "SKILL.md").is_file()
 
 
+@pytest.mark.parametrize("force", [False, True])
+def test_link_skill_repairs_a_link_to_itself(tmp_path, force):
+    (tmp_path / "src" / "ux").mkdir(parents=True)
+    (tmp_path / "src" / "ux" / "SKILL.md").write_text(
+        "---\nname: ux\ndescription: d.\n---\n# ux\nb\n"
+    )
+    target = tmp_path / "skills"
+    target.mkdir()
+    os.symlink(target / "ux", target / "ux")
+    _link_skill("ux", target, sources=[tmp_path / "src"], force=force)
+    assert (target / "ux").resolve() == (tmp_path / "src" / "ux").resolve()
+
+
 def test_link_skill_force_repoints_to_another_source(tmp_path):
     for place in ("old", "new"):
         (tmp_path / place / "ux").mkdir(parents=True)
