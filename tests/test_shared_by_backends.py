@@ -47,7 +47,7 @@ def test_structured_reads_past_braces_in_prose():
         ('Sorry :[ here: {"a": 1}', {"a": 1}),
         ('Here: {"a": "x ```{}``` y"}', {"a": "x ```{}``` y"}),
         ('{"doc": "use ```json {} ``` here", "b": ', None),
-        ("[" * 100_000 + "]" * 100_000, None),
+        pytest.param("[" * 100_000 + "]" * 100_000, None, id="nested"),
         ('Start with `{"`:\n```json\n{"a": 1}\n```', {"a": 1}),
         ('For x in [0, 1):\n```\n{"a": 1}\n```\nnot (1, 2].', {"a": 1}),
         ("[0, 1) " * 21 + '\n```json\n{"a": 1}\n```', {"a": 1}),
@@ -80,6 +80,7 @@ def test_only_objects_when_asked():
         '```json\n{"a\n' * 10_000,
         "``` " * 10_000,
     ],
+    ids=lambda reply: repr(reply[:12]),  # Windows allows no long ones
 )
 def test_a_long_reply_without_a_value_is_read_fast(reply):
     start = time.perf_counter()
