@@ -130,6 +130,11 @@ warning**. Then follow the generated `DEPLOY.md`: set your IdP, run behind TLS
 (`uvicorn server.app:app`), and add the HTTPS URL as a custom connector in claude.ai.
 Needs `py2mcp>=0.1.4` + `fastmcp` + `uvicorn` where the service runs.
 
+The packages that hold the tools go along: an installed release as a line of
+`requirements.txt`, local code (an editable install, a folder on the path) as a copy
+under `packages/`, without hidden files and caches. Look through that copy before
+deploying or sharing the scaffold. What could not be found is a warning.
+
 ## Key distinctions (don't conflate)
 
 - **Local `.mcpb` (`claude-local-mcpb`):** stdio, no OAuth, runs on the user's machine.
@@ -143,5 +148,6 @@ Needs `py2mcp>=0.1.4` + `fastmcp` + `uvicorn` where the service runs.
 - Targets: `claude-local-mcpb` and `claude-remote-connector`. Claude Code plugins,
   ChatGPT Apps, and Gemini are planned (the registry is open-closed).
 - Tools are referenced by `module:function`; the **functions must be importable**
-  where the server runs (dependency vendoring is a future refinement).
+  where the server runs. The remote scaffold carries them; a `.mcpb` does not, so there
+  the Python that Claude Desktop runs must have them installed.
 - Background: `misc/docs/CHATBOT_INTEGRATION_LANDSCAPE.md`.

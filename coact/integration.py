@@ -19,7 +19,7 @@ realize backend, DECISIONS §6.1.3 / D17).
 from __future__ import annotations
 
 import inspect
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional, Union
 
@@ -150,8 +150,8 @@ def integration_spec_from(
     source: IntegrationSource,
     *,
     name: Optional[str] = None,
-    description: str = "",
-    version: str = "0.1.0",
+    description: Optional[str] = None,
+    version: Optional[str] = None,
     author: Optional[str] = None,
 ) -> IntegrationSpec:
     """Coerce a capability source into an :class:`IntegrationSpec`.
@@ -162,13 +162,26 @@ def integration_spec_from(
     ``coact: mcp:`` block. The resulting ``name`` is kebab-cased so it is a safe,
     machine-readable bundle identifier.
 
+    ``name``, ``description``, ``version`` and ``author`` say what the spec is to carry.
+    Those not given (``None``) stay as a prebuilt spec has them, and take the defaults of
+    :class:`IntegrationSpec` for any other source. A spec passed in is never changed: with
+    something to set, a copy is returned.
+
     >>> integration_spec_from(['os.path:basename'], name='paths').tools
     ['os.path:basename']
     >>> integration_spec_from('os.path:basename', name='My Tools').name
     'my-tools'
+    >>> spec = IntegrationSpec(name='paths', tools=['os.path:basename'], version='2.0')
+    >>> copy = integration_spec_from(spec, name='My Tools')
+    >>> copy.name, copy.version, spec.name
+    ('my-tools', '2.0', 'paths')
     """
+    given = dict(description=description, version=version, author=author)
+    given = {k: v for k, v in given.items() if v is not None}
     if isinstance(source, IntegrationSpec):
-        return source
+        if name is not None:
+            given["name"] = to_kebab_case(name)
+        return replace(source, **given) if given else source
 
     refs: list[str] = []
     spec_tool_specs: list[ToolSpec] = []
@@ -223,14 +236,12 @@ def integration_spec_from(
 
     return IntegrationSpec(
         name=to_kebab_case(derived_name or "integration"),
-        description=description,
-        version=version,
         tools=refs,
         resources=spec_resources,
         prompts=spec_prompts,
         tool_specs=spec_tool_specs,
-        author=author,
         source=src_label,
+        **given,
     )
 
 
