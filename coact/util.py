@@ -171,12 +171,15 @@ def parse_json_reply(text: Any, *, objects_only: bool = False) -> Any:
     """The JSON value in an LLM's reply, or ``None`` when there is none (or no text).
 
     Tries the whole reply, with or without a code fence around it; then each top-level
-    ``{...}`` or ``[...]`` in it, those that open a code fence first. The first that
-    parses wins. Of one that does not parse, or was cut off, no inner part is taken: it
-    would be a fragment. (Two limits: a list cut off after a number reads as prose, like
-    ``[0, 1)``, and what follows it counts; an answer outside a fence is lost after prose
-    that reads as cut-off JSON, like a lone ``{"``.) ``objects_only`` passes over
-    everything that is not a JSON object, a list of objects included.
+    ``{...}`` or ``[...]`` in it: one that the reply starts with, those that open a code
+    fence, the others. The first that parses wins. ``objects_only`` passes over everything
+    that is not a JSON object, a list of objects included.
+
+    No inner part is taken of one that does not parse or was cut off, since it would be a
+    fragment. What looks like prose is the limit of that: after ``[0, `` or ``{a: ``, never
+    closed, reading goes on, and a fence at the start of a line is read even inside a
+    broken value. The other way round, after a lone ``{"`` in prose only an answer in such
+    a fence is found.
 
     >>> parse_json_reply('Fill in {name}: {"a": 1}. Done {really}.')
     {'a': 1}
@@ -190,9 +193,9 @@ def parse_json_reply(text: Any, *, objects_only: bool = False) -> Any:
     if text.startswith("```") and text.endswith("```"):
         body = text[3:-3]
         whole += [body, re.sub(r"^[\w-]+", "", body)]  # without its language tag
-    fenced = {m.end() for m in re.finditer(r"```[\w-]*\s*(?=[{\[])", text)}
+    first = {0} | {m.end() for m in re.finditer(r"```[\w-]*\s*(?=[{\[])", text)}
     found = dict(_top_level_spans(text)) | dict(_fenced_spans(text))
-    spans = sorted(found.items(), key=lambda span: (span[0] not in fenced, span[0]))
+    spans = sorted(found.items(), key=lambda span: (span[0] not in first, span[0]))
     # A number or a word is an answer only when it is the whole reply.
     for candidate in [*whole, *(span for _, span in spans)]:
         try:
@@ -204,7 +207,8 @@ def parse_json_reply(text: Any, *, objects_only: bool = False) -> Any:
     return None
 
 
-#: How many brackets that are never closed a reply may have before the rest is given up.
+#: How many brackets that are never closed (or fences within the span of an earlier one)
+#: a reply may have before the rest is given up: each costs a scan of what follows.
 _MAX_UNCLOSED = 20
 _CLOSERS = {"{": "}", "[": "]"}
 
@@ -213,16 +217,17 @@ def _fenced_spans(s: str) -> Iterator[tuple[int, str]]:
     """The balanced span that opens each code fence at the start of a line, whatever
     stands before it: such a fence is never inside a JSON string, which has no raw line
     breaks."""
-    unclosed = 0
+    unclosed = end = 0
     for match in re.finditer(r"^[ \t]*```[\w-]*\s*(?=([{\[]))", s, re.MULTILINE):
         opener = match.group(1)
         span = first_balanced_span(s, opener, _CLOSERS[opener], start=match.end())
         if span is not None:
             yield match.end(), span
-            continue
-        unclosed += 1
-        if unclosed > _MAX_UNCLOSED:
-            return
+        if span is None or match.end() < end:
+            unclosed += 1
+            if unclosed > _MAX_UNCLOSED:
+                return
+        end = max(end, match.end() + len(span or ""))
 
 
 def _top_level_spans(s: str) -> Iterator[tuple[int, str]]:

@@ -62,12 +62,15 @@ class RunnableChoices:
 
     def _wants_object(self) -> bool:
         """Whether the return contract asks for a JSON object, and for nothing else."""
-        schema = whole = self.agent_def.returns.schema() or {}
+        schema = self.agent_def.returns.schema()
+        defs = schema.get("$defs") if isinstance(schema, dict) else None
         for _ in range(10):  # a recursive model puts its own schema behind a reference
-            name = str(schema.get("$ref", "")).rpartition("/")[2]
-            if not name:
+            if not isinstance(schema, dict) or "$ref" not in schema:
                 break
-            schema = (whole.get("$defs") or {}).get(name) or {}
+            name = str(schema["$ref"]).rpartition("/")[2]
+            schema = defs.get(name) if isinstance(defs, dict) else None
+        if not isinstance(schema, dict):  # none, or one that is just true or false
+            return False
         kind = schema.get("type", "object" if "properties" in schema else None)
         return kind in ("object", ["object"])
 
