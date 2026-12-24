@@ -179,9 +179,12 @@ def integration_spec_from(
     given = dict(description=description, version=version, author=author)
     given = {k: v for k, v in given.items() if v is not None}
     if isinstance(source, IntegrationSpec):
-        if name is not None:
+        if name:
             given["name"] = to_kebab_case(name)
-        return replace(source, **given) if given else source
+        if not given:
+            return source
+        lists = {k: list(v) for k, v in vars(source).items() if isinstance(v, list)}
+        return replace(source, **lists, **given)
 
     refs: list[str] = []
     spec_tool_specs: list[ToolSpec] = []

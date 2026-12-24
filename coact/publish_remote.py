@@ -87,10 +87,10 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-{copy_code}COPY server ./server
+COPY . .
 # Bind locally; terminate TLS at your reverse proxy / platform.
 ENV PORT=8000
-CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${{PORT}}"]
+CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${PORT}"]
 """
 
 
@@ -183,9 +183,7 @@ def publish_remote(
         "DEPLOY.md": _deploy_md(spec, auth, connector_url=connector_url, code=code),
     }
     if include_dockerfile:
-        members["Dockerfile"] = _DOCKERFILE.format(
-            copy_code=f"COPY {CODE_DIR} ./{CODE_DIR}\n" if code.copies else ""
-        )
+        members["Dockerfile"] = _DOCKERFILE
 
     warnings = [*auth_warnings, *code.warnings]
     if find_spec("py2mcp") is None:
@@ -197,8 +195,8 @@ def publish_remote(
     dir_name = safe_filename(spec.name, suffix="-connector", kind="integration name")
     instructions = _install_instructions(dir_name)
     previews = {rel: _preview(content) for rel, content in members.items()}
-    for source_path in code.copies.values():
-        previews[f"{CODE_DIR}/{source_path.name}"] = "(a copy of your code)"
+    for module, count in code.modules().items():
+        previews[f"{CODE_DIR}/{module}"] = f"(a copy of your code: {count} files)"
 
     if dry_run:
         return PublishResult(
@@ -210,11 +208,11 @@ def publish_remote(
         )
 
     dest_dir = (Path(dest) if dest is not None else Path.cwd()) / dir_name
+    copy_code(code, dest_dir)
     for rel, content in members.items():
         out = dest_dir / rel
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(content, encoding="utf-8")
-    copy_code(code, dest_dir)
 
     return PublishResult(
         target="claude-remote-connector",
@@ -352,18 +350,19 @@ def _your_code_md(code: CodePlan) -> str:
     """What DEPLOY.md says of the packages that hold the tools."""
     lines = []
     if code.copies:
-        names = ", ".join(f"`{name}`" for name in code.copies)
+        names = ", ".join(f"`{name}` ({n} files)" for name, n in code.modules().items())
         lines.append(
             f"- Copied into `{CODE_DIR}/`: {names}. Hidden files and caches are left out. "
-            "Look through it before you deploy or share this folder, and publish again "
-            "after a change in the code."
+            "Look through it before you deploy or share this folder. Publishing again "
+            "replaces these copies, so change the code at its source."
         )
     if code.requirements:
         lines.append(
             "- Added to `requirements.txt`: "
             + ", ".join(f"`{line}`" for line in code.requirements)
             + ". Each must be installable where the service runs; a package that is on "
-            f"no index has to be copied into `{CODE_DIR}/` by hand."
+            f"no index has to be copied into `{CODE_DIR}/` by hand. The dependencies of "
+            "your own code are those it declared when it was last installed here."
         )
     lines.extend(f"- To do: {warning}" for warning in code.warnings)
     if not lines:
