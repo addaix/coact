@@ -90,7 +90,7 @@ def test_local_code_is_copied_and_runs_elsewhere(mypkg, tmp_path):
     copied = res.artifact / "packages/demo_tools_pkg"
     assert (copied / "sub/tools.py").is_file()
     assert not (copied / ".env").exists() and not (copied / "__pycache__").exists()
-    assert "COPY . ." in (res.artifact / "Dockerfile").read_text()
+    assert "package[s] ./packages/" in (res.artifact / "Dockerfile").read_text()
     assert "`demo_tools_pkg`" in (res.artifact / "DEPLOY.md").read_text()
     assert any("declares no dependencies" in w for w in res.warnings)
     assert run_elsewhere(res.artifact, tmp_path) == "HI"

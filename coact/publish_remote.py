@@ -87,7 +87,9 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY . .
+COPY server ./server
+# Your own code, when there is any (the first name is there so that one always matches).
+COPY requirements.txt package[s] ./packages/
 # Bind locally; terminate TLS at your reverse proxy / platform.
 ENV PORT=8000
 CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${PORT}"]
