@@ -7,9 +7,10 @@ it gets there:
 - part of the standard library: nothing to do;
 - an installed release: a line for ``requirements.txt``;
 - code of your own (an editable install, a folder on the path, a single file): a copy
-  under :data:`CODE_DIR`. All modules its distribution lists go along (what lies beside
-  the code of one that lists none is named in a warning), and so do the dependencies it
-  declares: as requirements, or as copies when they are editable too;
+  under :data:`CODE_DIR`. All modules its distribution lists go along (of one that lists
+  none, the packages and ``.py`` modules beside the code are named in a warning, except
+  tests, docs, scripts and the like), and so do the dependencies it declares: as
+  requirements, or as copies when they are editable too;
 - not found: a warning.
 
 The plan lists every file, so a dry run says what a real one does; :func:`copy_code` makes
@@ -128,7 +129,8 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
     """Make the copies of ``plan`` in ``dest / CODE_DIR``.
 
     They replace what an earlier publish wrote there, also when the plan has none. What
-    somebody else put there stays; see :func:`check_free`. After a failure all is as it was.
+    somebody else put there stays; see :func:`check_free`. After a failure
+    all is as it was, or the error names the folder that holds the earlier copies.
     """
     check_free(plan, dest)
     folder = dest / CODE_DIR
