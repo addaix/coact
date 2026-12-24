@@ -103,7 +103,7 @@ publish_remote(
 # → out/my-conn-connector/  (server/app.py + connector_config.json + DEPLOY.md + …)
 ```
 
-The scaffold is an OAuth 2.1 **resource server** (validates a managed IdP’s audience-bound JWTs; never issues tokens) built by [`py2mcp`](https://github.com/i2mint/py2mcp)’s `http.mk_http_app`; coact writes the deploy packaging, py2mcp/FastMCP serves the MCP. Follow the generated `DEPLOY.md`. Claude Code plugins, ChatGPT Apps, and Gemini are further planned targets on the same open-closed registry. Background: [`misc/docs/CHATBOT_INTEGRATION_LANDSCAPE.md`]().
+The scaffold is an OAuth 2.1 **resource server** (validates a managed IdP’s audience-bound JWTs; never issues tokens) built by [`py2mcp`](https://github.com/i2mint/py2mcp)’s `http.mk_http_app`; coact writes the deploy packaging, py2mcp/FastMCP serves the MCP. The package that holds the tools goes along: an installed release as a line of `requirements.txt`, local code as a copy under `packages/`. Follow the generated `DEPLOY.md`. Claude Code plugins, ChatGPT Apps, and Gemini are further planned targets on the same open-closed registry. Background: [`misc/docs/CHATBOT_INTEGRATION_LANDSCAPE.md`]().
 
 There are two ways to get an `IntegrationSpec`. The **mechanical** ingress above (refs / callables / skills) uses **no LLM**. The **opt-in** ingress refines a natural-language description into a *draft* spec — proposed tools with inferred input schemas — routing generation through [`aix`](https://github.com/thorwhalen/aix) (multi-provider) via [`oa`](https://github.com/thorwhalen/oa):
 

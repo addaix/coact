@@ -90,6 +90,7 @@
    scaffold
    schema
    session_options
+   shipped_code
    stores
    synthesis
    util

@@ -122,7 +122,7 @@ True when a `module:function` handler backs this tool (so it can run).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### coact.integration.integration_spec_from(source, `*`, name=None, description='', version='0.1.0', author=None)
+### coact.integration.integration_spec_from(source, `*`, name=None, description=None, version=None, author=None)
 
 Coerce a capability source into an [`IntegrationSpec`](#coact.integration.IntegrationSpec).
 
@@ -132,11 +132,20 @@ Accepts (and flattens lists of): a prebuilt [`IntegrationSpec`](#coact.integrati
 `coact: mcp:` block. The resulting `name` is kebab-cased so it is a safe,
 machine-readable bundle identifier.
 
+`name`, `description`, `version` and `author` say what the spec is to carry.
+Those not given (`None`) stay as a prebuilt spec has them, and take the defaults of
+[`IntegrationSpec`](#coact.integration.IntegrationSpec) for any other source. A spec passed in is never changed: with
+something to set, a copy is returned.
+
 ```pycon
 >>> integration_spec_from(['os.path:basename'], name='paths').tools
 ['os.path:basename']
 >>> integration_spec_from('os.path:basename', name='My Tools').name
 'my-tools'
+>>> spec = IntegrationSpec(name='paths', tools=['os.path:basename'], version='2.0')
+>>> copy = integration_spec_from(spec, name='My Tools')
+>>> copy.name, copy.version, spec.name
+('my-tools', '2.0', 'paths')
 ```
 
 * **Return type:**

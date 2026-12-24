@@ -19,11 +19,12 @@
 - [coact.scaffold](_autosummary/coact.scaffold.html.md): Scaffold a starter multi-agent shim — the one topology-adjacent thing coact emits.
 - [coact.schema](_autosummary/coact.schema.html.md): JSON Schema resolution — turn a module:Name ref into a canonical schema.
 - [coact.session_options](_autosummary/coact.session_options.html.md): What a session of an agent definition may do, stated as Agent SDK options.
+- [coact.shipped_code](_autosummary/coact.shipped_code.html.md): What a published server needs of the code its tools live in.
 - [coact.stores](_autosummary/coact.stores.html.md): Mapping facades over agent definitions on disk.
 - [coact.synthesis](_autosummary/coact.synthesis.html.md): Persona &amp; return-contract synthesis — the two real “extras” of a skill→agent lift.
 - [coact.util](_autosummary/coact.util.html.md): Pure helpers for coact with no internal coact imports.
 - [For AI agents](ai-agents.html.md): coact ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 12:47 UTC from commit fb1fddb on branch main, for coact 0...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 13:21 UTC from commit 4fa286b on branch main, for coact 0...
 
 ## Optional
 

@@ -1,0 +1,28 @@
+coact.shipped\_code
+===================
+
+.. automodule:: coact.shipped_code
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      CODE_DIR
+      WRITTEN
+      RESERVED
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check_free
+      copy_code
+      plan_code
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      CodePlan
+   

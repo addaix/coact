@@ -980,7 +980,7 @@ True
 * **Return type:**
   [`AgentDefinition`](coact.base.html.md#coact.base.AgentDefinition)
 
-### coact.integration_spec_from(source, `*`, name=None, description='', version='0.1.0', author=None)
+### coact.integration_spec_from(source, `*`, name=None, description=None, version=None, author=None)
 
 Coerce a capability source into an [`IntegrationSpec`](#coact.IntegrationSpec).
 
@@ -990,11 +990,20 @@ Accepts (and flattens lists of): a prebuilt [`IntegrationSpec`](#coact.Integrati
 `coact: mcp:` block. The resulting `name` is kebab-cased so it is a safe,
 machine-readable bundle identifier.
 
+`name`, `description`, `version` and `author` say what the spec is to carry.
+Those not given (`None`) stay as a prebuilt spec has them, and take the defaults of
+[`IntegrationSpec`](#coact.IntegrationSpec) for any other source. A spec passed in is never changed: with
+something to set, a copy is returned.
+
 ```pycon
 >>> integration_spec_from(['os.path:basename'], name='paths').tools
 ['os.path:basename']
 >>> integration_spec_from('os.path:basename', name='My Tools').name
 'my-tools'
+>>> spec = IntegrationSpec(name='paths', tools=['os.path:basename'], version='2.0')
+>>> copy = integration_spec_from(spec, name='My Tools')
+>>> copy.name, copy.version, spec.name
+('my-tools', '2.0', 'paths')
 ```
 
 * **Return type:**
@@ -1136,7 +1145,7 @@ keyword arguments.
 * **Return type:**
   [`PublishResult`](#coact.PublishResult)
 
-### coact.publish_mcpb(source, `*`, dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', python_command='python', manifest_version='0.3')
+### coact.publish_mcpb(source, `*`, dest=None, dry_run=False, name=None, author=None, version=None, description=None, python_command='python', manifest_version='0.3')
 
 Bundle `source` into a Claude Desktop `.mcpb` extension.
 
@@ -1149,7 +1158,7 @@ Bundle `source` into a Claude Desktop `.mcpb` extension.
 * **Return type:**
   [`PublishResult`](#coact.PublishResult)
 
-### coact.publish_remote(source, `*`, dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', connector_url=None, idp_issuer=None, jwks_uri=None, audience=None, required_scopes=None, host='127.0.0.1', port=8000, transport='streamable-http', include_dockerfile=True)
+### coact.publish_remote(source, `*`, dest=None, dry_run=False, name=None, author=None, version=None, description=None, connector_url=None, idp_issuer=None, jwks_uri=None, audience=None, required_scopes=None, host='127.0.0.1', port=8000, transport='streamable-http', include_dockerfile=True)
 
 Scaffold a remote Claude connector (Streamable-HTTP MCP server + OAuth 2.1).
 
@@ -1157,6 +1166,10 @@ Scaffold a remote Claude connector (Streamable-HTTP MCP server + OAuth 2.1).
 The OAuth parameters describe the **managed IdP** that issues tokens and *this*
 server’s public identity; when omitted, placeholder values + a loud warning are
 emitted so the scaffold is still useful (fill them in before going public).
+
+The packages that hold the tools go along (see [`coact.shipped_code`](coact.shipped_code.html.md#module-coact.shipped_code)): an
+installed release as a line of `requirements.txt`, code of your own as a copy
+under `packages/`.
 
 ```pycon
 >>> res = publish_remote(['os.path:basename'], name='paths', dry_run=True)
@@ -1437,6 +1450,7 @@ spelling, `model`/`memory` enums, `mcp` entry shape, and that
 | [`scaffold`](coact.scaffold.html.md#module-coact.scaffold)               | Scaffold a *starter* multi-agent shim — the one topology-adjacent thing coact emits.                                             |
 | [`schema`](coact.schema.html.md#module-coact.schema)                   | JSON Schema resolution — turn a `module:Name` ref into a canonical schema.                                                       |
 | [`session_options`](coact.session_options.html.md#module-coact.session_options) | What a session of an agent definition may do, stated as Agent SDK options.                                                       |
+| [`shipped_code`](coact.shipped_code.html.md#module-coact.shipped_code)       | What a published server needs of the code its tools live in.                                                                     |
 | [`stores`](coact.stores.html.md#module-coact.stores)                   | Mapping facades over agent definitions on disk.                                                                                  |
 | [`synthesis`](coact.synthesis.html.md#module-coact.synthesis)             | Persona & return-contract synthesis — the two real "extras" of a skill→agent lift.                                               |
 | [`util`](coact.util.html.md#module-coact.util)                       | Pure helpers for coact with no internal coact imports.                                                                           |

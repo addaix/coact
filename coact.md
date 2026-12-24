@@ -1,4 +1,4 @@
-> built 2026-12-24 12:47 UTC from fb1fddb (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-24 13:21 UTC from 4fa286b (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -107,7 +107,7 @@ publish_remote(
 # → out/my-conn-connector/  (server/app.py + connector_config.json + DEPLOY.md + …)
 ```
 
-The scaffold is an OAuth 2.1 **resource server** (validates a managed IdP’s audience-bound JWTs; never issues tokens) built by [`py2mcp`](https://github.com/i2mint/py2mcp)’s `http.mk_http_app`; coact writes the deploy packaging, py2mcp/FastMCP serves the MCP. Follow the generated `DEPLOY.md`. Claude Code plugins, ChatGPT Apps, and Gemini are further planned targets on the same open-closed registry. Background: [`misc/docs/CHATBOT_INTEGRATION_LANDSCAPE.md`]().
+The scaffold is an OAuth 2.1 **resource server** (validates a managed IdP’s audience-bound JWTs; never issues tokens) built by [`py2mcp`](https://github.com/i2mint/py2mcp)’s `http.mk_http_app`; coact writes the deploy packaging, py2mcp/FastMCP serves the MCP. The package that holds the tools goes along: an installed release as a line of `requirements.txt`, local code as a copy under `packages/`. Follow the generated `DEPLOY.md`. Claude Code plugins, ChatGPT Apps, and Gemini are further planned targets on the same open-closed registry. Background: [`misc/docs/CHATBOT_INTEGRATION_LANDSCAPE.md`]().
 
 There are two ways to get an `IntegrationSpec`. The **mechanical** ingress above (refs / callables / skills) uses **no LLM**. The **opt-in** ingress refines a natural-language description into a *draft* spec — proposed tools with inferred input schemas — routing generation through [`aix`](https://github.com/thorwhalen/aix) (multi-provider) via [`oa`](https://github.com/thorwhalen/oa):
 
@@ -1255,7 +1255,7 @@ True
 * **Return type:**
   [`AgentDefinition`](_autosummary/coact.base.html.md#coact.base.AgentDefinition)
 
-### coact.integration_spec_from(source, `*`, name=None, description='', version='0.1.0', author=None)
+### coact.integration_spec_from(source, `*`, name=None, description=None, version=None, author=None)
 
 Coerce a capability source into an [`IntegrationSpec`](_autosummary/coact.html.md#coact.IntegrationSpec).
 
@@ -1265,11 +1265,20 @@ Accepts (and flattens lists of): a prebuilt [`IntegrationSpec`](_autosummary/coa
 `coact: mcp:` block. The resulting `name` is kebab-cased so it is a safe,
 machine-readable bundle identifier.
 
+`name`, `description`, `version` and `author` say what the spec is to carry.
+Those not given (`None`) stay as a prebuilt spec has them, and take the defaults of
+[`IntegrationSpec`](_autosummary/coact.html.md#coact.IntegrationSpec) for any other source. A spec passed in is never changed: with
+something to set, a copy is returned.
+
 ```pycon
 >>> integration_spec_from(['os.path:basename'], name='paths').tools
 ['os.path:basename']
 >>> integration_spec_from('os.path:basename', name='My Tools').name
 'my-tools'
+>>> spec = IntegrationSpec(name='paths', tools=['os.path:basename'], version='2.0')
+>>> copy = integration_spec_from(spec, name='My Tools')
+>>> copy.name, copy.version, spec.name
+('my-tools', '2.0', 'paths')
 ```
 
 * **Return type:**
@@ -1411,7 +1420,7 @@ keyword arguments.
 * **Return type:**
   [`PublishResult`](_autosummary/coact.html.md#coact.PublishResult)
 
-### coact.publish_mcpb(source, `*`, dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', python_command='python', manifest_version='0.3')
+### coact.publish_mcpb(source, `*`, dest=None, dry_run=False, name=None, author=None, version=None, description=None, python_command='python', manifest_version='0.3')
 
 Bundle `source` into a Claude Desktop `.mcpb` extension.
 
@@ -1424,7 +1433,7 @@ Bundle `source` into a Claude Desktop `.mcpb` extension.
 * **Return type:**
   [`PublishResult`](_autosummary/coact.html.md#coact.PublishResult)
 
-### coact.publish_remote(source, `*`, dest=None, dry_run=False, name=None, author=None, version='0.1.0', description='', connector_url=None, idp_issuer=None, jwks_uri=None, audience=None, required_scopes=None, host='127.0.0.1', port=8000, transport='streamable-http', include_dockerfile=True)
+### coact.publish_remote(source, `*`, dest=None, dry_run=False, name=None, author=None, version=None, description=None, connector_url=None, idp_issuer=None, jwks_uri=None, audience=None, required_scopes=None, host='127.0.0.1', port=8000, transport='streamable-http', include_dockerfile=True)
 
 Scaffold a remote Claude connector (Streamable-HTTP MCP server + OAuth 2.1).
 
@@ -1432,6 +1441,10 @@ Scaffold a remote Claude connector (Streamable-HTTP MCP server + OAuth 2.1).
 The OAuth parameters describe the **managed IdP** that issues tokens and *this*
 server’s public identity; when omitted, placeholder values + a loud warning are
 emitted so the scaffold is still useful (fill them in before going public).
+
+The packages that hold the tools go along (see [`coact.shipped_code`](_autosummary/coact.shipped_code.html.md#module-coact.shipped_code)): an
+installed release as a line of `requirements.txt`, code of your own as a copy
+under `packages/`.
 
 ```pycon
 >>> res = publish_remote(['os.path:basename'], name='paths', dry_run=True)
@@ -1712,6 +1725,7 @@ spelling, `model`/`memory` enums, `mcp` entry shape, and that
 | [`scaffold`](_autosummary/coact.scaffold.html.md#module-coact.scaffold)               | Scaffold a *starter* multi-agent shim — the one topology-adjacent thing coact emits.                                             |
 | [`schema`](_autosummary/coact.schema.html.md#module-coact.schema)                   | JSON Schema resolution — turn a `module:Name` ref into a canonical schema.                                                       |
 | [`session_options`](_autosummary/coact.session_options.html.md#module-coact.session_options) | What a session of an agent definition may do, stated as Agent SDK options.                                                       |
+| [`shipped_code`](_autosummary/coact.shipped_code.html.md#module-coact.shipped_code)       | What a published server needs of the code its tools live in.                                                                     |
 | [`stores`](_autosummary/coact.stores.html.md#module-coact.stores)                   | Mapping facades over agent definitions on disk.                                                                                  |
 | [`synthesis`](_autosummary/coact.synthesis.html.md#module-coact.synthesis)             | Persona & return-contract synthesis — the two real "extras" of a skill→agent lift.                                               |
 | [`util`](_autosummary/coact.util.html.md#module-coact.util)                       | Pure helpers for coact with no internal coact imports.                                                                           |
@@ -2486,7 +2500,7 @@ True when a `module:function` handler backs this tool (so it can run).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### coact.integration.integration_spec_from(source, `*`, name=None, description='', version='0.1.0', author=None)
+### coact.integration.integration_spec_from(source, `*`, name=None, description=None, version=None, author=None)
 
 Coerce a capability source into an [`IntegrationSpec`](_autosummary/coact.integration.html.md#coact.integration.IntegrationSpec).
 
@@ -2496,11 +2510,20 @@ Accepts (and flattens lists of): a prebuilt [`IntegrationSpec`](_autosummary/coa
 `coact: mcp:` block. The resulting `name` is kebab-cased so it is a safe,
 machine-readable bundle identifier.
 
+`name`, `description`, `version` and `author` say what the spec is to carry.
+Those not given (`None`) stay as a prebuilt spec has them, and take the defaults of
+[`IntegrationSpec`](_autosummary/coact.integration.html.md#coact.integration.IntegrationSpec) for any other source. A spec passed in is never changed: with
+something to set, a copy is returned.
+
 ```pycon
 >>> integration_spec_from(['os.path:basename'], name='paths').tools
 ['os.path:basename']
 >>> integration_spec_from('os.path:basename', name='My Tools').name
 'my-tools'
+>>> spec = IntegrationSpec(name='paths', tools=['os.path:basename'], version='2.0')
+>>> copy = integration_spec_from(spec, name='My Tools')
+>>> copy.name, copy.version, spec.name
+('my-tools', '2.0', 'paths')
 ```
 
 * **Return type:**
@@ -2746,7 +2769,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'NotebookRead', 'Read', 'WebSearch', 'Grep', 'WebFetch', 'Glob'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Grep', 'Glob', 'WebSearch', 'NotebookRead', 'Read', 'WebFetch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3093,6 +3116,116 @@ exist in it (plus `Skill` when the definition names skills).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+
+# _autosummary/coact.shipped_code.html.md
+
+# coact.shipped_code
+
+What a published server needs of the code its tools live in.
+
+A scaffold names its tools as `'module:function'` refs, which the machine that runs it
+must be able to import. [`plan_code()`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.plan_code) says, for each top-level module of the refs, how
+it gets there:
+
+- part of the standard library: nothing to do;
+- an installed release: a line for `requirements.txt`;
+- code of your own (an editable install, a folder on the path, a single file): a copy
+  under [`CODE_DIR`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.CODE_DIR). All modules its distribution lists go along (of one that lists
+  none, the packages and `.py` modules beside the code are named in a warning, except
+  tests, docs, scripts and the like), and so do the dependencies it declares: as
+  requirements, or as copies when they are editable too;
+- not found: a warning.
+
+The plan lists every file, so a dry run says what a real one does; [`copy_code()`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.copy_code) makes
+the copies. Nothing is imported on the way.
+
+### Module Attributes
+
+| [`CODE_DIR`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.CODE_DIR)   | The folder of a scaffold that holds the copies.         |
+|-------------------------------------------------------------|---------------------------------------------------------|
+| [`WRITTEN`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.WRITTEN)    | the names a publish wrote, which the next one replaces. |
+| [`RESERVED`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.RESERVED)   | Top-level names that the scaffold itself uses.          |
+
+### Functions
+
+| [`check_free`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.check_free)(plan, dest)   | Raise when a copy has the name of something that no publish put there.   |
+|---------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| [`copy_code`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.copy_code)(plan, dest)    | Make the copies of `plan` in `dest / CODE_DIR`.                          |
+| [`plan_code`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.plan_code)(refs)          | The requirements and the copies that make `refs` importable elsewhere.   |
+
+### Classes
+
+| [`CodePlan`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.CodePlan)([requirements, copies, warnings, ...])   | How the code behind some refs reaches the server: see [`plan_code()`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.plan_code).   |
+|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+
+### coact.shipped_code.CODE_DIR *= 'packages'*
+
+The folder of a scaffold that holds the copies.
+
+### *class* coact.shipped_code.CodePlan(requirements=list(), copies=dict(), warnings=list(), look_at=list())
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+How the code behind some refs reaches the server: see [`plan_code()`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.plan_code).
+
+#### copies *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]*
+
+The files to copy, by their path under [`CODE_DIR`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.CODE_DIR).
+
+#### look_at *: [list](https://docs.python.org/3/builtins/stdtypes.html#list)[[str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
+
+The copies that are not Python source, to look at before they are deployed.
+
+#### modules()
+
+What is copied: each top-level name with its number of files.
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`int`](https://docs.python.org/3/builtins/functions.html#int)]
+
+### coact.shipped_code.RESERVED *= {'server'}*
+
+Top-level names that the scaffold itself uses.
+
+### coact.shipped_code.WRITTEN *= '.written-by-coact.json'*
+
+the names a publish wrote, which the next one replaces.
+
+* **Type:**
+  Beside the copies
+
+### coact.shipped_code.check_free(plan, dest)
+
+Raise when a copy has the name of something that no publish put there.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### coact.shipped_code.copy_code(plan, dest)
+
+Make the copies of `plan` in `dest / CODE_DIR`.
+
+They replace what an earlier publish wrote there, also when the plan has none. What
+somebody else put there stays; see [`check_free()`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.check_free). After a failure
+all is as it was, or the error names the folder that holds the earlier copies.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### coact.shipped_code.plan_code(refs)
+
+The requirements and the copies that make `refs` importable elsewhere.
+
+```pycon
+>>> plan_code(['os.path:basename'])
+CodePlan(requirements=[], copies={}, warnings=[], look_at=[])
+>>> plan_code(['no_such_module_here:f']).warnings[0]
+"'no_such_module_here' was not found: add what provides it to requirements.txt"
+```
+
+* **Return type:**
+  [`CodePlan`](_autosummary/coact.shipped_code.html.md#coact.shipped_code.CodePlan)
 
 
 # _autosummary/coact.stores.html.md
@@ -3575,7 +3708,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 12:47 UTC** from commit fb1fddb on branch main, for **coact 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:21 UTC** from commit 4fa286b on branch main, for **coact 0.0.5** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3584,7 +3717,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | fb1fddb4da6165c2e012705c43e3001dcf51f35e |
+| Commit              | 4fa286b0e179920d05817f09609df4441f8cf938 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3595,9 +3728,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/coact                                                                  |
-| Run          | 51587729259                                                                   |
+| Run          | 51593326654                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | fb1fddb4da6165c2e012705c43e3001dcf51f35e (in the history of the built commit) |
+| Event commit | 4fa286b0e179920d05817f09609df4441f8cf938 (in the history of the built commit) |
 
 ## Tools
 
@@ -3628,7 +3761,7 @@ Latest release: 0.0.5, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout fb1fddb4da6165c2e012705c43e3001dcf51f35e
+git checkout 4fa286b0e179920d05817f09609df4441f8cf938
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
