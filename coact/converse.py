@@ -237,11 +237,13 @@ ROUTING_VARS = (
     "CLAUDE_CODE_USE_MANTLE",
     "CLAUDE_CODE_USE_ANTHROPIC_AWS",
     "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD",
+    "CLAUDE_CODE_USE_GATEWAY",
 )
 
 
 #: What a session reports as its key source when it holds no key (``oauth`` is the older
-#: word). It says nothing of a provider route: :data:`ROUTING_VARS` are blanked for that.
+#: word). It says nothing of a provider route: :data:`ROUTING_VARS` are blanked for that,
+#: which does not reach a route that the ``env`` of the user's own settings sets.
 #: Any other source (a variable, an ``apiKeyHelper`` of the settings, a key saved by a
 #: Console login) is a key of an API account.
 LOGIN_KEY_SOURCES = ("none", "oauth")
@@ -619,6 +621,7 @@ class SdkConversation:
 
     async def _stop_client(self) -> None:
         """Interrupt the turn under way, then forget the client: it may not go on."""
+        self._call = None  # no host tool runs for it any more
         try:
             await asyncio.wait_for(self._client.interrupt(), DRAIN_TIMEOUT_S)
         except Exception:  # it is being thrown away
