@@ -1,4 +1,4 @@
-> built 2026-12-24 05:19 UTC from 53609e0 (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-24 12:28 UTC from e1be3e3 (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -2745,7 +2745,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'NotebookRead', 'Read', 'WebFetch', 'Glob', 'Grep', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Glob', 'Read', 'NotebookRead', 'Grep', 'WebSearch', 'WebFetch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3574,7 +3574,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 05:19 UTC** from commit 53609e0 on branch main, for **coact 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-24 12:28 UTC** from commit e1be3e3 on branch main, for **coact 0.0.5** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3583,7 +3583,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 53609e0d2552e4e80da20dd542e939ff03376684 |
+| Commit              | e1be3e33c558a396eb57c913950df384d69ceffd |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3594,9 +3594,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/coact                                                                  |
-| Run          | 51516475937                                                                   |
+| Run          | 51584766416                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 53609e0d2552e4e80da20dd542e939ff03376684 (in the history of the built commit) |
+| Event commit | e1be3e33c558a396eb57c913950df384d69ceffd (in the history of the built commit) |
 
 ## Tools
 
@@ -3627,7 +3627,7 @@ Latest release: 0.0.5, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout 53609e0d2552e4e80da20dd542e939ff03376684
+git checkout e1be3e33c558a396eb57c913950df384d69ceffd
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
