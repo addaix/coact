@@ -182,7 +182,7 @@ class RunnableCrewAIAgent(RunnableChoices):
             if not isinstance(raw_text, str):
                 raw_text = str(result)
             if has_schema:
-                parsed = _try_json(raw_text)
+                parsed = _try_json(raw_text, objects_only=self._wants_object())
                 artifact = parsed if parsed is not None else raw_text
             else:
                 artifact = raw_text

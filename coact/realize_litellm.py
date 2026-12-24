@@ -112,7 +112,9 @@ class RunnableLLMAgent(RunnableChoices):
             completion, kwargs
         )
         has_schema = bool(self.agent_def.returns.schema())
-        artifact = _extract_litellm_artifact(raw, has_schema=has_schema)
+        artifact = _extract_litellm_artifact(
+            raw, has_schema=has_schema, objects_only=self._wants_object()
+        )
         info = {
             "agent": self.agent_def.name,
             "model": kwargs["model"],
@@ -159,13 +161,15 @@ def _default_litellm_completion(**kwargs: Any) -> Any:
     return completion(**kwargs)
 
 
-def _extract_litellm_artifact(raw: Any, *, has_schema: bool) -> Any:
+def _extract_litellm_artifact(
+    raw: Any, *, has_schema: bool, objects_only: bool = False
+) -> Any:
     """Pull the assistant content from an OpenAI-style response; JSON-parse if structured."""
     content = _litellm_content(raw)
     if content is None:
         return raw
     if has_schema:
-        parsed = _try_json(content)
+        parsed = _try_json(content, objects_only=objects_only)
         if parsed is not None:
             return parsed
     return content

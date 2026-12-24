@@ -60,6 +60,11 @@ from coact.util import parse_json_reply as _try_json
 DEFAULT_MODEL_MAP: dict = _selector_map(":")
 #: Used when the definition pins no model and none maps.
 DEFAULT_MODEL = DEFAULT_MODEL_MAP["inherit"]
+#: Claude models that answer a forced tool call, which ``ToolStrategy`` makes, with an
+#: error (https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools).
+NO_FORCED_TOOL_USE = tuple(
+    f"claude-{name}-{version}" for name in ("fable-5", "mythos-5") for version in (1, 2)
+) + tuple(f"claude-{name}-{v}" for name in ("opus-5", "sonnet-5") for v in (5, 6))
 
 
 @dataclass
@@ -91,7 +96,8 @@ class RunnableLLMGraphAgent(RunnableChoices):
     #: Also request native structured output (in addition to the prompt instruction).
     use_response_format: bool = True
     #: ``'auto'`` / ``'tool'`` -> ``ToolStrategy`` (safest cross-provider); ``'provider'``
-    #: -> ``ProviderStrategy`` (native provider structured output).
+    #: -> ``ProviderStrategy`` (native provider structured output). ``'auto'`` leaves a
+    #: model of :data:`NO_FORCED_TOOL_USE` to the prompt instruction alone.
     structured_strategy: str = "auto"
     _agent_cache: Any = field(default=None, init=False, repr=False)
 
@@ -122,6 +128,10 @@ class RunnableLLMGraphAgent(RunnableChoices):
         """
         schema = self.agent_def.returns.schema()
         if not schema or not self.use_response_format:
+            return None
+        if self.structured_strategy == "auto" and any(
+            name in str(self.resolve_model()) for name in NO_FORCED_TOOL_USE
+        ):
             return None
         try:
             from langchain.agents.structured_output import (
@@ -197,7 +207,7 @@ class RunnableLLMGraphAgent(RunnableChoices):
             if text is None:
                 artifact = result  # unexpected shape: surface raw (mirrors litellm)
             elif has_schema:
-                parsed = _try_json(text)
+                parsed = _try_json(text, objects_only=self._wants_object())
                 artifact = parsed if parsed is not None else text
             else:
                 artifact = text

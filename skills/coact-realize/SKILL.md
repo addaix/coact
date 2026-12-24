@@ -108,7 +108,7 @@ ways worth knowing:
   callables, so pass `tools_map={name: callable}` to bind them for a real tool-use loop.
   Unbound names surface in `info["unbound_tools"]` (langgraph) / `info["warnings"]` (crewai).
 - **Model-string form differs:** `langgraph` uses langchain **colon** form
-  (`"anthropic:claude-sonnet-4-5"`) and needs the provider's `langchain-<provider>` package;
+  (`"anthropic:claude-sonnet-5-6"`) and needs the provider's `langchain-<provider>` package;
   `litellm`/`crewai` use **slash** form (`"anthropic/claude-..."`). Override via `model_map=`.
 
 The return contract (D6) is honored natively where each framework allows and always via the

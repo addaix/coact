@@ -167,11 +167,11 @@ def first_balanced_span(s: str, opener: str = "{", closer: str = "}") -> Optiona
 def parse_json_reply(text: Any, *, objects_only: bool = False) -> Any:
     """The JSON value in an LLM's reply, or ``None`` when there is none (or no text).
 
-    Tries the whole reply, with or without a code fence around it; then the body of each
-    fence in it; then each top-level balanced ``{...}`` or ``[...]`` span, so that prose
-    with braces before the value does no harm. The first that parses wins. Of a span that
-    does not parse, or never ends, no inner part is taken: it would be a fragment.
-    ``objects_only`` passes over everything that is not a JSON object.
+    Tries the whole reply, with or without a code fence around it; then each top-level
+    ``{...}`` or ``[...]`` in it, those that open a code fence first, so that prose with
+    brackets does no harm. The first that parses wins. Of one that does not parse, or was
+    cut off, no inner part is taken: it would be a fragment. ``objects_only`` passes over
+    everything that is not a JSON object, a list of objects included.
 
     >>> parse_json_reply('Fill in {name}: {"a": 1}. Done {really}.')
     {'a': 1}
@@ -181,35 +181,44 @@ def parse_json_reply(text: Any, *, objects_only: bool = False) -> Any:
     if not isinstance(text, str):
         return None
     text = text.strip()
-    fence = r"```[\w-]*\s*(.*?)\s*```"
     whole = [text]
-    if fenced := re.fullmatch(fence, text, re.DOTALL):
-        whole.append(fenced.group(1))
-    parts = [match.group(1) for match in re.finditer(fence, text, re.DOTALL)]
-    parts.extend(_top_level_spans(text, "{" if objects_only else "{["))
+    if text.startswith("```") and text.endswith("```"):
+        body = text[3:-3]
+        whole += [body, re.sub(r"^[\w-]+", "", body)]  # without its language tag
+    fenced = {m.end() for m in re.finditer(r"```[\w-]*\s*(?=[{\[])", text)}
+    spans = sorted(_top_level_spans(text), key=lambda found: found[0] not in fenced)
     # A number or a word is an answer only when it is the whole reply.
-    for candidates, kinds in ((whole, object), (parts, (dict, list))):
-        for candidate in candidates:
-            try:
-                value = json.loads(candidate)
-            except ValueError:
-                continue
-            if isinstance(value, dict if objects_only else kinds):
-                return value
+    for candidate in [*whole, *(span for _, span in spans)]:
+        try:
+            value = json.loads(candidate)
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(value, dict) or not objects_only:
+            return value
     return None
 
 
-def _top_level_spans(s: str, openers: str) -> Iterator[str]:
-    """Each top-level balanced span of ``s`` that starts with one of ``openers``."""
-    closers = {"{": "}", "[": "]"}
-    at = 0
-    while match := re.compile(f"[{re.escape(openers)}]").search(s, at):
-        opener = match.group()
-        span = first_balanced_span(s[match.start() :], opener, closers[opener])
-        if span is None:
+#: How many brackets that are never closed a reply may have before the rest is given up.
+_MAX_UNCLOSED = 20
+
+
+def _top_level_spans(s: str) -> Iterator[tuple[int, str]]:
+    """Each top-level balanced ``{...}`` or ``[...]`` of ``s``, with where it starts.
+
+    An opener that is never closed is JSON cut off when a string, an object or a list
+    follows it, and nothing after it is taken; else it is prose, as in ``[0, 1)``."""
+    at = unclosed = 0
+    while match := re.compile(r"[{\[]").search(s, at):
+        start, opener = match.start(), match.group()
+        span = first_balanced_span(s[start:], opener, "}" if opener == "{" else "]")
+        if span is not None:
+            yield start, span
+            at = start + len(span)
+            continue
+        unclosed += 1
+        if unclosed > _MAX_UNCLOSED or re.compile(r'\s*["{\[]').match(s, start + 1):
             return
-        yield span
-        at = match.start() + len(span)
+        at = start + 1
 
 
 def import_object(ref: str) -> Any:

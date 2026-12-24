@@ -23,8 +23,6 @@ code, mirroring the D8/D13 scaffold philosophy).
 
 from __future__ import annotations
 
-import json
-import re
 from typing import Any, Callable, Optional
 
 from coact.integration import IntegrationSpec, ToolSpec

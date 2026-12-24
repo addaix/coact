@@ -17,6 +17,7 @@ from coact.realize import RealizeTarget, coerce_agents
 
 #: The ``(provider, model)`` each coact model selector stands for: the one place to edit
 #: when a provider retires a model. (Claude: https://platform.claude.com/docs/en/about-claude/model-deprecations)
+#: An organisation without data retention cannot use Opus 5.6; it passes ``model_map=``.
 SELECTOR_MODELS: dict[str, tuple[str, str]] = {
     "haiku": ("anthropic", "claude-haiku-5-5"),
     "sonnet": ("anthropic", "claude-sonnet-5-6"),
@@ -58,6 +59,10 @@ class RunnableChoices:
         if model in self.model_map:
             return self.model_map[model]
         return model or self.default_model
+
+    def _wants_object(self) -> bool:
+        """Whether the return contract asks for a JSON object, and for nothing else."""
+        return (self.agent_def.returns.schema() or {}).get("type") == "object"
 
     def _resolve_tools(self) -> tuple[list, list[str]]:
         """Split declared tool names into (bound values, unbound names) via tools_map."""

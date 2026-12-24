@@ -570,3 +570,9 @@ is load-bearing (landscape §9.3). Decisions:
 - **A tool may say it failed.** `call` returns text, or an MCP result mapping passed through, so a host can set `is_error` (or return images) without raising.
 - **No return contract.** A conversation has no single artefact; the definition's `returns` is not wired.
 - **The `claude` binary is the SDK's own by default** (`cli_path=None`): each SDK release ships the `claude` it was tested with, and an older SDK cannot parse what a newer `claude` emits.
+
+## D21 — One JSON reader for LLM replies, one model map for the framework backends
+
+- **`coact.util.parse_json_reply` replaces the separate extractors** (this supersedes the note above that merging them was rejected: the two contracts, "an object" and "any value", are its one argument, `objects_only`). It reads a reply left to right and never returns an inner part of a value that does not parse or was cut off. A backend whose return contract is an object asks for objects only, so a footnote such as `[1]` is not taken for the answer.
+- **`coact._runnable.SELECTOR_MODELS` is the one place that names models** for the `litellm`, `crewai` and `langgraph` backends; each backend spells them its own way (`provider/model`, `provider:model`).
+- **`langgraph`'s `structured_strategy="auto"` does not force a tool on the Claude models that refuse it** (`NO_FORCED_TOOL_USE`). For those the return contract rests on the prompt instruction and the parse of the reply; `"tool"` and `"provider"` do as they say.
