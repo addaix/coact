@@ -8,15 +8,16 @@ provider). Kept dependency-free so every other coact module can import it.
 
 ### Functions
 
-| [`agent_filename`](#coact.util.agent_filename)(name)                     | Return the safe `<name>.md` filename for an agent, rejecting unsafe names.            |
-|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| [`as_name_list`](#coact.util.as_name_list)(value)                      | A frontmatter list of names or tool rules: text becomes a list, the rest is as given. |
-| [`check_requirements`](#coact.util.check_requirements)(modules, \*, feature) | Verify optional dependencies are importable, else raise an actionable error.          |
-| [`first_balanced_span`](#coact.util.first_balanced_span)(s[, opener, closer]) | Return the first depth-balanced `opener…closer` substring of `s`.                     |
-| [`import_object`](#coact.util.import_object)(ref)                       | Resolve a `'module.path:attr'` or `'module.path.attr'` reference.                     |
-| [`safe_filename`](#coact.util.safe_filename)(name, \*[, suffix, kind])  | Return `f"{name}{suffix}"` after rejecting unsafe, path-bearing names.                |
-| [`to_kebab_case`](#coact.util.to_kebab_case)(name)                      | Convert CamelCase / snake_case / spaces to kebab-case.                                |
-| [`to_snake_case`](#coact.util.to_snake_case)(name)                      | Convert CamelCase / kebab-case / spaces to snake_case.                                |
+| [`agent_filename`](#coact.util.agent_filename)(name)                            | Return the safe `<name>.md` filename for an agent, rejecting unsafe names.            |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`as_name_list`](#coact.util.as_name_list)(value)                             | A frontmatter list of names or tool rules: text becomes a list, the rest is as given. |
+| [`check_requirements`](#coact.util.check_requirements)(modules, \*, feature)        | Verify optional dependencies are importable, else raise an actionable error.          |
+| [`first_balanced_span`](#coact.util.first_balanced_span)(s[, opener, closer, start]) | Return the first depth-balanced `opener…closer` substring of `s` (from `start` on).   |
+| [`import_object`](#coact.util.import_object)(ref)                              | Resolve a `'module.path:attr'` or `'module.path.attr'` reference.                     |
+| [`parse_json_reply`](#coact.util.parse_json_reply)(text, \*[, objects_only])      | The JSON value in an LLM's reply, or `None` when there is none (or no text).          |
+| [`safe_filename`](#coact.util.safe_filename)(name, \*[, suffix, kind])         | Return `f"{name}{suffix}"` after rejecting unsafe, path-bearing names.                |
+| [`to_kebab_case`](#coact.util.to_kebab_case)(name)                             | Convert CamelCase / snake_case / spaces to kebab-case.                                |
+| [`to_snake_case`](#coact.util.to_snake_case)(name)                             | Convert CamelCase / kebab-case / spaces to snake_case.                                |
 
 ### coact.util.agent_filename(name)
 
@@ -79,15 +80,16 @@ package-UX convention for optional backends (informative, actionable errors).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### coact.util.first_balanced_span(s, opener='{', closer='}')
+### coact.util.first_balanced_span(s, opener='{', closer='}', `*`, start=0)
 
-Return the first depth-balanced `opener…closer` substring of `s`.
+Return the first depth-balanced `opener…closer` substring of `s` (from
+`start` on).
 
 Brackets inside double-quoted JSON strings are ignored, so a valid value
 followed by prose that itself contains brackets is not over-captured (a
 greedy `opener.*closer` would run to the *last* `closer` and fail to
-parse). Returns `None` when no balanced span starts in `s`. Shared by the
-LLM-reply JSON extractors ([`coact.llm`](coact.llm.html.md#module-coact.llm), [`coact.realize_litellm`](coact.html.md#coact.realize_litellm)).
+parse). Returns `None` when no balanced span starts in `s`. Used by
+[`parse_json_reply()`](#coact.util.parse_json_reply).
 
 ```pycon
 >>> first_balanced_span('Result: {"a": 1}. Note: {braces}.')
@@ -113,6 +115,31 @@ last dot for the dotted form.
 <function dumps at ...>
 >>> import_object('os.path.join')
 <function join at ...>
+```
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+### coact.util.parse_json_reply(text, `*`, objects_only=False)
+
+The JSON value in an LLM’s reply, or `None` when there is none (or no text).
+
+Tries the whole reply, with or without a code fence around it; then each top-level
+`{...}` or `[...]` in it: one that the reply starts with, those that open a code
+fence, the others. The first that parses wins. `objects_only` passes over everything
+that is not a JSON object, a list of objects included.
+
+No inner part is taken of one that does not parse or was cut off, since it would be a
+fragment. What looks like prose is the limit of that: after `[0, `` or ``{a: ``, never
+closed, reading goes on, and a fence at the start of a line is read even inside a
+broken value. The other way round, after a lone ``{"` in prose only an answer in such
+a fence is found.
+
+```pycon
+>>> parse_json_reply('Fill in {name}: {"a": 1}. Done {really}.')
+{'a': 1}
+>>> parse_json_reply('[1, 2]'), parse_json_reply('[1, 2]', objects_only=True)
+([1, 2], None)
 ```
 
 * **Return type:**

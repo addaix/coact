@@ -202,322 +202,279 @@
 </span><span id="line-23">
 </span><span id="line-24"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span id="line-25">
-</span><span id="line-26"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-</span><span id="line-27"><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-</span><span id="line-28"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span>
-</span><span id="line-29">
-</span><span id="line-30"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.integration</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntegrationSpec</span><span class="p">,</span> <span class="n">ToolSpec</span>
-</span><span id="line-31"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_requirements</span><span class="p">,</span> <span class="n">first_balanced_span</span><span class="p">,</span> <span class="n">to_kebab_case</span>
+</span><span id="line-26"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Optional</span>
+</span><span id="line-27">
+</span><span id="line-28"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.integration</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntegrationSpec</span><span class="p">,</span> <span class="n">ToolSpec</span>
+</span><span id="line-29"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_requirements</span><span class="p">,</span> <span class="n">parse_json_reply</span><span class="p">,</span> <span class="n">to_kebab_case</span>
+</span><span id="line-30">
+</span><span id="line-31"><span class="n">LLMPromptFunc</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>
 </span><span id="line-32">
-</span><span id="line-33"><span class="n">LLMPromptFunc</span> <span class="o">=</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>
-</span><span id="line-34">
-</span><span id="line-35"><span class="c1">#: The default integration-authoring prompt. A single ``{description}`` placeholder</span>
-</span><span id="line-36"><span class="c1">#: (no other ``{}`` — the JSON shape is described in prose so ``oa``'s</span>
-</span><span id="line-37"><span class="c1">#: ``str.format`` embodier sees exactly one field).</span>
-</span><span id="line-38"><span class="n">_INTEGRATION_AUTHORING_TEMPLATE</span> <span class="o">=</span> <span class="s2">"""</span><span class="se">\</span>
-</span><span id="line-39"><span class="s2">You are an expert architect of AI-chatbot integrations (MCP servers).</span>
-</span><span id="line-40">
-</span><span id="line-41"><span class="s2">Turn the natural-language description below into a structured plan for an</span>
-</span><span id="line-42"><span class="s2">integration that exposes a small set of well-designed tools.</span>
-</span><span id="line-43">
-</span><span id="line-44"><span class="s2">Respond with ONLY a single JSON object (no prose, no markdown fences). The JSON</span>
-</span><span id="line-45"><span class="s2">object must have exactly these keys:</span>
-</span><span id="line-46"><span class="s2">- "name": a short kebab-case name for the integration (string).</span>
-</span><span id="line-47"><span class="s2">- "description": one sentence summarizing what the integration does (string).</span>
-</span><span id="line-48"><span class="s2">- "tools": an array of tool objects. Each tool object has:</span>
-</span><span id="line-49"><span class="s2">    - "name": a snake_case verb_noun tool name (for example get_weather), string.</span>
-</span><span id="line-50"><span class="s2">    - "description": what the tool does, when to use it, and key boundaries or</span>
-</span><span id="line-51"><span class="s2">      examples. Tool naming and description quality dominate reliability — make</span>
-</span><span id="line-52"><span class="s2">      each one precise and unambiguous (string).</span>
-</span><span id="line-53"><span class="s2">    - "input_schema": a JSON Schema (draft 2020-12) describing the tool's input —</span>
-</span><span id="line-54"><span class="s2">      type object, a properties map, and a required list where appropriate.</span>
-</span><span id="line-55"><span class="s2">    - "handler": a "module:function" reference ONLY if the description explicitly</span>
-</span><span id="line-56"><span class="s2">      names existing importable code for this tool; otherwise null.</span>
-</span><span id="line-57"><span class="s2">- "resources": an array of short names for readable data resources (or empty).</span>
-</span><span id="line-58"><span class="s2">- "prompts": an array of short names for templated workflows (or empty).</span>
-</span><span id="line-59">
-</span><span id="line-60"><span class="s2">Design guidance:</span>
-</span><span id="line-61"><span class="s2">- Prefer a few well-named, task-aligned tools over many overlapping ones.</span>
-</span><span id="line-62"><span class="s2">- Keep input schemas minimal and typed; mark genuinely-required fields required.</span>
-</span><span id="line-63">
-</span><span id="line-64"><span class="s2">Natural-language description of the desired integration:</span>
-</span><span id="line-65"><span class="si">{description}</span>
-</span><span id="line-66"><span class="s2">"""</span>
-</span><span id="line-67">
-</span><span id="line-68"><span class="c1">#: Per-target authoring-prompt library. coact owns these templates as the SSOT</span>
-</span><span id="line-69"><span class="c1">#: (one entry per publish target — extend as targets land). ``pyrompt`` is the</span>
-</span><span id="line-70"><span class="c1">#: recommended place to *manage and iterate* on authoring prompts; load one there</span>
-</span><span id="line-71"><span class="c1">#: and pass it via ``prompt_template=`` to override the default used here.</span>
-</span><span id="line-72"><span class="n">DFLT_AUTHORING_PROMPTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-73">    <span class="s2">"integration"</span><span class="p">:</span> <span class="n">_INTEGRATION_AUTHORING_TEMPLATE</span><span class="p">,</span>
-</span><span id="line-74"><span class="p">}</span>
-</span><span id="line-75">
-</span><span id="line-76">
+</span><span id="line-33"><span class="c1">#: The default integration-authoring prompt. A single ``{description}`` placeholder</span>
+</span><span id="line-34"><span class="c1">#: (no other ``{}`` — the JSON shape is described in prose so ``oa``'s</span>
+</span><span id="line-35"><span class="c1">#: ``str.format`` embodier sees exactly one field).</span>
+</span><span id="line-36"><span class="n">_INTEGRATION_AUTHORING_TEMPLATE</span> <span class="o">=</span> <span class="s2">"""</span><span class="se">\</span>
+</span><span id="line-37"><span class="s2">You are an expert architect of AI-chatbot integrations (MCP servers).</span>
+</span><span id="line-38">
+</span><span id="line-39"><span class="s2">Turn the natural-language description below into a structured plan for an</span>
+</span><span id="line-40"><span class="s2">integration that exposes a small set of well-designed tools.</span>
+</span><span id="line-41">
+</span><span id="line-42"><span class="s2">Respond with ONLY a single JSON object (no prose, no markdown fences). The JSON</span>
+</span><span id="line-43"><span class="s2">object must have exactly these keys:</span>
+</span><span id="line-44"><span class="s2">- "name": a short kebab-case name for the integration (string).</span>
+</span><span id="line-45"><span class="s2">- "description": one sentence summarizing what the integration does (string).</span>
+</span><span id="line-46"><span class="s2">- "tools": an array of tool objects. Each tool object has:</span>
+</span><span id="line-47"><span class="s2">    - "name": a snake_case verb_noun tool name (for example get_weather), string.</span>
+</span><span id="line-48"><span class="s2">    - "description": what the tool does, when to use it, and key boundaries or</span>
+</span><span id="line-49"><span class="s2">      examples. Tool naming and description quality dominate reliability — make</span>
+</span><span id="line-50"><span class="s2">      each one precise and unambiguous (string).</span>
+</span><span id="line-51"><span class="s2">    - "input_schema": a JSON Schema (draft 2020-12) describing the tool's input —</span>
+</span><span id="line-52"><span class="s2">      type object, a properties map, and a required list where appropriate.</span>
+</span><span id="line-53"><span class="s2">    - "handler": a "module:function" reference ONLY if the description explicitly</span>
+</span><span id="line-54"><span class="s2">      names existing importable code for this tool; otherwise null.</span>
+</span><span id="line-55"><span class="s2">- "resources": an array of short names for readable data resources (or empty).</span>
+</span><span id="line-56"><span class="s2">- "prompts": an array of short names for templated workflows (or empty).</span>
+</span><span id="line-57">
+</span><span id="line-58"><span class="s2">Design guidance:</span>
+</span><span id="line-59"><span class="s2">- Prefer a few well-named, task-aligned tools over many overlapping ones.</span>
+</span><span id="line-60"><span class="s2">- Keep input schemas minimal and typed; mark genuinely-required fields required.</span>
+</span><span id="line-61">
+</span><span id="line-62"><span class="s2">Natural-language description of the desired integration:</span>
+</span><span id="line-63"><span class="si">{description}</span>
+</span><span id="line-64"><span class="s2">"""</span>
+</span><span id="line-65">
+</span><span id="line-66"><span class="c1">#: Per-target authoring-prompt library. coact owns these templates as the SSOT</span>
+</span><span id="line-67"><span class="c1">#: (one entry per publish target — extend as targets land). ``pyrompt`` is the</span>
+</span><span id="line-68"><span class="c1">#: recommended place to *manage and iterate* on authoring prompts; load one there</span>
+</span><span id="line-69"><span class="c1">#: and pass it via ``prompt_template=`` to override the default used here.</span>
+</span><span id="line-70"><span class="n">DFLT_AUTHORING_PROMPTS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-71">    <span class="s2">"integration"</span><span class="p">:</span> <span class="n">_INTEGRATION_AUTHORING_TEMPLATE</span><span class="p">,</span>
+</span><span id="line-72"><span class="p">}</span>
+</span><span id="line-73">
+</span><span id="line-74">
 <div class="viewcode-block" id="integration_spec_from_description">
 <a class="viewcode-back" href="../../_autosummary/coact.nl_ingress.html#coact.integration_spec_from_description">[docs]</a>
-</span><span id="line-77"><span class="k">def</span><span class="w"> </span><span class="nf">integration_spec_from_description</span><span class="p">(</span>
-</span><span id="line-78">    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-79">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-80">    <span class="n">llm</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-81">    <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-82">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-83">    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"0.1.0"</span><span class="p">,</span>
-</span><span id="line-84">    <span class="n">author</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-85">    <span class="n">prompt_template</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-86">    <span class="n">infer_tool_schemas</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="line-87"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntegrationSpec</span><span class="p">:</span>
-</span><span id="line-88"><span class="w">    </span><span class="sd">"""Refine a natural-language ``description`` into a **draft** IntegrationSpec.</span>
-</span><span id="line-89">
-</span><span id="line-90"><span class="sd">    The opt-in LLM ingress (DECISIONS D10): generation is routed through ``aix``</span>
-</span><span id="line-91"><span class="sd">    (provider-agnostic) by default, via ``oa``'s prompt-as-function machinery.</span>
-</span><span id="line-92">
-</span><span id="line-93"><span class="sd">    Args:</span>
-</span><span id="line-94"><span class="sd">        description: What the integration should do, in plain language.</span>
-</span><span id="line-95"><span class="sd">        llm: The LLM backend. ``None`` → ``aix.chat`` (the default, multi-provider);</span>
-</span><span id="line-96"><span class="sd">            a ``callable(prompt, **kwargs) -&gt; str`` is used as-is (handy for tests);</span>
-</span><span id="line-97"><span class="sd">            a ``str`` is treated as a model name passed to ``aix.chat``.</span>
-</span><span id="line-98"><span class="sd">        model: Explicit model id (overrides a model-name ``llm``); ``None`` lets the</span>
-</span><span id="line-99"><span class="sd">            backend resolve its own configured default.</span>
-</span><span id="line-100"><span class="sd">        name: Force the integration name (else the model proposes one). Kebab-cased.</span>
-</span><span id="line-101"><span class="sd">        version: Spec version string.</span>
-</span><span id="line-102"><span class="sd">        author: Optional author name recorded on the spec.</span>
-</span><span id="line-103"><span class="sd">        prompt_template: Override the authoring prompt (e.g. one managed in</span>
-</span><span id="line-104"><span class="sd">            ``pyrompt``). Must contain a single ``{description}`` placeholder.</span>
-</span><span id="line-105"><span class="sd">        infer_tool_schemas: When a proposed tool lacks an ``input_schema``, infer</span>
-</span><span id="line-106"><span class="sd">            one from its description via ``oa.infer_schema_from_verbal_description``</span>
-</span><span id="line-107"><span class="sd">            (aix-backed). Best-effort — failures leave the schema ``None``.</span>
-</span><span id="line-108">
-</span><span id="line-109"><span class="sd">    Returns:</span>
-</span><span id="line-110"><span class="sd">        An :class:`~coact.integration.IntegrationSpec` whose ``tool_specs`` hold the</span>
-</span><span id="line-111"><span class="sd">        proposed tools. Tools the description bound to existing code become runnable</span>
-</span><span id="line-112"><span class="sd">        refs (``spec.runnable_refs()``); the rest are design drafts to bind later.</span>
+</span><span id="line-75"><span class="k">def</span><span class="w"> </span><span class="nf">integration_spec_from_description</span><span class="p">(</span>
+</span><span id="line-76">    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-77">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-78">    <span class="n">llm</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-79">    <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-80">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-81">    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"0.1.0"</span><span class="p">,</span>
+</span><span id="line-82">    <span class="n">author</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-83">    <span class="n">prompt_template</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-84">    <span class="n">infer_tool_schemas</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="line-85"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntegrationSpec</span><span class="p">:</span>
+</span><span id="line-86"><span class="w">    </span><span class="sd">"""Refine a natural-language ``description`` into a **draft** IntegrationSpec.</span>
+</span><span id="line-87">
+</span><span id="line-88"><span class="sd">    The opt-in LLM ingress (DECISIONS D10): generation is routed through ``aix``</span>
+</span><span id="line-89"><span class="sd">    (provider-agnostic) by default, via ``oa``'s prompt-as-function machinery.</span>
+</span><span id="line-90">
+</span><span id="line-91"><span class="sd">    Args:</span>
+</span><span id="line-92"><span class="sd">        description: What the integration should do, in plain language.</span>
+</span><span id="line-93"><span class="sd">        llm: The LLM backend. ``None`` → ``aix.chat`` (the default, multi-provider);</span>
+</span><span id="line-94"><span class="sd">            a ``callable(prompt, **kwargs) -&gt; str`` is used as-is (handy for tests);</span>
+</span><span id="line-95"><span class="sd">            a ``str`` is treated as a model name passed to ``aix.chat``.</span>
+</span><span id="line-96"><span class="sd">        model: Explicit model id (overrides a model-name ``llm``); ``None`` lets the</span>
+</span><span id="line-97"><span class="sd">            backend resolve its own configured default.</span>
+</span><span id="line-98"><span class="sd">        name: Force the integration name (else the model proposes one). Kebab-cased.</span>
+</span><span id="line-99"><span class="sd">        version: Spec version string.</span>
+</span><span id="line-100"><span class="sd">        author: Optional author name recorded on the spec.</span>
+</span><span id="line-101"><span class="sd">        prompt_template: Override the authoring prompt (e.g. one managed in</span>
+</span><span id="line-102"><span class="sd">            ``pyrompt``). Must contain a single ``{description}`` placeholder.</span>
+</span><span id="line-103"><span class="sd">        infer_tool_schemas: When a proposed tool lacks an ``input_schema``, infer</span>
+</span><span id="line-104"><span class="sd">            one from its description via ``oa.infer_schema_from_verbal_description``</span>
+</span><span id="line-105"><span class="sd">            (aix-backed). Best-effort — failures leave the schema ``None``.</span>
+</span><span id="line-106">
+</span><span id="line-107"><span class="sd">    Returns:</span>
+</span><span id="line-108"><span class="sd">        An :class:`~coact.integration.IntegrationSpec` whose ``tool_specs`` hold the</span>
+</span><span id="line-109"><span class="sd">        proposed tools. Tools the description bound to existing code become runnable</span>
+</span><span id="line-110"><span class="sd">        refs (``spec.runnable_refs()``); the rest are design drafts to bind later.</span>
+</span><span id="line-111">
+</span><span id="line-112"><span class="sd">    Example (offline, with an injected backend):</span>
 </span><span id="line-113">
-</span><span id="line-114"><span class="sd">    Example (offline, with an injected backend):</span>
-</span><span id="line-115">
-</span><span id="line-116"><span class="sd">    &gt;&gt;&gt; reply = (</span>
-</span><span id="line-117"><span class="sd">    ...     '{"name": "wx", "description": "weather",'</span>
-</span><span id="line-118"><span class="sd">    ...     ' "tools": [{"name": "get_weather", "description": "lookup",'</span>
-</span><span id="line-119"><span class="sd">    ...     ' "input_schema": {"type": "object", "properties": {"city":'</span>
-</span><span id="line-120"><span class="sd">    ...     ' {"type": "string"}}}, "handler": null}]}'</span>
-</span><span id="line-121"><span class="sd">    ... )</span>
-</span><span id="line-122"><span class="sd">    &gt;&gt;&gt; spec = integration_spec_from_description("a weather tool", llm=lambda p, **k: reply)</span>
-</span><span id="line-123"><span class="sd">    &gt;&gt;&gt; spec.name, [t.name for t in spec.tool_specs], spec.runnable_refs()</span>
-</span><span id="line-124"><span class="sd">    ('wx', ['get_weather'], [])</span>
-</span><span id="line-125"><span class="sd">    """</span>
-</span><span id="line-126">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">description</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">description</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-</span><span id="line-127">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"description must be a non-empty string"</span><span class="p">)</span>
-</span><span id="line-128">    <span class="c1"># `oa` is used on every path; `aix` only backs the default (None / model-name)</span>
-</span><span id="line-129">    <span class="c1"># path — an injected callable needs neither aix installed nor a provider call.</span>
-</span><span id="line-130">    <span class="n">reqs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"oa"</span><span class="p">:</span> <span class="s2">"oa"</span><span class="p">}</span>
-</span><span id="line-131">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">llm</span><span class="p">):</span>
-</span><span id="line-132">        <span class="n">reqs</span><span class="p">[</span><span class="s2">"aix"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"aix"</span>
-</span><span id="line-133">    <span class="n">check_requirements</span><span class="p">(</span><span class="n">reqs</span><span class="p">,</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"nl-ingress (NL -&gt; IntegrationSpec)"</span><span class="p">)</span>
+</span><span id="line-114"><span class="sd">    &gt;&gt;&gt; reply = (</span>
+</span><span id="line-115"><span class="sd">    ...     '{"name": "wx", "description": "weather",'</span>
+</span><span id="line-116"><span class="sd">    ...     ' "tools": [{"name": "get_weather", "description": "lookup",'</span>
+</span><span id="line-117"><span class="sd">    ...     ' "input_schema": {"type": "object", "properties": {"city":'</span>
+</span><span id="line-118"><span class="sd">    ...     ' {"type": "string"}}}, "handler": null}]}'</span>
+</span><span id="line-119"><span class="sd">    ... )</span>
+</span><span id="line-120"><span class="sd">    &gt;&gt;&gt; spec = integration_spec_from_description("a weather tool", llm=lambda p, **k: reply)</span>
+</span><span id="line-121"><span class="sd">    &gt;&gt;&gt; spec.name, [t.name for t in spec.tool_specs], spec.runnable_refs()</span>
+</span><span id="line-122"><span class="sd">    ('wx', ['get_weather'], [])</span>
+</span><span id="line-123"><span class="sd">    """</span>
+</span><span id="line-124">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">description</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">description</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+</span><span id="line-125">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"description must be a non-empty string"</span><span class="p">)</span>
+</span><span id="line-126">    <span class="c1"># `oa` is used on every path; `aix` only backs the default (None / model-name)</span>
+</span><span id="line-127">    <span class="c1"># path — an injected callable needs neither aix installed nor a provider call.</span>
+</span><span id="line-128">    <span class="n">reqs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"oa"</span><span class="p">:</span> <span class="s2">"oa"</span><span class="p">}</span>
+</span><span id="line-129">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="n">llm</span><span class="p">):</span>
+</span><span id="line-130">        <span class="n">reqs</span><span class="p">[</span><span class="s2">"aix"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"aix"</span>
+</span><span id="line-131">    <span class="n">check_requirements</span><span class="p">(</span><span class="n">reqs</span><span class="p">,</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"nl-ingress (NL -&gt; IntegrationSpec)"</span><span class="p">)</span>
+</span><span id="line-132">
+</span><span id="line-133">    <span class="kn">from</span><span class="w"> </span><span class="nn">oa.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">prompt_function</span>  <span class="c1"># lazy: D10 — no LLM dep on import</span>
 </span><span id="line-134">
-</span><span id="line-135">    <span class="kn">from</span><span class="w"> </span><span class="nn">oa.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">prompt_function</span>  <span class="c1"># lazy: D10 — no LLM dep on import</span>
-</span><span id="line-136">
-</span><span id="line-137">    <span class="n">prompt_func</span><span class="p">,</span> <span class="n">eff_model</span> <span class="o">=</span> <span class="n">_resolve_backend</span><span class="p">(</span><span class="n">llm</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
-</span><span id="line-138">    <span class="n">template</span> <span class="o">=</span> <span class="n">prompt_template</span> <span class="ow">or</span> <span class="n">DFLT_AUTHORING_PROMPTS</span><span class="p">[</span><span class="s2">"integration"</span><span class="p">]</span>
-</span><span id="line-139">
-</span><span id="line-140">    <span class="n">extract</span> <span class="o">=</span> <span class="n">prompt_function</span><span class="p">(</span>
-</span><span id="line-141">        <span class="n">template</span><span class="p">,</span>
-</span><span id="line-142">        <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span>
-</span><span id="line-143">        <span class="n">prompt_func_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"model"</span><span class="p">:</span> <span class="n">eff_model</span><span class="p">},</span>
-</span><span id="line-144">    <span class="p">)</span>
-</span><span id="line-145">    <span class="n">raw</span> <span class="o">=</span> <span class="n">extract</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">)</span>
-</span><span id="line-146">    <span class="n">data</span> <span class="o">=</span> <span class="n">_parse_json_object</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
-</span><span id="line-147">    <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-148">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-149">            <span class="s2">"NL ingress could not parse a JSON IntegrationSpec from the LLM reply. "</span>
-</span><span id="line-150">            <span class="s2">"Try a more specific description or a different model (llm=...)."</span>
-</span><span id="line-151">        <span class="p">)</span>
-</span><span id="line-152">    <span class="k">return</span> <span class="n">_spec_from_extracted</span><span class="p">(</span>
-</span><span id="line-153">        <span class="n">data</span><span class="p">,</span>
-</span><span id="line-154">        <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-155">        <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
-</span><span id="line-156">        <span class="n">author</span><span class="o">=</span><span class="n">author</span><span class="p">,</span>
-</span><span id="line-157">        <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span>
-</span><span id="line-158">        <span class="n">model</span><span class="o">=</span><span class="n">eff_model</span><span class="p">,</span>
-</span><span id="line-159">        <span class="n">infer_tool_schemas</span><span class="o">=</span><span class="n">infer_tool_schemas</span><span class="p">,</span>
-</span><span id="line-160">    <span class="p">)</span></div>
+</span><span id="line-135">    <span class="n">prompt_func</span><span class="p">,</span> <span class="n">eff_model</span> <span class="o">=</span> <span class="n">_resolve_backend</span><span class="p">(</span><span class="n">llm</span><span class="p">,</span> <span class="n">model</span><span class="p">)</span>
+</span><span id="line-136">    <span class="n">template</span> <span class="o">=</span> <span class="n">prompt_template</span> <span class="ow">or</span> <span class="n">DFLT_AUTHORING_PROMPTS</span><span class="p">[</span><span class="s2">"integration"</span><span class="p">]</span>
+</span><span id="line-137">
+</span><span id="line-138">    <span class="n">extract</span> <span class="o">=</span> <span class="n">prompt_function</span><span class="p">(</span>
+</span><span id="line-139">        <span class="n">template</span><span class="p">,</span>
+</span><span id="line-140">        <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span>
+</span><span id="line-141">        <span class="n">prompt_func_kwargs</span><span class="o">=</span><span class="p">{</span><span class="s2">"model"</span><span class="p">:</span> <span class="n">eff_model</span><span class="p">},</span>
+</span><span id="line-142">    <span class="p">)</span>
+</span><span id="line-143">    <span class="n">raw</span> <span class="o">=</span> <span class="n">extract</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">)</span>
+</span><span id="line-144">    <span class="n">data</span> <span class="o">=</span> <span class="n">parse_json_reply</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">objects_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="line-145">    <span class="k">if</span> <span class="n">data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-146">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span id="line-147">            <span class="s2">"NL ingress could not parse a JSON IntegrationSpec from the LLM reply. "</span>
+</span><span id="line-148">            <span class="s2">"Try a more specific description or a different model (llm=...)."</span>
+</span><span id="line-149">        <span class="p">)</span>
+</span><span id="line-150">    <span class="k">return</span> <span class="n">_spec_from_extracted</span><span class="p">(</span>
+</span><span id="line-151">        <span class="n">data</span><span class="p">,</span>
+</span><span id="line-152">        <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-153">        <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
+</span><span id="line-154">        <span class="n">author</span><span class="o">=</span><span class="n">author</span><span class="p">,</span>
+</span><span id="line-155">        <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span>
+</span><span id="line-156">        <span class="n">model</span><span class="o">=</span><span class="n">eff_model</span><span class="p">,</span>
+</span><span id="line-157">        <span class="n">infer_tool_schemas</span><span class="o">=</span><span class="n">infer_tool_schemas</span><span class="p">,</span>
+</span><span id="line-158">    <span class="p">)</span></div>
 
-</span><span id="line-161">
-</span><span id="line-162">
-</span><span id="line-163"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_backend</span><span class="p">(</span>
-</span><span id="line-164">    <span class="n">llm</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-</span><span id="line-165"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">LLMPromptFunc</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
-</span><span id="line-166"><span class="w">    </span><span class="sd">"""Resolve ``(prompt_func, model)`` — default to ``aix.chat``; honor injection."""</span>
-</span><span id="line-167">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">llm</span><span class="p">):</span>
-</span><span id="line-168">        <span class="k">return</span> <span class="n">llm</span><span class="p">,</span> <span class="n">model</span>
-</span><span id="line-169">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">llm</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>  <span class="c1"># a model name</span>
-</span><span id="line-170">        <span class="k">return</span> <span class="n">_aix_chat</span><span class="p">(),</span> <span class="p">(</span><span class="n">model</span> <span class="ow">or</span> <span class="n">llm</span><span class="p">)</span>
-</span><span id="line-171">    <span class="k">return</span> <span class="n">_aix_chat</span><span class="p">(),</span> <span class="n">model</span>  <span class="c1"># None -&gt; aix.chat with the given (or default) model</span>
-</span><span id="line-172">
-</span><span id="line-173">
-</span><span id="line-174"><span class="k">def</span><span class="w"> </span><span class="nf">_aix_chat</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">LLMPromptFunc</span><span class="p">:</span>
-</span><span id="line-175"><span class="w">    </span><span class="sd">"""The ``aix.chat`` callable (lazy import — keeps coact provider-free at import)."""</span>
-</span><span id="line-176">    <span class="kn">from</span><span class="w"> </span><span class="nn">aix</span><span class="w"> </span><span class="kn">import</span> <span class="n">chat</span>
+</span><span id="line-159">
+</span><span id="line-160">
+</span><span id="line-161"><span class="k">def</span><span class="w"> </span><span class="nf">_resolve_backend</span><span class="p">(</span>
+</span><span id="line-162">    <span class="n">llm</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</span><span id="line-163"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">LLMPromptFunc</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+</span><span id="line-164"><span class="w">    </span><span class="sd">"""Resolve ``(prompt_func, model)`` — default to ``aix.chat``; honor injection."""</span>
+</span><span id="line-165">    <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">llm</span><span class="p">):</span>
+</span><span id="line-166">        <span class="k">return</span> <span class="n">llm</span><span class="p">,</span> <span class="n">model</span>
+</span><span id="line-167">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">llm</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>  <span class="c1"># a model name</span>
+</span><span id="line-168">        <span class="k">return</span> <span class="n">_aix_chat</span><span class="p">(),</span> <span class="p">(</span><span class="n">model</span> <span class="ow">or</span> <span class="n">llm</span><span class="p">)</span>
+</span><span id="line-169">    <span class="k">return</span> <span class="n">_aix_chat</span><span class="p">(),</span> <span class="n">model</span>  <span class="c1"># None -&gt; aix.chat with the given (or default) model</span>
+</span><span id="line-170">
+</span><span id="line-171">
+</span><span id="line-172"><span class="k">def</span><span class="w"> </span><span class="nf">_aix_chat</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">LLMPromptFunc</span><span class="p">:</span>
+</span><span id="line-173"><span class="w">    </span><span class="sd">"""The ``aix.chat`` callable (lazy import — keeps coact provider-free at import)."""</span>
+</span><span id="line-174">    <span class="kn">from</span><span class="w"> </span><span class="nn">aix</span><span class="w"> </span><span class="kn">import</span> <span class="n">chat</span>
+</span><span id="line-175">
+</span><span id="line-176">    <span class="k">return</span> <span class="n">chat</span>
 </span><span id="line-177">
-</span><span id="line-178">    <span class="k">return</span> <span class="n">chat</span>
-</span><span id="line-179">
-</span><span id="line-180">
-</span><span id="line-181"><span class="k">def</span><span class="w"> </span><span class="nf">_spec_from_extracted</span><span class="p">(</span>
-</span><span id="line-182">    <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
-</span><span id="line-183">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-184">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-185">    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span id="line-186">    <span class="n">author</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-187">    <span class="n">prompt_func</span><span class="p">:</span> <span class="n">LLMPromptFunc</span><span class="p">,</span>
-</span><span id="line-188">    <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="line-189">    <span class="n">infer_tool_schemas</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
-</span><span id="line-190"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntegrationSpec</span><span class="p">:</span>
-</span><span id="line-191"><span class="w">    </span><span class="sd">"""Coerce the LLM's (untrusted) extracted dict into a draft :class:`IntegrationSpec`.</span>
-</span><span id="line-192">
-</span><span id="line-193"><span class="sd">    Every field is coerced defensively: the model may return a number/list/object</span>
-</span><span id="line-194"><span class="sd">    where a string was asked for, so ``.strip()``/``to_kebab_case`` never see a</span>
-</span><span id="line-195"><span class="sd">    non-string, and a bare-string ``resources``/``prompts`` is wrapped (not</span>
-</span><span id="line-196"><span class="sd">    iterated character-by-character).</span>
-</span><span id="line-197"><span class="sd">    """</span>
-</span><span id="line-198">    <span class="n">spec_name</span> <span class="o">=</span> <span class="n">to_kebab_case</span><span class="p">(</span><span class="n">name</span> <span class="ow">or</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">"integration"</span><span class="p">)</span>
-</span><span id="line-199">    <span class="n">description</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-200">
-</span><span id="line-201">    <span class="n">tool_specs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ToolSpec</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-202">    <span class="n">refs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-203">    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
-</span><span id="line-204">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-205">            <span class="k">continue</span>
-</span><span id="line-206">        <span class="n">tname</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-207">        <span class="k">if</span> <span class="ow">not</span> <span class="n">tname</span><span class="p">:</span>
-</span><span id="line-208">            <span class="k">continue</span>
-</span><span id="line-209">        <span class="n">tdesc</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-210">        <span class="n">schema</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"input_schema"</span><span class="p">)</span>
-</span><span id="line-211">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-212">            <span class="n">schema</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-213">        <span class="n">handler</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"handler"</span><span class="p">)</span>
-</span><span id="line-214">        <span class="n">handler</span> <span class="o">=</span> <span class="n">handler</span> <span class="k">if</span> <span class="n">_looks_like_ref</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span id="line-215">        <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">infer_tool_schemas</span><span class="p">:</span>
-</span><span id="line-216">            <span class="n">hint</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"input_description"</span><span class="p">))</span> <span class="ow">or</span> <span class="n">tdesc</span>
-</span><span id="line-217">            <span class="k">if</span> <span class="n">hint</span><span class="p">:</span>
-</span><span id="line-218">                <span class="n">schema</span> <span class="o">=</span> <span class="n">_infer_tool_schema</span><span class="p">(</span><span class="n">hint</span><span class="p">,</span> <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
-</span><span id="line-219">        <span class="n">tool_specs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-</span><span id="line-220">            <span class="n">ToolSpec</span><span class="p">(</span>
-</span><span id="line-221">                <span class="n">name</span><span class="o">=</span><span class="n">tname</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">tdesc</span><span class="p">,</span> <span class="n">input_schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">handler</span><span class="o">=</span><span class="n">handler</span>
-</span><span id="line-222">            <span class="p">)</span>
-</span><span id="line-223">        <span class="p">)</span>
-</span><span id="line-224">        <span class="k">if</span> <span class="n">handler</span><span class="p">:</span>
-</span><span id="line-225">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span>
-</span><span id="line-226">
-</span><span id="line-227">    <span class="n">resources</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources"</span><span class="p">))</span>
-</span><span id="line-228">    <span class="n">prompts</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prompts"</span><span class="p">))</span>
-</span><span id="line-229">    <span class="k">return</span> <span class="n">IntegrationSpec</span><span class="p">(</span>
-</span><span id="line-230">        <span class="n">name</span><span class="o">=</span><span class="n">spec_name</span><span class="p">,</span>
-</span><span id="line-231">        <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
-</span><span id="line-232">        <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
-</span><span id="line-233">        <span class="n">tools</span><span class="o">=</span><span class="n">refs</span><span class="p">,</span>
-</span><span id="line-234">        <span class="n">resources</span><span class="o">=</span><span class="n">resources</span><span class="p">,</span>
-</span><span id="line-235">        <span class="n">prompts</span><span class="o">=</span><span class="n">prompts</span><span class="p">,</span>
-</span><span id="line-236">        <span class="n">tool_specs</span><span class="o">=</span><span class="n">tool_specs</span><span class="p">,</span>
-</span><span id="line-237">        <span class="n">author</span><span class="o">=</span><span class="n">author</span><span class="p">,</span>
-</span><span id="line-238">        <span class="n">source</span><span class="o">=</span><span class="s2">"nl-description"</span><span class="p">,</span>
-</span><span id="line-239">    <span class="p">)</span>
-</span><span id="line-240">
-</span><span id="line-241">
-</span><span id="line-242"><span class="k">def</span><span class="w"> </span><span class="nf">_infer_tool_schema</span><span class="p">(</span>
-</span><span id="line-243">    <span class="n">input_description</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prompt_func</span><span class="p">:</span> <span class="n">LLMPromptFunc</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
-</span><span id="line-244"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-245"><span class="w">    </span><span class="sd">"""Best-effort input JSON Schema from a tool's prose description (aix-backed).</span>
-</span><span id="line-246">
-</span><span id="line-247"><span class="sd">    Wraps ``oa.infer_schema_from_verbal_description`` (now backend-injectable);</span>
-</span><span id="line-248"><span class="sd">    any failure degrades to ``None`` so a flaky per-tool inference never aborts the</span>
-</span><span id="line-249"><span class="sd">    whole draft.</span>
-</span><span id="line-250"><span class="sd">    """</span>
-</span><span id="line-251">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-252">        <span class="kn">from</span><span class="w"> </span><span class="nn">oa.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">infer_schema_from_verbal_description</span>
-</span><span id="line-253">
-</span><span id="line-254">        <span class="n">result</span> <span class="o">=</span> <span class="n">infer_schema_from_verbal_description</span><span class="p">(</span>
-</span><span id="line-255">            <span class="n">input_description</span><span class="p">,</span> <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span>
-</span><span id="line-256">        <span class="p">)</span>
-</span><span id="line-257">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - inference is optional; degrade gracefully</span>
+</span><span id="line-178">
+</span><span id="line-179"><span class="k">def</span><span class="w"> </span><span class="nf">_spec_from_extracted</span><span class="p">(</span>
+</span><span id="line-180">    <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+</span><span id="line-181">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-182">    <span class="n">name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-183">    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span id="line-184">    <span class="n">author</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-185">    <span class="n">prompt_func</span><span class="p">:</span> <span class="n">LLMPromptFunc</span><span class="p">,</span>
+</span><span id="line-186">    <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="line-187">    <span class="n">infer_tool_schemas</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span>
+</span><span id="line-188"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IntegrationSpec</span><span class="p">:</span>
+</span><span id="line-189"><span class="w">    </span><span class="sd">"""Coerce the LLM's (untrusted) extracted dict into a draft :class:`IntegrationSpec`.</span>
+</span><span id="line-190">
+</span><span id="line-191"><span class="sd">    Every field is coerced defensively: the model may return a number/list/object</span>
+</span><span id="line-192"><span class="sd">    where a string was asked for, so ``.strip()``/``to_kebab_case`` never see a</span>
+</span><span id="line-193"><span class="sd">    non-string, and a bare-string ``resources``/``prompts`` is wrapped (not</span>
+</span><span id="line-194"><span class="sd">    iterated character-by-character).</span>
+</span><span id="line-195"><span class="sd">    """</span>
+</span><span id="line-196">    <span class="n">spec_name</span> <span class="o">=</span> <span class="n">to_kebab_case</span><span class="p">(</span><span class="n">name</span> <span class="ow">or</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">"integration"</span><span class="p">)</span>
+</span><span id="line-197">    <span class="n">description</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-198">
+</span><span id="line-199">    <span class="n">tool_specs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ToolSpec</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-200">    <span class="n">refs</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-201">    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tools"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
+</span><span id="line-202">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-203">            <span class="k">continue</span>
+</span><span id="line-204">        <span class="n">tname</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-205">        <span class="k">if</span> <span class="ow">not</span> <span class="n">tname</span><span class="p">:</span>
+</span><span id="line-206">            <span class="k">continue</span>
+</span><span id="line-207">        <span class="n">tdesc</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-208">        <span class="n">schema</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"input_schema"</span><span class="p">)</span>
+</span><span id="line-209">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-210">            <span class="n">schema</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-211">        <span class="n">handler</span> <span class="o">=</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"handler"</span><span class="p">)</span>
+</span><span id="line-212">        <span class="n">handler</span> <span class="o">=</span> <span class="n">handler</span> <span class="k">if</span> <span class="n">_looks_like_ref</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span id="line-213">        <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">infer_tool_schemas</span><span class="p">:</span>
+</span><span id="line-214">            <span class="n">hint</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"input_description"</span><span class="p">))</span> <span class="ow">or</span> <span class="n">tdesc</span>
+</span><span id="line-215">            <span class="k">if</span> <span class="n">hint</span><span class="p">:</span>
+</span><span id="line-216">                <span class="n">schema</span> <span class="o">=</span> <span class="n">_infer_tool_schema</span><span class="p">(</span><span class="n">hint</span><span class="p">,</span> <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
+</span><span id="line-217">        <span class="n">tool_specs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span id="line-218">            <span class="n">ToolSpec</span><span class="p">(</span>
+</span><span id="line-219">                <span class="n">name</span><span class="o">=</span><span class="n">tname</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">tdesc</span><span class="p">,</span> <span class="n">input_schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span> <span class="n">handler</span><span class="o">=</span><span class="n">handler</span>
+</span><span id="line-220">            <span class="p">)</span>
+</span><span id="line-221">        <span class="p">)</span>
+</span><span id="line-222">        <span class="k">if</span> <span class="n">handler</span><span class="p">:</span>
+</span><span id="line-223">            <span class="n">refs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span>
+</span><span id="line-224">
+</span><span id="line-225">    <span class="n">resources</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"resources"</span><span class="p">))</span>
+</span><span id="line-226">    <span class="n">prompts</span> <span class="o">=</span> <span class="n">_as_str_list</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"prompts"</span><span class="p">))</span>
+</span><span id="line-227">    <span class="k">return</span> <span class="n">IntegrationSpec</span><span class="p">(</span>
+</span><span id="line-228">        <span class="n">name</span><span class="o">=</span><span class="n">spec_name</span><span class="p">,</span>
+</span><span id="line-229">        <span class="n">description</span><span class="o">=</span><span class="n">description</span><span class="p">,</span>
+</span><span id="line-230">        <span class="n">version</span><span class="o">=</span><span class="n">version</span><span class="p">,</span>
+</span><span id="line-231">        <span class="n">tools</span><span class="o">=</span><span class="n">refs</span><span class="p">,</span>
+</span><span id="line-232">        <span class="n">resources</span><span class="o">=</span><span class="n">resources</span><span class="p">,</span>
+</span><span id="line-233">        <span class="n">prompts</span><span class="o">=</span><span class="n">prompts</span><span class="p">,</span>
+</span><span id="line-234">        <span class="n">tool_specs</span><span class="o">=</span><span class="n">tool_specs</span><span class="p">,</span>
+</span><span id="line-235">        <span class="n">author</span><span class="o">=</span><span class="n">author</span><span class="p">,</span>
+</span><span id="line-236">        <span class="n">source</span><span class="o">=</span><span class="s2">"nl-description"</span><span class="p">,</span>
+</span><span id="line-237">    <span class="p">)</span>
+</span><span id="line-238">
+</span><span id="line-239">
+</span><span id="line-240"><span class="k">def</span><span class="w"> </span><span class="nf">_infer_tool_schema</span><span class="p">(</span>
+</span><span id="line-241">    <span class="n">input_description</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prompt_func</span><span class="p">:</span> <span class="n">LLMPromptFunc</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+</span><span id="line-242"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-243"><span class="w">    </span><span class="sd">"""Best-effort input JSON Schema from a tool's prose description (aix-backed).</span>
+</span><span id="line-244">
+</span><span id="line-245"><span class="sd">    Wraps ``oa.infer_schema_from_verbal_description`` (now backend-injectable);</span>
+</span><span id="line-246"><span class="sd">    any failure degrades to ``None`` so a flaky per-tool inference never aborts the</span>
+</span><span id="line-247"><span class="sd">    whole draft.</span>
+</span><span id="line-248"><span class="sd">    """</span>
+</span><span id="line-249">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-250">        <span class="kn">from</span><span class="w"> </span><span class="nn">oa.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">infer_schema_from_verbal_description</span>
+</span><span id="line-251">
+</span><span id="line-252">        <span class="n">result</span> <span class="o">=</span> <span class="n">infer_schema_from_verbal_description</span><span class="p">(</span>
+</span><span id="line-253">            <span class="n">input_description</span><span class="p">,</span> <span class="n">prompt_func</span><span class="o">=</span><span class="n">prompt_func</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span>
+</span><span id="line-254">        <span class="p">)</span>
+</span><span id="line-255">    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - inference is optional; degrade gracefully</span>
+</span><span id="line-256">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-257">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
 </span><span id="line-258">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-259">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-260">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-261">    <span class="n">props</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"properties"</span><span class="p">)</span>
-</span><span id="line-262">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">props</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-263">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-264">    <span class="k">return</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"object"</span><span class="p">),</span> <span class="s2">"properties"</span><span class="p">:</span> <span class="n">props</span><span class="p">}</span>
-</span><span id="line-265">
-</span><span id="line-266">
-</span><span id="line-267"><span class="k">def</span><span class="w"> </span><span class="nf">_looks_like_ref</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span id="line-268"><span class="w">    </span><span class="sd">"""True if ``value`` looks like an importable ``'module:function'`` ref."""</span>
-</span><span id="line-269">    <span class="k">return</span> <span class="p">(</span>
-</span><span id="line-270">        <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
-</span><span id="line-271">        <span class="ow">and</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">value</span>
-</span><span id="line-272">        <span class="ow">and</span> <span class="s2">" "</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-273">        <span class="ow">and</span> <span class="ow">not</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
-</span><span id="line-274">    <span class="p">)</span>
-</span><span id="line-275">
-</span><span id="line-276">
-</span><span id="line-277"><span class="k">def</span><span class="w"> </span><span class="nf">_as_str</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-278"><span class="w">    </span><span class="sd">"""Coerce an LLM-supplied scalar field to a string (untrusted output may not be)."""</span>
-</span><span id="line-279">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-280">        <span class="k">return</span> <span class="n">value</span>
-</span><span id="line-281">    <span class="k">return</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-</span><span id="line-282">
-</span><span id="line-283">
-</span><span id="line-284"><span class="k">def</span><span class="w"> </span><span class="nf">_as_str_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-285"><span class="w">    </span><span class="sd">"""Coerce an LLM-supplied field to a list of non-empty strings.</span>
-</span><span id="line-286">
-</span><span id="line-287"><span class="sd">    A bare string is *wrapped* (not iterated character-by-character); a list/tuple</span>
-</span><span id="line-288"><span class="sd">    is element-coerced and emptied of blanks; anything else degrades sensibly.</span>
-</span><span id="line-289"><span class="sd">    """</span>
-</span><span id="line-290">    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-291">        <span class="k">return</span> <span class="p">[]</span>
-</span><span id="line-292">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-293">        <span class="k">return</span> <span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
-</span><span id="line-294">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
-</span><span id="line-295">        <span class="k">return</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="p">(</span><span class="n">_as_str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">s</span><span class="p">]</span>
-</span><span id="line-296">    <span class="n">coerced</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-297">    <span class="k">return</span> <span class="p">[</span><span class="n">coerced</span><span class="p">]</span> <span class="k">if</span> <span class="n">coerced</span> <span class="k">else</span> <span class="p">[]</span>
-</span><span id="line-298">
-</span><span id="line-299">
-</span><span id="line-300"><span class="k">def</span><span class="w"> </span><span class="nf">_parse_json_object</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-301"><span class="w">    </span><span class="sd">"""Tolerantly pull a JSON object out of an LLM reply.</span>
-</span><span id="line-302">
-</span><span id="line-303"><span class="sd">    Tries, in order, the whole stripped reply, a fenced ```` ```json … ``` ```` body,</span>
-</span><span id="line-304"><span class="sd">    then each top-level brace-balanced ``{…}`` span (string-aware, via</span>
-</span><span id="line-305"><span class="sd">    :func:`coact.util.first_balanced_span`) — so a reply whose real JSON is preceded</span>
-</span><span id="line-306"><span class="sd">    by brace-bearing prose still parses (a single-span parse would wrongly seize the</span>
-</span><span id="line-307"><span class="sd">    first, invalid, fragment). Returns ``None`` when no JSON *object* is recoverable.</span>
-</span><span id="line-308"><span class="sd">    """</span>
-</span><span id="line-309">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-310">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-311">    <span class="n">stripped</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-312">    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">stripped</span><span class="p">]</span>
-</span><span id="line-313">    <span class="n">fence</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="sa">r</span><span class="s2">"```(?:json)?\s*(\{.*?\})\s*```"</span><span class="p">,</span> <span class="n">stripped</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
-</span><span id="line-314">    <span class="k">if</span> <span class="n">fence</span><span class="p">:</span>
-</span><span id="line-315">        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fence</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
-</span><span id="line-316">    <span class="n">candidates</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_iter_balanced_objects</span><span class="p">(</span><span class="n">stripped</span><span class="p">))</span>
-</span><span id="line-317">    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
-</span><span id="line-318">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-319">            <span class="n">obj</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
-</span><span id="line-320">        <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
-</span><span id="line-321">            <span class="k">continue</span>
-</span><span id="line-322">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-323">            <span class="k">return</span> <span class="n">obj</span>
-</span><span id="line-324">    <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-325">
-</span><span id="line-326">
-</span><span id="line-327"><span class="k">def</span><span class="w"> </span><span class="nf">_iter_balanced_objects</span><span class="p">(</span><span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-328"><span class="w">    </span><span class="sd">"""Yield each top-level brace-balanced ``{…}`` substring of ``s``, left to right."""</span>
-</span><span id="line-329">    <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="line-330">    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-</span><span id="line-331">        <span class="n">start</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">"{"</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span>
-</span><span id="line-332">        <span class="k">if</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span id="line-333">            <span class="k">return</span>
-</span><span id="line-334">        <span class="n">span</span> <span class="o">=</span> <span class="n">first_balanced_span</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="n">start</span><span class="p">:],</span> <span class="s2">"{"</span><span class="p">,</span> <span class="s2">"}"</span><span class="p">)</span>
-</span><span id="line-335">        <span class="k">if</span> <span class="n">span</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-336">            <span class="k">return</span>
-</span><span id="line-337">        <span class="k">yield</span> <span class="n">span</span>
-</span><span id="line-338">        <span class="n">i</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">span</span><span class="p">)</span>
+</span><span id="line-259">    <span class="n">props</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"properties"</span><span class="p">)</span>
+</span><span id="line-260">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">props</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-261">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-262">    <span class="k">return</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">,</span> <span class="s2">"object"</span><span class="p">),</span> <span class="s2">"properties"</span><span class="p">:</span> <span class="n">props</span><span class="p">}</span>
+</span><span id="line-263">
+</span><span id="line-264">
+</span><span id="line-265"><span class="k">def</span><span class="w"> </span><span class="nf">_looks_like_ref</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span id="line-266"><span class="w">    </span><span class="sd">"""True if ``value`` looks like an importable ``'module:function'`` ref."""</span>
+</span><span id="line-267">    <span class="k">return</span> <span class="p">(</span>
+</span><span id="line-268">        <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+</span><span id="line-269">        <span class="ow">and</span> <span class="s2">":"</span> <span class="ow">in</span> <span class="n">value</span>
+</span><span id="line-270">        <span class="ow">and</span> <span class="s2">" "</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-271">        <span class="ow">and</span> <span class="ow">not</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
+</span><span id="line-272">    <span class="p">)</span>
+</span><span id="line-273">
+</span><span id="line-274">
+</span><span id="line-275"><span class="k">def</span><span class="w"> </span><span class="nf">_as_str</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span id="line-276"><span class="w">    </span><span class="sd">"""Coerce an LLM-supplied scalar field to a string (untrusted output may not be)."""</span>
+</span><span id="line-277">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-278">        <span class="k">return</span> <span class="n">value</span>
+</span><span id="line-279">    <span class="k">return</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span><span id="line-280">
+</span><span id="line-281">
+</span><span id="line-282"><span class="k">def</span><span class="w"> </span><span class="nf">_as_str_list</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-283"><span class="w">    </span><span class="sd">"""Coerce an LLM-supplied field to a list of non-empty strings.</span>
+</span><span id="line-284">
+</span><span id="line-285"><span class="sd">    A bare string is *wrapped* (not iterated character-by-character); a list/tuple</span>
+</span><span id="line-286"><span class="sd">    is element-coerced and emptied of blanks; anything else degrades sensibly.</span>
+</span><span id="line-287"><span class="sd">    """</span>
+</span><span id="line-288">    <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-289">        <span class="k">return</span> <span class="p">[]</span>
+</span><span id="line-290">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span id="line-291">        <span class="k">return</span> <span class="p">[</span><span class="n">value</span><span class="p">]</span> <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">else</span> <span class="p">[]</span>
+</span><span id="line-292">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">)):</span>
+</span><span id="line-293">        <span class="k">return</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="p">(</span><span class="n">_as_str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">value</span><span class="p">)</span> <span class="k">if</span> <span class="n">s</span><span class="p">]</span>
+</span><span id="line-294">    <span class="n">coerced</span> <span class="o">=</span> <span class="n">_as_str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-295">    <span class="k">return</span> <span class="p">[</span><span class="n">coerced</span><span class="p">]</span> <span class="k">if</span> <span class="n">coerced</span> <span class="k">else</span> <span class="p">[]</span>
 </span></code></pre></div>
     </div></div>
           </main>

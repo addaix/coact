@@ -1,4 +1,4 @@
-> built 2026-12-24 13:21 UTC from 4fa286b (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-24 13:23 UTC from 29db939 (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -784,7 +784,7 @@ thinking that cannot honor output_format). See DECISIONS D6.
 
 ### *class* coact.RunnableCrewAIAgent(agent_def, model_map=<factory>, default_model='openai/gpt-4o-mini', runner=None, tools_map=None, use_response_format=True)
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `RunnableChoices`
 
 An `aw.AgenticStep`-compatible runnable backed by a single `crewai.Agent`.
 
@@ -796,7 +796,7 @@ The `Agent` is exposed via [`build_agent()`](_autosummary/coact.html.md#coact.Ru
 >>> from coact import AgentDefinition
 >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
 >>> RunnableCrewAIAgent(ad).resolve_model()
-'anthropic/claude-sonnet-4-5'
+'anthropic/claude-sonnet-5-6'
 ```
 
 #### *property* agent *: [Any](https://docs.python.org/3/library/typing.html#typing.Any)*
@@ -856,13 +856,6 @@ the native `.pydantic` result when present; otherwise JSON-parses `.raw`
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### resolve_model()
-
-Map the definition’s model selector to a LiteLLM model string (slash form).
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 #### runner *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[..., [Any](https://docs.python.org/3/library/typing.html#typing.Any)]]* *= None*
 
 `runner(*, agent, input_text, response_format) -> output` (`.raw` / `.pydantic`);
@@ -879,7 +872,7 @@ Also request native structured output (synthesized pydantic class) when possible
 
 ### *class* coact.RunnableLLMAgent(agent_def, model_map=<factory>, default_model='openai/gpt-4o-mini', completion=None, use_response_format=True)
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `RunnableChoices`
 
 An `aw.AgenticStep`-compatible runnable backed by LiteLLM (any provider).
 
@@ -893,7 +886,7 @@ key; LiteLLM is imported lazily only on the default path.
 >>> from coact import AgentDefinition, ReturnContract
 >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
 >>> RunnableLLMAgent(ad).resolve_model()
-'anthropic/claude-sonnet-4-5'
+'anthropic/claude-sonnet-5-6'
 ```
 
 #### build_kwargs(input_data)
@@ -926,24 +919,13 @@ system-prompt instruction (the belt-and-suspenders fallback made functional).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### resolve_model()
-
-Map the definition’s model selector to a LiteLLM model string.
-
-A mapped selector wins; an explicit LiteLLM string in `model` is used
-verbatim; otherwise `default_model`. The lookup covers any hashable
-selector (so a `model_map` entry always applies if present).
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 #### use_response_format *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 
 Also pass the schema as LiteLLM `response_format` (in addition to the prompt).
 
 ### *class* coact.RunnableLLMGraphAgent(agent_def, model_map=<factory>, default_model='openai:gpt-4o-mini', factory=None, runner=None, tools_map=None, use_response_format=True, structured_strategy='auto')
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `RunnableChoices`
 
 An `aw.AgenticStep`-compatible runnable backed by a LangGraph graph.
 
@@ -956,7 +938,7 @@ exposed via [`build_agent()`](_autosummary/coact.html.md#coact.RunnableLLMGraphA
 >>> from coact import AgentDefinition
 >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
 >>> RunnableLLMGraphAgent(ad).resolve_model()
-'anthropic:claude-sonnet-4-5'
+'anthropic:claude-sonnet-5-6'
 ```
 
 #### *property* agent *: [Any](https://docs.python.org/3/library/typing.html#typing.Any)*
@@ -1018,16 +1000,6 @@ langchain may omit `structured_response` even when a schema was requested.
 `factory(*, model, tools, system_prompt, response_format, name) -> graph`;
 defaults to `_default_langgraph_factory()`. The primary DI seam.
 
-#### resolve_model()
-
-Map the definition’s model selector to a langchain `provider:model` string.
-
-A mapped selector wins; an explicit provider string in `model` is used
-verbatim; otherwise `default_model`.
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 #### runner *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[Any](https://docs.python.org/3/library/typing.html#typing.Any), [Any](https://docs.python.org/3/library/typing.html#typing.Any)], [Any](https://docs.python.org/3/library/typing.html#typing.Any)]]* *= None*
 
 `runner(graph, state) -> result`.
@@ -1038,7 +1010,8 @@ verbatim; otherwise `default_model`.
 #### structured_strategy *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= 'auto'*
 
 `'auto'` / `'tool'` -> `ToolStrategy` (safest cross-provider); `'provider'`
--> `ProviderStrategy` (native provider structured output).
+-> `ProviderStrategy` (native provider structured output). `'auto'` leaves a
+model of `NO_FORCED_TOOL_USE` to the prompt instruction alone.
 
 #### tools_map *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[dict](https://docs.python.org/3/builtins/stdtypes.html#dict)]* *= None*
 
@@ -2769,7 +2742,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Grep', 'Glob', 'WebSearch', 'NotebookRead', 'Read', 'WebFetch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Glob', 'WebSearch', 'Read', 'WebFetch', 'Grep', 'NotebookRead'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3393,15 +3366,16 @@ provider). Kept dependency-free so every other coact module can import it.
 
 ### Functions
 
-| [`agent_filename`](_autosummary/coact.util.html.md#coact.util.agent_filename)(name)                     | Return the safe `<name>.md` filename for an agent, rejecting unsafe names.            |
-|-------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
-| [`as_name_list`](_autosummary/coact.util.html.md#coact.util.as_name_list)(value)                      | A frontmatter list of names or tool rules: text becomes a list, the rest is as given. |
-| [`check_requirements`](_autosummary/coact.util.html.md#coact.util.check_requirements)(modules, \*, feature) | Verify optional dependencies are importable, else raise an actionable error.          |
-| [`first_balanced_span`](_autosummary/coact.util.html.md#coact.util.first_balanced_span)(s[, opener, closer]) | Return the first depth-balanced `opener…closer` substring of `s`.                     |
-| [`import_object`](_autosummary/coact.util.html.md#coact.util.import_object)(ref)                       | Resolve a `'module.path:attr'` or `'module.path.attr'` reference.                     |
-| [`safe_filename`](_autosummary/coact.util.html.md#coact.util.safe_filename)(name, \*[, suffix, kind])  | Return `f"{name}{suffix}"` after rejecting unsafe, path-bearing names.                |
-| [`to_kebab_case`](_autosummary/coact.util.html.md#coact.util.to_kebab_case)(name)                      | Convert CamelCase / snake_case / spaces to kebab-case.                                |
-| [`to_snake_case`](_autosummary/coact.util.html.md#coact.util.to_snake_case)(name)                      | Convert CamelCase / kebab-case / spaces to snake_case.                                |
+| [`agent_filename`](_autosummary/coact.util.html.md#coact.util.agent_filename)(name)                            | Return the safe `<name>.md` filename for an agent, rejecting unsafe names.            |
+|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`as_name_list`](_autosummary/coact.util.html.md#coact.util.as_name_list)(value)                             | A frontmatter list of names or tool rules: text becomes a list, the rest is as given. |
+| [`check_requirements`](_autosummary/coact.util.html.md#coact.util.check_requirements)(modules, \*, feature)        | Verify optional dependencies are importable, else raise an actionable error.          |
+| [`first_balanced_span`](_autosummary/coact.util.html.md#coact.util.first_balanced_span)(s[, opener, closer, start]) | Return the first depth-balanced `opener…closer` substring of `s` (from `start` on).   |
+| [`import_object`](_autosummary/coact.util.html.md#coact.util.import_object)(ref)                              | Resolve a `'module.path:attr'` or `'module.path.attr'` reference.                     |
+| [`parse_json_reply`](_autosummary/coact.util.html.md#coact.util.parse_json_reply)(text, \*[, objects_only])      | The JSON value in an LLM's reply, or `None` when there is none (or no text).          |
+| [`safe_filename`](_autosummary/coact.util.html.md#coact.util.safe_filename)(name, \*[, suffix, kind])         | Return `f"{name}{suffix}"` after rejecting unsafe, path-bearing names.                |
+| [`to_kebab_case`](_autosummary/coact.util.html.md#coact.util.to_kebab_case)(name)                             | Convert CamelCase / snake_case / spaces to kebab-case.                                |
+| [`to_snake_case`](_autosummary/coact.util.html.md#coact.util.to_snake_case)(name)                             | Convert CamelCase / kebab-case / spaces to snake_case.                                |
 
 ### coact.util.agent_filename(name)
 
@@ -3464,15 +3438,16 @@ package-UX convention for optional backends (informative, actionable errors).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### coact.util.first_balanced_span(s, opener='{', closer='}')
+### coact.util.first_balanced_span(s, opener='{', closer='}', `*`, start=0)
 
-Return the first depth-balanced `opener…closer` substring of `s`.
+Return the first depth-balanced `opener…closer` substring of `s` (from
+`start` on).
 
 Brackets inside double-quoted JSON strings are ignored, so a valid value
 followed by prose that itself contains brackets is not over-captured (a
 greedy `opener.*closer` would run to the *last* `closer` and fail to
-parse). Returns `None` when no balanced span starts in `s`. Shared by the
-LLM-reply JSON extractors ([`coact.llm`](_autosummary/coact.llm.html.md#module-coact.llm), [`coact.realize_litellm`](_autosummary/coact.html.md#coact.realize_litellm)).
+parse). Returns `None` when no balanced span starts in `s`. Used by
+[`parse_json_reply()`](_autosummary/coact.util.html.md#coact.util.parse_json_reply).
 
 ```pycon
 >>> first_balanced_span('Result: {"a": 1}. Note: {braces}.')
@@ -3498,6 +3473,31 @@ last dot for the dotted form.
 <function dumps at ...>
 >>> import_object('os.path.join')
 <function join at ...>
+```
+
+* **Return type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+### coact.util.parse_json_reply(text, `*`, objects_only=False)
+
+The JSON value in an LLM’s reply, or `None` when there is none (or no text).
+
+Tries the whole reply, with or without a code fence around it; then each top-level
+`{...}` or `[...]` in it: one that the reply starts with, those that open a code
+fence, the others. The first that parses wins. `objects_only` passes over everything
+that is not a JSON object, a list of objects included.
+
+No inner part is taken of one that does not parse or was cut off, since it would be a
+fragment. What looks like prose is the limit of that: after `[0, `` or ``{a: ``, never
+closed, reading goes on, and a fence at the start of a line is read even inside a
+broken value. The other way round, after a lone ``{"` in prose only an answer in such
+a fence is found.
+
+```pycon
+>>> parse_json_reply('Fill in {name}: {"a": 1}. Done {really}.')
+{'a': 1}
+>>> parse_json_reply('[1, 2]'), parse_json_reply('[1, 2]', objects_only=True)
+([1, 2], None)
 ```
 
 * **Return type:**
@@ -3708,7 +3708,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 13:21 UTC** from commit 4fa286b on branch main, for **coact 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-24 13:23 UTC** from commit 29db939 on branch main, for **coact 0.0.5** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3717,7 +3717,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 4fa286b0e179920d05817f09609df4441f8cf938 |
+| Commit              | 29db939e176bb020cea592ea3ce10755b9a3f984 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3728,9 +3728,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/coact                                                                  |
-| Run          | 51593326654                                                                   |
+| Run          | 51593694505                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 4fa286b0e179920d05817f09609df4441f8cf938 (in the history of the built commit) |
+| Event commit | 29db939e176bb020cea592ea3ce10755b9a3f984 (in the history of the built commit) |
 
 ## Tools
 
@@ -3761,7 +3761,7 @@ Latest release: 0.0.5, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout 4fa286b0e179920d05817f09609df4441f8cf938
+git checkout 29db939e176bb020cea592ea3ce10755b9a3f984
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

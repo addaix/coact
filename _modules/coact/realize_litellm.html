@@ -197,309 +197,221 @@
 </span><span id="line-18">
 </span><span id="line-19"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span id="line-20">
-</span><span id="line-21"><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-</span><span id="line-22"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
-</span><span id="line-23"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
-</span><span id="line-24"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
-</span><span id="line-25">
-</span><span id="line-26"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentDefinition</span>
-</span><span id="line-27"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.policy</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompletionPolicy</span>
-</span><span id="line-28"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.realize</span><span class="w"> </span><span class="kn">import</span> <span class="n">RealizeTarget</span><span class="p">,</span> <span class="n">coerce_agents</span><span class="p">,</span> <span class="n">backends</span>
-</span><span id="line-29"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.return_contract</span><span class="w"> </span><span class="kn">import</span> <span class="n">render_json_return_instruction</span>
-</span><span id="line-30"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_requirements</span><span class="p">,</span> <span class="n">first_balanced_span</span>
-</span><span id="line-31">
-</span><span id="line-32"><span class="c1">#: Map coact's model *selectors* to LiteLLM model strings. Data, not code — pass a</span>
-</span><span id="line-33"><span class="c1">#: ``model_map=`` to ``realize(..., backend='litellm')`` to target any provider.</span>
-</span><span id="line-34"><span class="c1">#: An explicit LiteLLM string in ``AgentDefinition.model`` is used verbatim.</span>
-</span><span id="line-35"><span class="n">DEFAULT_MODEL_MAP</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-36">    <span class="s2">"haiku"</span><span class="p">:</span> <span class="s2">"anthropic/claude-3-5-haiku-latest"</span><span class="p">,</span>
-</span><span id="line-37">    <span class="s2">"sonnet"</span><span class="p">:</span> <span class="s2">"anthropic/claude-sonnet-4-5"</span><span class="p">,</span>
-</span><span id="line-38">    <span class="s2">"opus"</span><span class="p">:</span> <span class="s2">"anthropic/claude-opus-4-1"</span><span class="p">,</span>
-</span><span id="line-39">    <span class="s2">"inherit"</span><span class="p">:</span> <span class="s2">"openai/gpt-4o-mini"</span><span class="p">,</span>
-</span><span id="line-40"><span class="p">}</span>
-</span><span id="line-41"><span class="c1">#: Used when the definition pins no model and none maps.</span>
-</span><span id="line-42"><span class="n">DEFAULT_MODEL</span> <span class="o">=</span> <span class="s2">"openai/gpt-4o-mini"</span>
-</span><span id="line-43">
-</span><span id="line-44">
+</span><span id="line-21"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+</span><span id="line-22"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+</span><span id="line-23"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
+</span><span id="line-24">
+</span><span id="line-25"><span class="kn">from</span><span class="w"> </span><span class="nn">coact._runnable</span><span class="w"> </span><span class="kn">import</span> <span class="n">RunnableChoices</span><span class="p">,</span> <span class="n">model_map</span> <span class="k">as</span> <span class="n">_selector_map</span><span class="p">,</span> <span class="n">one_agent</span>
+</span><span id="line-26"><span class="kn">from</span><span class="w"> </span><span class="nn">coact._runnable</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_user_text</span> <span class="k">as</span> <span class="n">_to_user_text</span>
+</span><span id="line-27"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AgentDefinition</span>
+</span><span id="line-28"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.policy</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompletionPolicy</span>
+</span><span id="line-29"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.realize</span><span class="w"> </span><span class="kn">import</span> <span class="n">RealizeTarget</span><span class="p">,</span> <span class="n">backends</span>
+</span><span id="line-30"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.return_contract</span><span class="w"> </span><span class="kn">import</span> <span class="n">render_json_return_instruction</span>
+</span><span id="line-31"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_requirements</span>
+</span><span id="line-32"><span class="kn">from</span><span class="w"> </span><span class="nn">coact.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_json_reply</span> <span class="k">as</span> <span class="n">_try_json</span>
+</span><span id="line-33">
+</span><span id="line-34"><span class="c1">#: Map coact's model *selectors* to LiteLLM model strings. Data, not code — pass a</span>
+</span><span id="line-35"><span class="c1">#: ``model_map=`` to ``realize(..., backend='litellm')`` to target any provider.</span>
+</span><span id="line-36"><span class="c1">#: An explicit LiteLLM string in ``AgentDefinition.model`` is used verbatim.</span>
+</span><span id="line-37"><span class="n">DEFAULT_MODEL_MAP</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">_selector_map</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="line-38"><span class="c1">#: Used when the definition pins no model and none maps.</span>
+</span><span id="line-39"><span class="n">DEFAULT_MODEL</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL_MAP</span><span class="p">[</span><span class="s2">"inherit"</span><span class="p">]</span>
+</span><span id="line-40">
+</span><span id="line-41">
 <div class="viewcode-block" id="RunnableLLMAgent">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableLLMAgent">[docs]</a>
-</span><span id="line-45"><span class="nd">@dataclass</span>
-</span><span id="line-46"><span class="k">class</span><span class="w"> </span><span class="nc">RunnableLLMAgent</span><span class="p">:</span>
-</span><span id="line-47"><span class="w">    </span><span class="sd">"""An ``aw.AgenticStep``-compatible runnable backed by LiteLLM (any provider).</span>
-</span><span id="line-48">
-</span><span id="line-49"><span class="sd">    The return contract is realized two ways at once (belt-and-suspenders, since</span>
-</span><span id="line-50"><span class="sd">    provider support for structured output varies): the JSON Schema is passed as</span>
-</span><span id="line-51"><span class="sd">    LiteLLM's ``response_format`` *and* embedded as an instruction in the system</span>
-</span><span id="line-52"><span class="sd">    message. ``completion`` is injectable so the agent runs in tests with no API</span>
-</span><span id="line-53"><span class="sd">    key; LiteLLM is imported lazily only on the default path.</span>
-</span><span id="line-54">
-</span><span id="line-55"><span class="sd">    &gt;&gt;&gt; from coact import AgentDefinition, ReturnContract</span>
-</span><span id="line-56"><span class="sd">    &gt;&gt;&gt; ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')</span>
-</span><span id="line-57"><span class="sd">    &gt;&gt;&gt; RunnableLLMAgent(ad).resolve_model()</span>
-</span><span id="line-58"><span class="sd">    'anthropic/claude-sonnet-4-5'</span>
-</span><span id="line-59"><span class="sd">    """</span>
-</span><span id="line-60">
-</span><span id="line-61">    <span class="n">agent_def</span><span class="p">:</span> <span class="n">AgentDefinition</span>
-</span><span id="line-62">    <span class="n">model_map</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">))</span>
-</span><span id="line-63">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span>
-</span><span id="line-64">    <span class="c1">#: ``completion(**kwargs) -&gt; response``; defaults to ``litellm.completion``.</span>
-</span><span id="line-65">    <span class="n">completion</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-66">    <span class="c1">#: Also pass the schema as LiteLLM ``response_format`` (in addition to the prompt).</span>
-</span><span id="line-67">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span id="line-68">
-</span><span id="line-69">    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-70">        <span class="c1"># Defensive copy: a caller's dict (passed directly, bypassing realize_litellm)</span>
-</span><span id="line-71">        <span class="c1"># must not be aliased into the agent — nor mutated by it.</span>
-</span><span id="line-72">        <span class="bp">self</span><span class="o">.</span><span class="n">model_map</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">model_map</span><span class="p">)</span>
-</span><span id="line-73">
-<div class="viewcode-block" id="RunnableLLMAgent.resolve_model">
-<a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableLLMAgent.resolve_model">[docs]</a>
-</span><span id="line-74">    <span class="k">def</span><span class="w"> </span><span class="nf">resolve_model</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-75"><span class="w">        </span><span class="sd">"""Map the definition's model selector to a LiteLLM model string.</span>
-</span><span id="line-76">
-</span><span id="line-77"><span class="sd">        A mapped selector wins; an explicit LiteLLM string in ``model`` is used</span>
-</span><span id="line-78"><span class="sd">        verbatim; otherwise ``default_model``. The lookup covers any hashable</span>
-</span><span id="line-79"><span class="sd">        selector (so a ``model_map`` entry always applies if present).</span>
-</span><span id="line-80"><span class="sd">        """</span>
-</span><span id="line-81">        <span class="n">model</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">model</span>
-</span><span id="line-82">        <span class="k">if</span> <span class="n">model</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_map</span><span class="p">:</span>
-</span><span id="line-83">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_map</span><span class="p">[</span><span class="n">model</span><span class="p">]</span>
-</span><span id="line-84">        <span class="k">return</span> <span class="n">model</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_model</span></div>
-
-</span><span id="line-85">
+</span><span id="line-42"><span class="nd">@dataclass</span>
+</span><span id="line-43"><span class="k">class</span><span class="w"> </span><span class="nc">RunnableLLMAgent</span><span class="p">(</span><span class="n">RunnableChoices</span><span class="p">):</span>
+</span><span id="line-44"><span class="w">    </span><span class="sd">"""An ``aw.AgenticStep``-compatible runnable backed by LiteLLM (any provider).</span>
+</span><span id="line-45">
+</span><span id="line-46"><span class="sd">    The return contract is realized two ways at once (belt-and-suspenders, since</span>
+</span><span id="line-47"><span class="sd">    provider support for structured output varies): the JSON Schema is passed as</span>
+</span><span id="line-48"><span class="sd">    LiteLLM's ``response_format`` *and* embedded as an instruction in the system</span>
+</span><span id="line-49"><span class="sd">    message. ``completion`` is injectable so the agent runs in tests with no API</span>
+</span><span id="line-50"><span class="sd">    key; LiteLLM is imported lazily only on the default path.</span>
+</span><span id="line-51">
+</span><span id="line-52"><span class="sd">    &gt;&gt;&gt; from coact import AgentDefinition, ReturnContract</span>
+</span><span id="line-53"><span class="sd">    &gt;&gt;&gt; ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')</span>
+</span><span id="line-54"><span class="sd">    &gt;&gt;&gt; RunnableLLMAgent(ad).resolve_model()</span>
+</span><span id="line-55"><span class="sd">    'anthropic/claude-sonnet-5-6'</span>
+</span><span id="line-56"><span class="sd">    """</span>
+</span><span id="line-57">
+</span><span id="line-58">    <span class="n">agent_def</span><span class="p">:</span> <span class="n">AgentDefinition</span>
+</span><span id="line-59">    <span class="n">model_map</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">))</span>
+</span><span id="line-60">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span>
+</span><span id="line-61">    <span class="c1">#: ``completion(**kwargs) -&gt; response``; defaults to ``litellm.completion``.</span>
+</span><span id="line-62">    <span class="n">completion</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-63">    <span class="c1">#: Also pass the schema as LiteLLM ``response_format`` (in addition to the prompt).</span>
+</span><span id="line-64">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="line-65">
 <div class="viewcode-block" id="RunnableLLMAgent.build_messages">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableLLMAgent.build_messages">[docs]</a>
-</span><span id="line-86">    <span class="k">def</span><span class="w"> </span><span class="nf">build_messages</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
-</span><span id="line-87"><span class="w">        </span><span class="sd">"""Build the chat messages: persona (+ return-contract instruction) then input."""</span>
-</span><span id="line-88">        <span class="n">system</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="s2">""</span>
-</span><span id="line-89">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
-</span><span id="line-90">        <span class="k">if</span> <span class="n">schema</span><span class="p">:</span>
-</span><span id="line-91">            <span class="n">system</span> <span class="o">=</span> <span class="p">(</span><span class="n">system</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">render_json_return_instruction</span><span class="p">(</span><span class="n">schema</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-92">        <span class="n">user</span> <span class="o">=</span> <span class="n">input_data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_data</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">_to_user_text</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
-</span><span id="line-93">        <span class="n">messages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="line-94">        <span class="k">if</span> <span class="n">system</span><span class="p">:</span>
-</span><span id="line-95">            <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">system</span><span class="p">})</span>
-</span><span id="line-96">        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user</span><span class="p">})</span>
-</span><span id="line-97">        <span class="k">return</span> <span class="n">messages</span></div>
+</span><span id="line-66">    <span class="k">def</span><span class="w"> </span><span class="nf">build_messages</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span id="line-67"><span class="w">        </span><span class="sd">"""Build the chat messages: persona (+ return-contract instruction) then input."""</span>
+</span><span id="line-68">        <span class="n">system</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">prompt</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">description</span> <span class="ow">or</span> <span class="s2">""</span>
+</span><span id="line-69">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
+</span><span id="line-70">        <span class="k">if</span> <span class="n">schema</span><span class="p">:</span>
+</span><span id="line-71">            <span class="n">system</span> <span class="o">=</span> <span class="p">(</span><span class="n">system</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span> <span class="o">+</span> <span class="n">render_json_return_instruction</span><span class="p">(</span><span class="n">schema</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span id="line-72">        <span class="n">user</span> <span class="o">=</span> <span class="n">input_data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">input_data</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">_to_user_text</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
+</span><span id="line-73">        <span class="n">messages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="line-74">        <span class="k">if</span> <span class="n">system</span><span class="p">:</span>
+</span><span id="line-75">            <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">system</span><span class="p">})</span>
+</span><span id="line-76">        <span class="n">messages</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="n">user</span><span class="p">})</span>
+</span><span id="line-77">        <span class="k">return</span> <span class="n">messages</span></div>
 
-</span><span id="line-98">
+</span><span id="line-78">
 <div class="viewcode-block" id="RunnableLLMAgent.build_kwargs">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableLLMAgent.build_kwargs">[docs]</a>
-</span><span id="line-99">    <span class="k">def</span><span class="w"> </span><span class="nf">build_kwargs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span id="line-100"><span class="w">        </span><span class="sd">"""Build the ``litellm.completion`` kwargs (model, messages, response_format)."""</span>
-</span><span id="line-101">        <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-102">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
-</span><span id="line-103">            <span class="s2">"messages"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_messages</span><span class="p">(</span><span class="n">input_data</span><span class="p">),</span>
-</span><span id="line-104">        <span class="p">}</span>
-</span><span id="line-105">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
-</span><span id="line-106">        <span class="k">if</span> <span class="n">schema</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_response_format</span><span class="p">:</span>
-</span><span id="line-107">            <span class="n">kwargs</span><span class="p">[</span><span class="s2">"response_format"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-108">                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"json_schema"</span><span class="p">,</span>
-</span><span id="line-109">                <span class="s2">"json_schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"return_contract"</span><span class="p">,</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">schema</span><span class="p">},</span>
-</span><span id="line-110">            <span class="p">}</span>
-</span><span id="line-111">        <span class="k">return</span> <span class="n">kwargs</span></div>
+</span><span id="line-79">    <span class="k">def</span><span class="w"> </span><span class="nf">build_kwargs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span id="line-80"><span class="w">        </span><span class="sd">"""Build the ``litellm.completion`` kwargs (model, messages, response_format)."""</span>
+</span><span id="line-81">        <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-82">            <span class="s2">"model"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_model</span><span class="p">(),</span>
+</span><span id="line-83">            <span class="s2">"messages"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_messages</span><span class="p">(</span><span class="n">input_data</span><span class="p">),</span>
+</span><span id="line-84">        <span class="p">}</span>
+</span><span id="line-85">        <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">()</span>
+</span><span id="line-86">        <span class="k">if</span> <span class="n">schema</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_response_format</span><span class="p">:</span>
+</span><span id="line-87">            <span class="n">kwargs</span><span class="p">[</span><span class="s2">"response_format"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-88">                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"json_schema"</span><span class="p">,</span>
+</span><span id="line-89">                <span class="s2">"json_schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"return_contract"</span><span class="p">,</span> <span class="s2">"schema"</span><span class="p">:</span> <span class="n">schema</span><span class="p">},</span>
+</span><span id="line-90">            <span class="p">}</span>
+</span><span id="line-91">        <span class="k">return</span> <span class="n">kwargs</span></div>
 
-</span><span id="line-112">
+</span><span id="line-92">
 <div class="viewcode-block" id="RunnableLLMAgent.execute">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.RunnableLLMAgent.execute">[docs]</a>
-</span><span id="line-113">    <span class="k">def</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span>
-</span><span id="line-114">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-115">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-</span><span id="line-116"><span class="w">        </span><span class="sd">"""Run the agent over ``input_data``; return ``(artifact, info)`` (aw protocol).</span>
-</span><span id="line-117">
-</span><span id="line-118"><span class="sd">        ``context`` is accepted for ``aw.AgenticStep`` compatibility and ignored by</span>
-</span><span id="line-119"><span class="sd">        this backend. If a provider rejects the structured ``response_format``, the</span>
-</span><span id="line-120"><span class="sd">        call is retried once **without** it — the schema is still requested via the</span>
-</span><span id="line-121"><span class="sd">        system-prompt instruction (the belt-and-suspenders fallback made functional).</span>
-</span><span id="line-122"><span class="sd">        """</span>
-</span><span id="line-123">        <span class="n">completion</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">completion</span>
-</span><span id="line-124">        <span class="k">if</span> <span class="n">completion</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-125">            <span class="c1"># Only the real path needs litellm; an injected completion does not.</span>
-</span><span id="line-126">            <span class="n">check_requirements</span><span class="p">(</span>
-</span><span id="line-127">                <span class="p">{</span><span class="s2">"litellm"</span><span class="p">:</span> <span class="s2">"litellm"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"realize(backend='litellm')"</span>
-</span><span id="line-128">            <span class="p">)</span>
-</span><span id="line-129">            <span class="n">completion</span> <span class="o">=</span> <span class="n">_default_litellm_completion</span>
-</span><span id="line-130">        <span class="n">kwargs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_kwargs</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
-</span><span id="line-131">        <span class="n">raw</span><span class="p">,</span> <span class="n">response_format_used</span><span class="p">,</span> <span class="n">fallback_error</span> <span class="o">=</span> <span class="n">_complete_with_fallback</span><span class="p">(</span>
-</span><span id="line-132">            <span class="n">completion</span><span class="p">,</span> <span class="n">kwargs</span>
-</span><span id="line-133">        <span class="p">)</span>
-</span><span id="line-134">        <span class="n">has_schema</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">())</span>
-</span><span id="line-135">        <span class="n">artifact</span> <span class="o">=</span> <span class="n">_extract_litellm_artifact</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">has_schema</span><span class="o">=</span><span class="n">has_schema</span><span class="p">)</span>
-</span><span id="line-136">        <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="line-137">            <span class="s2">"agent"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span id="line-138">            <span class="s2">"model"</span><span class="p">:</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"model"</span><span class="p">],</span>
-</span><span id="line-139">            <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"litellm"</span><span class="p">,</span>
-</span><span id="line-140">            <span class="s2">"structured"</span><span class="p">:</span> <span class="n">has_schema</span><span class="p">,</span>
-</span><span id="line-141">            <span class="s2">"response_format_used"</span><span class="p">:</span> <span class="n">response_format_used</span><span class="p">,</span>
-</span><span id="line-142">            <span class="s2">"raw"</span><span class="p">:</span> <span class="n">raw</span><span class="p">,</span>
-</span><span id="line-143">        <span class="p">}</span>
-</span><span id="line-144">        <span class="c1"># Surface (don't bury) the error that forced the no-response_format retry,</span>
-</span><span id="line-145">        <span class="c1"># so a caller can tell "provider rejected structured output" from a real</span>
-</span><span id="line-146">        <span class="c1"># network/auth failure that we happened to recover from on the retry.</span>
-</span><span id="line-147">        <span class="k">if</span> <span class="n">fallback_error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-148">            <span class="n">info</span><span class="p">[</span><span class="s2">"response_format_error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="n">fallback_error</span><span class="p">)</span>
-</span><span id="line-149">        <span class="k">return</span> <span class="n">artifact</span><span class="p">,</span> <span class="n">info</span></div>
+</span><span id="line-93">    <span class="k">def</span><span class="w"> </span><span class="nf">execute</span><span class="p">(</span>
+</span><span id="line-94">        <span class="bp">self</span><span class="p">,</span> <span class="n">input_data</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="line-95">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span id="line-96"><span class="w">        </span><span class="sd">"""Run the agent over ``input_data``; return ``(artifact, info)`` (aw protocol).</span>
+</span><span id="line-97">
+</span><span id="line-98"><span class="sd">        ``context`` is accepted for ``aw.AgenticStep`` compatibility and ignored by</span>
+</span><span id="line-99"><span class="sd">        this backend. If a provider rejects the structured ``response_format``, the</span>
+</span><span id="line-100"><span class="sd">        call is retried once **without** it — the schema is still requested via the</span>
+</span><span id="line-101"><span class="sd">        system-prompt instruction (the belt-and-suspenders fallback made functional).</span>
+</span><span id="line-102"><span class="sd">        """</span>
+</span><span id="line-103">        <span class="n">completion</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">completion</span>
+</span><span id="line-104">        <span class="k">if</span> <span class="n">completion</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-105">            <span class="c1"># Only the real path needs litellm; an injected completion does not.</span>
+</span><span id="line-106">            <span class="n">check_requirements</span><span class="p">(</span>
+</span><span id="line-107">                <span class="p">{</span><span class="s2">"litellm"</span><span class="p">:</span> <span class="s2">"litellm"</span><span class="p">},</span> <span class="n">feature</span><span class="o">=</span><span class="s2">"realize(backend='litellm')"</span>
+</span><span id="line-108">            <span class="p">)</span>
+</span><span id="line-109">            <span class="n">completion</span> <span class="o">=</span> <span class="n">_default_litellm_completion</span>
+</span><span id="line-110">        <span class="n">kwargs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_kwargs</span><span class="p">(</span><span class="n">input_data</span><span class="p">)</span>
+</span><span id="line-111">        <span class="n">raw</span><span class="p">,</span> <span class="n">response_format_used</span><span class="p">,</span> <span class="n">fallback_error</span> <span class="o">=</span> <span class="n">_complete_with_fallback</span><span class="p">(</span>
+</span><span id="line-112">            <span class="n">completion</span><span class="p">,</span> <span class="n">kwargs</span>
+</span><span id="line-113">        <span class="p">)</span>
+</span><span id="line-114">        <span class="n">has_schema</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">returns</span><span class="o">.</span><span class="n">schema</span><span class="p">())</span>
+</span><span id="line-115">        <span class="n">artifact</span> <span class="o">=</span> <span class="n">_extract_litellm_artifact</span><span class="p">(</span>
+</span><span id="line-116">            <span class="n">raw</span><span class="p">,</span> <span class="n">has_schema</span><span class="o">=</span><span class="n">has_schema</span><span class="p">,</span> <span class="n">objects_only</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_wants_object</span><span class="p">()</span>
+</span><span id="line-117">        <span class="p">)</span>
+</span><span id="line-118">        <span class="n">info</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="line-119">            <span class="s2">"agent"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">agent_def</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span id="line-120">            <span class="s2">"model"</span><span class="p">:</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"model"</span><span class="p">],</span>
+</span><span id="line-121">            <span class="s2">"backend"</span><span class="p">:</span> <span class="s2">"litellm"</span><span class="p">,</span>
+</span><span id="line-122">            <span class="s2">"structured"</span><span class="p">:</span> <span class="n">has_schema</span><span class="p">,</span>
+</span><span id="line-123">            <span class="s2">"response_format_used"</span><span class="p">:</span> <span class="n">response_format_used</span><span class="p">,</span>
+</span><span id="line-124">            <span class="s2">"raw"</span><span class="p">:</span> <span class="n">raw</span><span class="p">,</span>
+</span><span id="line-125">        <span class="p">}</span>
+</span><span id="line-126">        <span class="c1"># Surface (don't bury) the error that forced the no-response_format retry,</span>
+</span><span id="line-127">        <span class="c1"># so a caller can tell "provider rejected structured output" from a real</span>
+</span><span id="line-128">        <span class="c1"># network/auth failure that we happened to recover from on the retry.</span>
+</span><span id="line-129">        <span class="k">if</span> <span class="n">fallback_error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-130">            <span class="n">info</span><span class="p">[</span><span class="s2">"response_format_error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">repr</span><span class="p">(</span><span class="n">fallback_error</span><span class="p">)</span>
+</span><span id="line-131">        <span class="k">return</span> <span class="n">artifact</span><span class="p">,</span> <span class="n">info</span></div>
 </div>
 
-</span><span id="line-150">
-</span><span id="line-151">
-</span><span id="line-152"><span class="k">def</span><span class="w"> </span><span class="nf">_to_user_text</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span id="line-153"><span class="w">    </span><span class="sd">"""Render a non-string ``input_data`` as the user message — JSON when possible.</span>
-</span><span id="line-154">
-</span><span id="line-155"><span class="sd">    JSON beats ``repr`` for a schema-aware model (``{"k": "v"}`` not ``{'k': 'v'}``);</span>
-</span><span id="line-156"><span class="sd">    falls back to ``repr`` for anything not JSON-serializable.</span>
-</span><span id="line-157"><span class="sd">    """</span>
-</span><span id="line-158">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-159">        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
-</span><span id="line-160">    <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-</span><span id="line-161">        <span class="k">return</span> <span class="nb">repr</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span><span id="line-132">
+</span><span id="line-133">
+</span><span id="line-134"><span class="k">def</span><span class="w"> </span><span class="nf">_complete_with_fallback</span><span class="p">(</span>
+</span><span id="line-135">    <span class="n">completion</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span>
+</span><span id="line-136"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="ne">Exception</span><span class="p">]]:</span>
+</span><span id="line-137"><span class="w">    </span><span class="sd">"""Call ``completion``; if ``response_format`` is rejected, retry once without it.</span>
+</span><span id="line-138">
+</span><span id="line-139"><span class="sd">    Returns ``(response, response_format_used, fallback_error)``. The schema is</span>
+</span><span id="line-140"><span class="sd">    still requested via the system-prompt instruction, so dropping</span>
+</span><span id="line-141"><span class="sd">    ``response_format`` on a provider that doesn't support it degrades gracefully</span>
+</span><span id="line-142"><span class="sd">    instead of hard-failing. The ``except`` is deliberately broad — providers</span>
+</span><span id="line-143"><span class="sd">    signal "structured output unsupported" with wildly different exception types —</span>
+</span><span id="line-144"><span class="sd">    but the caught error is **returned** (not swallowed) so ``execute`` can record</span>
+</span><span id="line-145"><span class="sd">    it in ``info['response_format_error']``: a transient network/auth failure on</span>
+</span><span id="line-146"><span class="sd">    the first call that the retry happens to mask stays observable.</span>
+</span><span id="line-147"><span class="sd">    """</span>
+</span><span id="line-148">    <span class="k">if</span> <span class="s2">"response_format"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
+</span><span id="line-149">        <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">),</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
+</span><span id="line-150">    <span class="k">try</span><span class="p">:</span>
+</span><span id="line-151">        <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">),</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">None</span>
+</span><span id="line-152">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span id="line-153">        <span class="n">retry</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"response_format"</span><span class="p">}</span>
+</span><span id="line-154">        <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">retry</span><span class="p">),</span> <span class="kc">False</span><span class="p">,</span> <span class="n">error</span>
+</span><span id="line-155">
+</span><span id="line-156">
+</span><span id="line-157"><span class="k">def</span><span class="w"> </span><span class="nf">_default_litellm_completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-158"><span class="w">    </span><span class="sd">"""Call the real ``litellm.completion`` (imported lazily)."""</span>
+</span><span id="line-159">    <span class="kn">from</span><span class="w"> </span><span class="nn">litellm</span><span class="w"> </span><span class="kn">import</span> <span class="n">completion</span>
+</span><span id="line-160">
+</span><span id="line-161">    <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </span><span id="line-162">
 </span><span id="line-163">
-</span><span id="line-164"><span class="k">def</span><span class="w"> </span><span class="nf">_complete_with_fallback</span><span class="p">(</span>
-</span><span id="line-165">    <span class="n">completion</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">kwargs</span><span class="p">:</span> <span class="nb">dict</span>
-</span><span id="line-166"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="ne">Exception</span><span class="p">]]:</span>
-</span><span id="line-167"><span class="w">    </span><span class="sd">"""Call ``completion``; if ``response_format`` is rejected, retry once without it.</span>
-</span><span id="line-168">
-</span><span id="line-169"><span class="sd">    Returns ``(response, response_format_used, fallback_error)``. The schema is</span>
-</span><span id="line-170"><span class="sd">    still requested via the system-prompt instruction, so dropping</span>
-</span><span id="line-171"><span class="sd">    ``response_format`` on a provider that doesn't support it degrades gracefully</span>
-</span><span id="line-172"><span class="sd">    instead of hard-failing. The ``except`` is deliberately broad — providers</span>
-</span><span id="line-173"><span class="sd">    signal "structured output unsupported" with wildly different exception types —</span>
-</span><span id="line-174"><span class="sd">    but the caught error is **returned** (not swallowed) so ``execute`` can record</span>
-</span><span id="line-175"><span class="sd">    it in ``info['response_format_error']``: a transient network/auth failure on</span>
-</span><span id="line-176"><span class="sd">    the first call that the retry happens to mask stays observable.</span>
-</span><span id="line-177"><span class="sd">    """</span>
-</span><span id="line-178">    <span class="k">if</span> <span class="s2">"response_format"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="p">:</span>
-</span><span id="line-179">        <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">),</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
-</span><span id="line-180">    <span class="k">try</span><span class="p">:</span>
-</span><span id="line-181">        <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">),</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">None</span>
-</span><span id="line-182">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span id="line-183">        <span class="n">retry</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"response_format"</span><span class="p">}</span>
-</span><span id="line-184">        <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">retry</span><span class="p">),</span> <span class="kc">False</span><span class="p">,</span> <span class="n">error</span>
-</span><span id="line-185">
-</span><span id="line-186">
-</span><span id="line-187"><span class="k">def</span><span class="w"> </span><span class="nf">_default_litellm_completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-188"><span class="w">    </span><span class="sd">"""Call the real ``litellm.completion`` (imported lazily)."""</span>
-</span><span id="line-189">    <span class="kn">from</span><span class="w"> </span><span class="nn">litellm</span><span class="w"> </span><span class="kn">import</span> <span class="n">completion</span>
-</span><span id="line-190">
-</span><span id="line-191">    <span class="k">return</span> <span class="n">completion</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span id="line-192">
-</span><span id="line-193">
-</span><span id="line-194"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_litellm_artifact</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">has_schema</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-195"><span class="w">    </span><span class="sd">"""Pull the assistant content from an OpenAI-style response; JSON-parse if structured."""</span>
-</span><span id="line-196">    <span class="n">content</span> <span class="o">=</span> <span class="n">_litellm_content</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
-</span><span id="line-197">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-198">        <span class="k">return</span> <span class="n">raw</span>
-</span><span id="line-199">    <span class="k">if</span> <span class="n">has_schema</span><span class="p">:</span>
-</span><span id="line-200">        <span class="n">parsed</span> <span class="o">=</span> <span class="n">_try_json</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-</span><span id="line-201">        <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-202">            <span class="k">return</span> <span class="n">parsed</span>
-</span><span id="line-203">    <span class="k">return</span> <span class="n">content</span>
-</span><span id="line-204">
-</span><span id="line-205">
-</span><span id="line-206"><span class="k">def</span><span class="w"> </span><span class="nf">_litellm_content</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span id="line-207"><span class="w">    </span><span class="sd">"""Extract ``choices[0].message.content`` from a LiteLLM ModelResponse or dict."""</span>
-</span><span id="line-208">    <span class="n">choices</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="s2">"choices"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-209">    <span class="k">if</span> <span class="n">choices</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-210">        <span class="n">choices</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"choices"</span><span class="p">)</span>
-</span><span id="line-211">    <span class="k">if</span> <span class="ow">not</span> <span class="n">choices</span><span class="p">:</span>
-</span><span id="line-212">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-213">    <span class="n">first</span> <span class="o">=</span> <span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span id="line-214">    <span class="n">message</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-215">    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-216">        <span class="n">message</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">)</span>
-</span><span id="line-217">    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-218">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-219">    <span class="n">content</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-</span><span id="line-220">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span id="line-221">        <span class="n">content</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
-</span><span id="line-222">    <span class="k">return</span> <span class="n">content</span>
-</span><span id="line-223">
-</span><span id="line-224">
-</span><span id="line-225"><span class="k">def</span><span class="w"> </span><span class="nf">_try_json</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span id="line-226"><span class="w">    </span><span class="sd">"""Best-effort parse of JSON content, tolerating a ```` ```json ```` fenced block.</span>
-</span><span id="line-227">
-</span><span id="line-228"><span class="sd">    Tries, in order: the raw string; the fenced block's body (handling both a</span>
-</span><span id="line-229"><span class="sd">    newline after the language tag and the malformed no-newline form); and finally</span>
-</span><span id="line-230"><span class="sd">    the *first top-level* depth-balanced ``{...}`` / ``[...]`` span embedded in</span>
-</span><span id="line-231"><span class="sd">    prose. Returns ``None`` on non-strings or when nothing parses.</span>
-</span><span id="line-232">
-</span><span id="line-233"><span class="sd">    The span step uses :func:`coact.util.first_balanced_span`, not a naive</span>
-</span><span id="line-234"><span class="sd">    ``find``/``rfind`` pair: the latter mismatched openers/closers, so</span>
-</span><span id="line-235"><span class="sd">    ``'{found: [1,2,3]}'`` (an invalid object) wrongly yielded the nested</span>
-</span><span id="line-236"><span class="sd">    ``[1,2,3]``, and a trailing stray ``}`` made a valid object unparseable.</span>
-</span><span id="line-237"><span class="sd">    """</span>
-</span><span id="line-238">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span id="line-239">        <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-240">    <span class="n">stripped</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-</span><span id="line-241">
-</span><span id="line-242">    <span class="n">candidates</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">stripped</span><span class="p">]</span>
-</span><span id="line-243">    <span class="k">if</span> <span class="n">stripped</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"```"</span><span class="p">):</span>
-</span><span id="line-244">        <span class="n">body</span> <span class="o">=</span> <span class="n">stripped</span><span class="p">[</span><span class="mi">3</span><span class="p">:]</span>
-</span><span id="line-245">        <span class="n">body</span> <span class="o">=</span> <span class="n">body</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"```"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>  <span class="c1"># drop the closing fence</span>
-</span><span id="line-246">        <span class="k">if</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">body</span><span class="p">:</span>
-</span><span id="line-247">            <span class="c1"># the first line is the (optional) language tag; the rest is the payload</span>
-</span><span id="line-248">            <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
-</span><span id="line-249">        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>  <span class="c1"># no-newline form, e.g. ```json{...}</span>
-</span><span id="line-250">
-</span><span id="line-251">    <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
-</span><span id="line-252">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-253">            <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
-</span><span id="line-254">        <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
-</span><span id="line-255">            <span class="k">continue</span>
-</span><span id="line-256">    <span class="c1"># last resort: the earliest-starting top-level balanced span (object or</span>
-</span><span id="line-257">    <span class="c1"># array), parsed as-is. Only that one value is tried — extracting a nested</span>
-</span><span id="line-258">    <span class="c1"># fragment from an unparseable span would violate the return contract.</span>
-</span><span id="line-259">    <span class="n">best_start</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-260">    <span class="n">best_span</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="line-261">    <span class="k">for</span> <span class="n">opener</span><span class="p">,</span> <span class="n">closer</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"{"</span><span class="p">,</span> <span class="s2">"}"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"["</span><span class="p">,</span> <span class="s2">"]"</span><span class="p">)):</span>
-</span><span id="line-262">        <span class="n">span</span> <span class="o">=</span> <span class="n">first_balanced_span</span><span class="p">(</span><span class="n">stripped</span><span class="p">,</span> <span class="n">opener</span><span class="p">,</span> <span class="n">closer</span><span class="p">)</span>
-</span><span id="line-263">        <span class="k">if</span> <span class="n">span</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-264">            <span class="k">continue</span>
-</span><span id="line-265">        <span class="n">start</span> <span class="o">=</span> <span class="n">stripped</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">opener</span><span class="p">)</span>
-</span><span id="line-266">        <span class="k">if</span> <span class="n">best_start</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">best_start</span><span class="p">:</span>
-</span><span id="line-267">            <span class="n">best_start</span><span class="p">,</span> <span class="n">best_span</span> <span class="o">=</span> <span class="n">start</span><span class="p">,</span> <span class="n">span</span>
-</span><span id="line-268">    <span class="k">if</span> <span class="n">best_span</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="line-269">        <span class="k">try</span><span class="p">:</span>
-</span><span id="line-270">            <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">best_span</span><span class="p">)</span>
-</span><span id="line-271">        <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">):</span>
-</span><span id="line-272">            <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-273">    <span class="k">return</span> <span class="kc">None</span>
-</span><span id="line-274">
-</span><span id="line-275">
+</span><span id="line-164"><span class="k">def</span><span class="w"> </span><span class="nf">_extract_litellm_artifact</span><span class="p">(</span>
+</span><span id="line-165">    <span class="n">raw</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">has_schema</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">objects_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="line-166"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span id="line-167"><span class="w">    </span><span class="sd">"""Pull the assistant content from an OpenAI-style response; JSON-parse if structured."""</span>
+</span><span id="line-168">    <span class="n">content</span> <span class="o">=</span> <span class="n">_litellm_content</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+</span><span id="line-169">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-170">        <span class="k">return</span> <span class="n">raw</span>
+</span><span id="line-171">    <span class="k">if</span> <span class="n">has_schema</span><span class="p">:</span>
+</span><span id="line-172">        <span class="n">parsed</span> <span class="o">=</span> <span class="n">_try_json</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">objects_only</span><span class="o">=</span><span class="n">objects_only</span><span class="p">)</span>
+</span><span id="line-173">        <span class="k">if</span> <span class="n">parsed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-174">            <span class="k">return</span> <span class="n">parsed</span>
+</span><span id="line-175">    <span class="k">return</span> <span class="n">content</span>
+</span><span id="line-176">
+</span><span id="line-177">
+</span><span id="line-178"><span class="k">def</span><span class="w"> </span><span class="nf">_litellm_content</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span id="line-179"><span class="w">    </span><span class="sd">"""Extract ``choices[0].message.content`` from a LiteLLM ModelResponse or dict."""</span>
+</span><span id="line-180">    <span class="n">choices</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="s2">"choices"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-181">    <span class="k">if</span> <span class="n">choices</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-182">        <span class="n">choices</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"choices"</span><span class="p">)</span>
+</span><span id="line-183">    <span class="k">if</span> <span class="ow">not</span> <span class="n">choices</span><span class="p">:</span>
+</span><span id="line-184">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-185">    <span class="n">first</span> <span class="o">=</span> <span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="line-186">    <span class="n">message</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-187">    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-188">        <span class="n">message</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">)</span>
+</span><span id="line-189">    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="line-190">        <span class="k">return</span> <span class="kc">None</span>
+</span><span id="line-191">    <span class="n">content</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span><span id="line-192">    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="line-193">        <span class="n">content</span> <span class="o">=</span> <span class="n">message</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span>
+</span><span id="line-194">    <span class="k">return</span> <span class="n">content</span>
+</span><span id="line-195">
+</span><span id="line-196">
 <div class="viewcode-block" id="realize_litellm">
 <a class="viewcode-back" href="../../_autosummary/coact.html#coact.realize_litellm">[docs]</a>
-</span><span id="line-276"><span class="k">def</span><span class="w"> </span><span class="nf">realize_litellm</span><span class="p">(</span>
-</span><span id="line-277">    <span class="n">target</span><span class="p">:</span> <span class="n">RealizeTarget</span><span class="p">,</span>
-</span><span id="line-278">    <span class="o">*</span><span class="p">,</span>
-</span><span id="line-279">    <span class="n">model_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-280">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span><span class="p">,</span>
-</span><span id="line-281">    <span class="n">completion</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-282">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="line-283">    <span class="n">policy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CompletionPolicy</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="line-284"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RunnableLLMAgent</span><span class="p">:</span>
-</span><span id="line-285"><span class="w">    </span><span class="sd">"""Realize one agent as a provider-agnostic :class:`RunnableLLMAgent` (via LiteLLM).</span>
-</span><span id="line-286">
-</span><span id="line-287"><span class="sd">    ``model_map`` overrides how coact model selectors (``sonnet``/``opus``/``haiku``)</span>
-</span><span id="line-288"><span class="sd">    map to LiteLLM model strings — point them at any provider to prove portability.</span>
-</span><span id="line-289"><span class="sd">    """</span>
-</span><span id="line-290">    <span class="n">agents</span> <span class="o">=</span> <span class="n">coerce_agents</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
-</span><span id="line-291">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
-</span><span id="line-292">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span id="line-293">            <span class="sa">f</span><span class="s2">"backend='litellm' realizes exactly one agent; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">agents</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
-</span><span id="line-294">            <span class="s2">"Realize each separately (topology is out of scope — DECISIONS D8)."</span>
-</span><span id="line-295">        <span class="p">)</span>
-</span><span id="line-296">    <span class="k">return</span> <span class="n">RunnableLLMAgent</span><span class="p">(</span>
-</span><span id="line-297">        <span class="n">agent_def</span><span class="o">=</span><span class="n">agents</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-</span><span id="line-298">        <span class="n">model_map</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">model_map</span><span class="p">)</span> <span class="k">if</span> <span class="n">model_map</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">),</span>
-</span><span id="line-299">        <span class="n">default_model</span><span class="o">=</span><span class="n">default_model</span><span class="p">,</span>
-</span><span id="line-300">        <span class="n">completion</span><span class="o">=</span><span class="n">completion</span><span class="p">,</span>
-</span><span id="line-301">        <span class="n">use_response_format</span><span class="o">=</span><span class="n">use_response_format</span><span class="p">,</span>
-</span><span id="line-302">    <span class="p">)</span></div>
+</span><span id="line-197"><span class="k">def</span><span class="w"> </span><span class="nf">realize_litellm</span><span class="p">(</span>
+</span><span id="line-198">    <span class="n">target</span><span class="p">:</span> <span class="n">RealizeTarget</span><span class="p">,</span>
+</span><span id="line-199">    <span class="o">*</span><span class="p">,</span>
+</span><span id="line-200">    <span class="n">model_map</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-201">    <span class="n">default_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_MODEL</span><span class="p">,</span>
+</span><span id="line-202">    <span class="n">completion</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-203">    <span class="n">use_response_format</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="line-204">    <span class="n">policy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CompletionPolicy</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="line-205"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RunnableLLMAgent</span><span class="p">:</span>
+</span><span id="line-206"><span class="w">    </span><span class="sd">"""Realize one agent as a provider-agnostic :class:`RunnableLLMAgent` (via LiteLLM).</span>
+</span><span id="line-207">
+</span><span id="line-208"><span class="sd">    ``model_map`` overrides how coact model selectors (``sonnet``/``opus``/``haiku``)</span>
+</span><span id="line-209"><span class="sd">    map to LiteLLM model strings — point them at any provider to prove portability.</span>
+</span><span id="line-210"><span class="sd">    """</span>
+</span><span id="line-211">    <span class="k">return</span> <span class="n">RunnableLLMAgent</span><span class="p">(</span>
+</span><span id="line-212">        <span class="n">agent_def</span><span class="o">=</span><span class="n">one_agent</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"litellm"</span><span class="p">,</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">),</span>
+</span><span id="line-213">        <span class="n">model_map</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">model_map</span><span class="p">)</span> <span class="k">if</span> <span class="n">model_map</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">DEFAULT_MODEL_MAP</span><span class="p">),</span>
+</span><span id="line-214">        <span class="n">default_model</span><span class="o">=</span><span class="n">default_model</span><span class="p">,</span>
+</span><span id="line-215">        <span class="n">completion</span><span class="o">=</span><span class="n">completion</span><span class="p">,</span>
+</span><span id="line-216">        <span class="n">use_response_format</span><span class="o">=</span><span class="n">use_response_format</span><span class="p">,</span>
+</span><span id="line-217">    <span class="p">)</span></div>
 
-</span><span id="line-303">
-</span><span id="line-304">
-</span><span id="line-305"><span class="n">backends</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"litellm"</span><span class="p">,</span> <span class="n">realize_litellm</span><span class="p">)</span>
+</span><span id="line-218">
+</span><span id="line-219">
+</span><span id="line-220"><span class="n">backends</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"litellm"</span><span class="p">,</span> <span class="n">realize_litellm</span><span class="p">)</span>
 </span></code></pre></div>
     </div></div>
           </main>

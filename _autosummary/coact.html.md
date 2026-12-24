@@ -509,7 +509,7 @@ thinking that cannot honor output_format). See DECISIONS D6.
 
 ### *class* coact.RunnableCrewAIAgent(agent_def, model_map=<factory>, default_model='openai/gpt-4o-mini', runner=None, tools_map=None, use_response_format=True)
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `RunnableChoices`
 
 An `aw.AgenticStep`-compatible runnable backed by a single `crewai.Agent`.
 
@@ -521,7 +521,7 @@ The `Agent` is exposed via [`build_agent()`](#coact.RunnableCrewAIAgent.build_ag
 >>> from coact import AgentDefinition
 >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
 >>> RunnableCrewAIAgent(ad).resolve_model()
-'anthropic/claude-sonnet-4-5'
+'anthropic/claude-sonnet-5-6'
 ```
 
 #### *property* agent *: [Any](https://docs.python.org/3/library/typing.html#typing.Any)*
@@ -581,13 +581,6 @@ the native `.pydantic` result when present; otherwise JSON-parses `.raw`
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### resolve_model()
-
-Map the definition’s model selector to a LiteLLM model string (slash form).
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 #### runner *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[..., [Any](https://docs.python.org/3/library/typing.html#typing.Any)]]* *= None*
 
 `runner(*, agent, input_text, response_format) -> output` (`.raw` / `.pydantic`);
@@ -604,7 +597,7 @@ Also request native structured output (synthesized pydantic class) when possible
 
 ### *class* coact.RunnableLLMAgent(agent_def, model_map=<factory>, default_model='openai/gpt-4o-mini', completion=None, use_response_format=True)
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `RunnableChoices`
 
 An `aw.AgenticStep`-compatible runnable backed by LiteLLM (any provider).
 
@@ -618,7 +611,7 @@ key; LiteLLM is imported lazily only on the default path.
 >>> from coact import AgentDefinition, ReturnContract
 >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
 >>> RunnableLLMAgent(ad).resolve_model()
-'anthropic/claude-sonnet-4-5'
+'anthropic/claude-sonnet-5-6'
 ```
 
 #### build_kwargs(input_data)
@@ -651,24 +644,13 @@ system-prompt instruction (the belt-and-suspenders fallback made functional).
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]
 
-#### resolve_model()
-
-Map the definition’s model selector to a LiteLLM model string.
-
-A mapped selector wins; an explicit LiteLLM string in `model` is used
-verbatim; otherwise `default_model`. The lookup covers any hashable
-selector (so a `model_map` entry always applies if present).
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 #### use_response_format *: [bool](https://docs.python.org/3/builtins/functions.html#bool)* *= True*
 
 Also pass the schema as LiteLLM `response_format` (in addition to the prompt).
 
 ### *class* coact.RunnableLLMGraphAgent(agent_def, model_map=<factory>, default_model='openai:gpt-4o-mini', factory=None, runner=None, tools_map=None, use_response_format=True, structured_strategy='auto')
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `RunnableChoices`
 
 An `aw.AgenticStep`-compatible runnable backed by a LangGraph graph.
 
@@ -681,7 +663,7 @@ exposed via [`build_agent()`](#coact.RunnableLLMGraphAgent.build_agent) / the [`
 >>> from coact import AgentDefinition
 >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
 >>> RunnableLLMGraphAgent(ad).resolve_model()
-'anthropic:claude-sonnet-4-5'
+'anthropic:claude-sonnet-5-6'
 ```
 
 #### *property* agent *: [Any](https://docs.python.org/3/library/typing.html#typing.Any)*
@@ -743,16 +725,6 @@ langchain may omit `structured_response` even when a schema was requested.
 `factory(*, model, tools, system_prompt, response_format, name) -> graph`;
 defaults to `_default_langgraph_factory()`. The primary DI seam.
 
-#### resolve_model()
-
-Map the definition’s model selector to a langchain `provider:model` string.
-
-A mapped selector wins; an explicit provider string in `model` is used
-verbatim; otherwise `default_model`.
-
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 #### runner *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[Any](https://docs.python.org/3/library/typing.html#typing.Any), [Any](https://docs.python.org/3/library/typing.html#typing.Any)], [Any](https://docs.python.org/3/library/typing.html#typing.Any)]]* *= None*
 
 `runner(graph, state) -> result`.
@@ -763,7 +735,8 @@ verbatim; otherwise `default_model`.
 #### structured_strategy *: [str](https://docs.python.org/3/builtins/stdtypes.html#str)* *= 'auto'*
 
 `'auto'` / `'tool'` -> `ToolStrategy` (safest cross-provider); `'provider'`
--> `ProviderStrategy` (native provider structured output).
+-> `ProviderStrategy` (native provider structured output). `'auto'` leaves a
+model of `NO_FORCED_TOOL_USE` to the prompt instruction alone.
 
 #### tools_map *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[dict](https://docs.python.org/3/builtins/stdtypes.html#dict)]* *= None*
 
