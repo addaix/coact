@@ -95,6 +95,7 @@
 <li class="toctree-l3"><a class="reference internal" href="coact.return_contract.html">coact.return_contract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.scaffold.html">coact.scaffold</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.schema.html">coact.schema</a></li>
+<li class="toctree-l3"><a class="reference internal" href="coact.session_options.html">coact.session_options</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.stores.html">coact.stores</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.synthesis.html">coact.synthesis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.util.html">coact.util</a></li>
@@ -766,6 +767,10 @@ constructed and unit-tested without a live API call (dependency injection).</p>
 <dt class="sig sig-object py" id="coact.RunnableAgent.build_options">
 <span class="sig-name descname"><span class="pre">build_options</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/coact/realize.html#RunnableAgent.build_options"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a @click.prevent="window.navigator.clipboard.writeText($el.href); $el.setAttribute('data-tooltip', 'Copied!'); setTimeout(() =&gt; $el.setAttribute('data-tooltip', 'Copy link to this element'), 2000)" aria-label="Copy link to this element" class="headerlink" data-tooltip="Copy link to this element" href="#coact.RunnableAgent.build_options" x-intersect.margin.0%.0%.-70%.0%="activeSection = '#coact.RunnableAgent.build_options'">¶</a></dt>
 <dd><p>Construct <code class="docutils literal notranslate"><span class="pre">ClaudeAgentOptions</span></code> from the agent definition (no API call).</p>
+<p>The session is bounded as a conversation is (<a class="reference internal" href="coact.session_options.html#coact.session_options.session_limits" title="coact.session_options.session_limits"><code class="xref py py-func docutils literal notranslate"><span class="pre">coact.session_options.session_limits()</span></code></a>):
+only the tools the definition names exist in it (<code class="docutils literal notranslate"><span class="pre">*</span></code> names them all), only its own
+skills and MCP servers are loaded, the user’s hooks are off, and what no rule allows
+is refused, unless the definition states another <code class="docutils literal notranslate"><span class="pre">permission_mode</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" rel="nofollow noopener" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code><svg fill="currentColor" height="1em" stroke="none" viewbox="0 96 960 960" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M188 868q-11-11-11-28t11-28l436-436H400q-17 0-28.5-11.5T360 336q0-17 11.5-28.5T400 296h320q17 0 28.5 11.5T760 336v320q0 17-11.5 28.5T720 696q-17 0-28.5-11.5T680 656V432L244 868q-11 11-28 11t-28-11Z"></path></svg></a></span></p>
@@ -1864,13 +1869,16 @@ spelling, <code class="docutils literal notranslate"><span class="pre">model</sp
 <tr class="row-odd"><td><p><a class="reference internal" href="coact.schema.html#module-coact.schema" title="coact.schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">schema</span></code></a></p></td>
 <td><p>JSON Schema resolution — turn a <code class="docutils literal notranslate"><span class="pre">module:Name</span></code> ref into a canonical schema.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="coact.stores.html#module-coact.stores" title="coact.stores"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stores</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="coact.session_options.html#module-coact.session_options" title="coact.session_options"><code class="xref py py-obj docutils literal notranslate"><span class="pre">session_options</span></code></a></p></td>
+<td><p>What a session of an agent definition may do, stated as Agent SDK options.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="coact.stores.html#module-coact.stores" title="coact.stores"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stores</span></code></a></p></td>
 <td><p>Mapping facades over agent definitions on disk.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="coact.synthesis.html#module-coact.synthesis" title="coact.synthesis"><code class="xref py py-obj docutils literal notranslate"><span class="pre">synthesis</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="coact.synthesis.html#module-coact.synthesis" title="coact.synthesis"><code class="xref py py-obj docutils literal notranslate"><span class="pre">synthesis</span></code></a></p></td>
 <td><p>Persona &amp; return-contract synthesis — the two real "extras" of a skill→agent lift.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="coact.util.html#module-coact.util" title="coact.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="coact.util.html#module-coact.util" title="coact.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
 <td><p>Pure helpers for coact with no internal coact imports.</p></td>
 </tr>
 </tbody>

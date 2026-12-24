@@ -95,6 +95,7 @@
 <li class="toctree-l3"><a class="reference internal" href="coact.return_contract.html">coact.return_contract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.scaffold.html">coact.scaffold</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.schema.html">coact.schema</a></li>
+<li class="toctree-l3"><a class="reference internal" href="coact.session_options.html">coact.session_options</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.stores.html">coact.stores</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">coact.synthesis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="coact.util.html">coact.util</a></li>
@@ -132,8 +133,8 @@
 <p>Persona &amp; return-contract synthesis — the two real “extras” of a skill→agent lift.</p>
 <p>COACT_SPEC §5.5 / §3.2. A skill body is <em>procedural</em>, not a persona, and skills
 return <em>nothing</em>. The two fields that actually turn a skill into an agent are the
-<strong>system prompt (persona/identity)</strong> and the **return contract (consumable
-output)**. This module synthesizes both.</p>
+<strong>system prompt (persona/identity)</strong> and the <strong>return contract (consumable
+output)</strong>. This module synthesizes both.</p>
 <p>This PR ships the <strong>template</strong> path (no LLM, always available, a sound default).
 The optional <strong>LLM-assisted</strong> path (a richer persona drafted from the skill body
 via an injected facade) is added on top in a later milestone — both paths obey

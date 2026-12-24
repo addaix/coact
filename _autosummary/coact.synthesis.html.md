@@ -4,8 +4,8 @@ Persona & return-contract synthesis — the two real “extras” of a skill→a
 
 COACT_SPEC §5.5 / §3.2. A skill body is *procedural*, not a persona, and skills
 return *nothing*. The two fields that actually turn a skill into an agent are the
-**system prompt (persona/identity)** and the \*\*return contract (consumable
-output)\*\*. This module synthesizes both.
+**system prompt (persona/identity)** and the **return contract (consumable
+output)**. This module synthesizes both.
 
 This PR ships the **template** path (no LLM, always available, a sound default).
 The optional **LLM-assisted** path (a richer persona drafted from the skill body

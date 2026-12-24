@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-23T15:17:15Z",
+  "built_at": "2026-12-24T05:19:46Z",
   "package": {
     "name": "coact",
     "version": "0.0.5",
@@ -9,28 +9,28 @@
   },
   "git": {
     "available": true,
-    "commit": "1292cc2f5e56ea48a4b931d6e5285762e0783ed0",
-    "short_commit": "1292cc2",
+    "commit": "53609e0d2552e4e80da20dd542e939ff03376684",
+    "short_commit": "53609e0",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/addaix/coact",
-    "commit_url": "https://github.com/addaix/coact/commit/1292cc2f5e56ea48a4b931d6e5285762e0783ed0",
+    "commit_url": "https://github.com/addaix/coact/commit/53609e0d2552e4e80da20dd542e939ff03376684",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "addaix/coact",
-    "sha": "1292cc2f5e56ea48a4b931d6e5285762e0783ed0",
+    "sha": "53609e0d2552e4e80da20dd542e939ff03376684",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51366202724",
-    "run_url": "https://github.com/addaix/coact/actions/runs/51366202724",
+    "run_id": "51516475937",
+    "run_url": "https://github.com/addaix/coact/actions/runs/51516475937",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.27",
+    "epythet": "0.2.32",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -55,8 +55,8 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 15,
-    "objects_documented": 203
+    "modules_documented": 16,
+    "objects_documented": 209
   },
   "pypi": {
     "checked": true,
@@ -64,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/addaix/coact && cd coact\ngit checkout 1292cc2f5e56ea48a4b931d6e5285762e0783ed0\npip install \"epythet==0.2.27\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/addaix/coact && cd coact\ngit checkout 53609e0d2552e4e80da20dd542e939ff03376684\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

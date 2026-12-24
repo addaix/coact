@@ -16,6 +16,7 @@
 - [coact.return_contract](coact.return_contract.html.md): Realizing a return contract — the backend-agnostic part of DECISIONS D6.
 - [coact.scaffold](coact.scaffold.html.md): Scaffold a starter multi-agent shim — the one topology-adjacent thing coact emits.
 - [coact.schema](coact.schema.html.md): JSON Schema resolution — turn a module:Name ref into a canonical schema.
+- [coact.session_options](coact.session_options.html.md): What a session of an agent definition may do, stated as Agent SDK options.
 - [coact.stores](coact.stores.html.md): Mapping facades over agent definitions on disk.
 - [coact.synthesis](coact.synthesis.html.md): Persona &amp; return-contract synthesis — the two real “extras” of a skill→agent lift.
 - [coact.util](coact.util.html.md): Pure helpers for coact with no internal coact imports.

@@ -1,0 +1,22 @@
+coact.session\_options
+======================
+
+.. automodule:: coact.session_options
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      ALL_TOOLS
+      SKILL_TOOL
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      builtin_tools
+      default_setting_sources
+      require_options
+      session_limits
+   

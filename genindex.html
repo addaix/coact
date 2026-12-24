@@ -125,6 +125,7 @@
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/coact.return_contract.html">coact.return_contract</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/coact.scaffold.html">coact.scaffold</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/coact.schema.html">coact.schema</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/coact.session_options.html">coact.session_options</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/coact.stores.html">coact.stores</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/coact.synthesis.html">coact.synthesis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/coact.util.html">coact.util</a></li>
@@ -214,6 +215,8 @@
         <li><a href="_autosummary/coact.stores.html#coact.stores.AgentStore">(class in coact.stores)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/coact.session_options.html#coact.session_options.ALL_TOOLS">ALL_TOOLS (in module coact.session_options)</a>
+</li>
       <li><a href="_autosummary/coact.html#coact.api_key">api_key() (in module coact)</a>
 </li>
       <li><a href="_autosummary/coact.util.html#coact.util.as_name_list">as_name_list() (in module coact.util)</a>
@@ -262,6 +265,8 @@
       <li><a href="_autosummary/coact.html#coact.RunnableLLMGraphAgent.build_state">build_state() (coact.RunnableLLMGraphAgent method)</a>
 </li>
       <li><a href="_autosummary/coact.html#coact.RunnableLLMGraphAgent.build_system_prompt">build_system_prompt() (coact.RunnableLLMGraphAgent method)</a>
+</li>
+      <li><a href="_autosummary/coact.session_options.html#coact.session_options.builtin_tools">builtin_tools() (in module coact.session_options)</a>
 </li>
   </ul></td>
   </tr>
@@ -347,8 +352,6 @@
         <li><a href="_autosummary/coact.policy.html#module-coact.policy">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li>
     coact.return_contract
 
@@ -356,6 +359,8 @@
         <li><a href="_autosummary/coact.return_contract.html#module-coact.return_contract">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li>
     coact.scaffold
 
@@ -368,6 +373,13 @@
 
       <ul style="list-style-type:none">
         <li><a href="_autosummary/coact.schema.html#module-coact.schema">module</a>
+</li>
+      </ul></li>
+      <li>
+    coact.session_options
+
+      <ul style="list-style-type:none">
+        <li><a href="_autosummary/coact.session_options.html#module-coact.session_options">module</a>
 </li>
       </ul></li>
       <li>
@@ -428,10 +440,12 @@
 </li>
       <li><a href="_autosummary/coact.synthesis.html#coact.synthesis.DEFAULT_RETURN_SCHEMA">DEFAULT_RETURN_SCHEMA (in module coact.synthesis)</a>
 </li>
-      <li><a href="_autosummary/coact.scaffold.html#coact.scaffold.DEFAULT_SHIM_NAME">DEFAULT_SHIM_NAME (in module coact.scaffold)</a>
+      <li><a href="_autosummary/coact.session_options.html#coact.session_options.default_setting_sources">default_setting_sources() (in module coact.session_options)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
+      <li><a href="_autosummary/coact.scaffold.html#coact.scaffold.DEFAULT_SHIM_NAME">DEFAULT_SHIM_NAME (in module coact.scaffold)</a>
+</li>
       <li><a href="_autosummary/coact.nl_ingress.html#coact.nl_ingress.DFLT_AUTHORING_PROMPTS">DFLT_AUTHORING_PROMPTS (in module coact.nl_ingress)</a>
 </li>
       <li><a href="_autosummary/coact.html#coact.diff">diff() (in module coact)</a>
@@ -631,6 +645,8 @@
 </li>
         <li><a href="_autosummary/coact.schema.html#module-coact.schema">coact.schema</a>
 </li>
+        <li><a href="_autosummary/coact.session_options.html#module-coact.session_options">coact.session_options</a>
+</li>
         <li><a href="_autosummary/coact.stores.html#module-coact.stores">coact.stores</a>
 </li>
         <li><a href="_autosummary/coact.synthesis.html#module-coact.synthesis">coact.synthesis</a>
@@ -743,6 +759,8 @@
 </li>
       <li><a href="_autosummary/coact.return_contract.html#coact.return_contract.render_tool_return_instruction">render_tool_return_instruction() (in module coact.return_contract)</a>
 </li>
+      <li><a href="_autosummary/coact.session_options.html#coact.session_options.require_options">require_options() (in module coact.session_options)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/coact.html#coact.resolve_llm">resolve_llm() (in module coact)</a>
@@ -822,20 +840,24 @@
         <li><a href="_autosummary/coact.html#coact.ReturnContract.schema">(coact.ReturnContract method)</a>
 </li>
       </ul></li>
+      <li><a href="_autosummary/coact.session_options.html#coact.session_options.session_limits">session_limits() (in module coact.session_options)</a>
+</li>
+      <li><a href="_autosummary/coact.session_options.html#coact.session_options.SKILL_TOOL">SKILL_TOOL (in module coact.session_options)</a>
+</li>
       <li><a href="_autosummary/coact.html#coact.AgentDefinition.source_skill">source_skill (coact.AgentDefinition attribute)</a>
 
       <ul style="list-style-type:none">
         <li><a href="_autosummary/coact.base.html#coact.base.AgentDefinition.source_skill">(coact.base.AgentDefinition attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/coact.html#coact.structured">structured() (in module coact)</a>
 
       <ul style="list-style-type:none">
         <li><a href="_autosummary/coact.llm.html#coact.llm.structured">(in module coact.llm)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul style="margin-left:0;list-style-type:none">
       <li><a href="_autosummary/coact.html#coact.RunnableLLMGraphAgent.structured_strategy">structured_strategy (coact.RunnableLLMGraphAgent attribute)</a>
 </li>
       <li><a href="_autosummary/coact.html#coact.CoactMeta.subagent_alias">subagent_alias (coact.CoactMeta attribute)</a>

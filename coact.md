@@ -1,4 +1,4 @@
-> built 2026-12-23 15:17 UTC from 1292cc2 (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-24 05:19 UTC from 53609e0 (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -756,6 +756,11 @@ constructed and unit-tested without a live API call (dependency injection).
 #### build_options()
 
 Construct `ClaudeAgentOptions` from the agent definition (no API call).
+
+The session is bounded as a conversation is ([`coact.session_options.session_limits()`](_autosummary/coact.session_options.html.md#coact.session_options.session_limits)):
+only the tools the definition names exist in it (`*` names them all), only its own
+skills and MCP servers are loaded, the user’s hooks are off, and what no rule allows
+is refused, unless the definition states another `permission_mode`.
 
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
@@ -1705,6 +1710,7 @@ spelling, `model`/`memory` enums, `mcp` entry shape, and that
 | [`return_contract`](_autosummary/coact.return_contract.html.md#module-coact.return_contract) | Realizing a return contract — the backend-agnostic part of DECISIONS D6.                                                         |
 | [`scaffold`](_autosummary/coact.scaffold.html.md#module-coact.scaffold)               | Scaffold a *starter* multi-agent shim — the one topology-adjacent thing coact emits.                                             |
 | [`schema`](_autosummary/coact.schema.html.md#module-coact.schema)                   | JSON Schema resolution — turn a `module:Name` ref into a canonical schema.                                                       |
+| [`session_options`](_autosummary/coact.session_options.html.md#module-coact.session_options) | What a session of an agent definition may do, stated as Agent SDK options.                                                       |
 | [`stores`](_autosummary/coact.stores.html.md#module-coact.stores)                   | Mapping facades over agent definitions on disk.                                                                                  |
 | [`synthesis`](_autosummary/coact.synthesis.html.md#module-coact.synthesis)             | Persona & return-contract synthesis — the two real "extras" of a skill→agent lift.                                               |
 | [`util`](_autosummary/coact.util.html.md#module-coact.util)                       | Pure helpers for coact with no internal coact imports.                                                                           |
@@ -2739,7 +2745,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Read', 'Glob', 'WebSearch', 'NotebookRead', 'Grep', 'WebFetch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'NotebookRead', 'Read', 'WebFetch', 'Glob', 'Grep', 'WebSearch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -2999,6 +3005,95 @@ True
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 
+# _autosummary/coact.session_options.html.md
+
+# coact.session_options
+
+What a session of an agent definition may do, stated as Agent SDK options.
+
+`allowed_tools` alone pre-approves tools; it neither removes the others nor says
+which of the user’s settings apply. [`session_limits()`](_autosummary/coact.session_options.html.md#coact.session_options.session_limits) states the rest, and both
+ways of running a definition use it ([`coact.realize()`](_autosummary/coact.html.md#coact.realize) with `backend='sdk'` and
+[`coact.converse()`](_autosummary/coact.html.md#coact.converse)). They differ in two things: a task uses the definition’s own
+`permission_mode` when it has one, a conversation the one its host gives; and `*` names
+every built-in tool for a task, none for a conversation.
+
+A definition that names skills loads the user’s and the project’s settings, where its
+skills are found, so permission rules written there apply too: a user’s own rule for
+`Bash` covers more than a definition’s `Bash(git log:*)`. One that names none loads
+no settings, so what a user’s own rules deny is not denied there.
+
+### Module Attributes
+
+| [`ALL_TOOLS`](_autosummary/coact.session_options.html.md#coact.session_options.ALL_TOOLS)   | How an agent file names every tool.             |
+|--------------------------------------------------------------|-------------------------------------------------|
+| [`SKILL_TOOL`](_autosummary/coact.session_options.html.md#coact.session_options.SKILL_TOOL)  | The tool through which a session opens a skill. |
+
+### Functions
+
+| [`builtin_tools`](_autosummary/coact.session_options.html.md#coact.session_options.builtin_tools)(rules)                            | The built-in tools a list of permission rules names (MCP tools are not built in).                                            |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| [`default_setting_sources`](_autosummary/coact.session_options.html.md#coact.session_options.default_setting_sources)(agent)                  | The settings a session loads: none, or the user's and the project's when the definition names skills, which are found there. |
+| [`require_options`](_autosummary/coact.session_options.html.md#coact.session_options.require_options)(options_class, kwargs, \*, ...) | Raise when the installed SDK does not know one of the options in `kwargs`.                                                   |
+| [`session_limits`](_autosummary/coact.session_options.html.md#coact.session_options.session_limits)(agent, rules, \*[, ...])         | The `ClaudeAgentOptions` fields that bound a session of `agent`.                                                             |
+
+### coact.session_options.ALL_TOOLS *= '\*'*
+
+How an agent file names every tool.
+
+### coact.session_options.SKILL_TOOL *= 'Skill'*
+
+The tool through which a session opens a skill.
+
+### coact.session_options.builtin_tools(rules)
+
+The built-in tools a list of permission rules names (MCP tools are not built in).
+
+```pycon
+>>> builtin_tools(['Read', 'Bash(git log:*)', 'Bash(git diff:*)', 'mcp__host__show'])
+['Bash', 'Read']
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### coact.session_options.default_setting_sources(agent)
+
+The settings a session loads: none, or the user’s and the project’s when the
+definition names skills, which are found there.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### coact.session_options.require_options(options_class, kwargs, `*`, needed_by)
+
+Raise when the installed SDK does not know one of the options in `kwargs`.
+
+Leaving out one that bounds the session would widen what it may do without a word.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### coact.session_options.session_limits(agent, rules, `*`, setting_sources=None, disable_hooks=True, permission_mode='dontAsk')
+
+The `ClaudeAgentOptions` fields that bound a session of `agent`.
+
+`rules` are the tool rules the session is given: only the built-in tools they name
+exist in it (plus `Skill` when the definition names skills).
+
+```pycon
+>>> ad = AgentDefinition(name='a', description='d', skills=['notes'])
+>>> limits = session_limits(ad, ['Read', 'Bash(git log:*)'])
+>>> limits['tools'], limits['skills'], limits['setting_sources']
+(['Bash', 'Read', 'Skill'], ['notes'], ['user', 'project'])
+>>> limits['strict_mcp_config'], limits['permission_mode'], limits['settings']
+(True, 'dontAsk', '{"disableAllHooks": true}')
+```
+
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
+
+
 # _autosummary/coact.stores.html.md
 
 # coact.stores
@@ -3068,8 +3163,8 @@ Persona & return-contract synthesis — the two real “extras” of a skill→a
 
 COACT_SPEC §5.5 / §3.2. A skill body is *procedural*, not a persona, and skills
 return *nothing*. The two fields that actually turn a skill into an agent are the
-**system prompt (persona/identity)** and the \*\*return contract (consumable
-output)\*\*. This module synthesizes both.
+**system prompt (persona/identity)** and the **return contract (consumable
+output)**. This module synthesizes both.
 
 This PR ships the **template** path (no LLM, always available, a sound default).
 The optional **LLM-assisted** path (a richer persona drafted from the skill body
@@ -3479,7 +3574,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 15:17 UTC** from commit 1292cc2 on branch main, for **coact 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-24 05:19 UTC** from commit 53609e0 on branch main, for **coact 0.0.5** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3488,7 +3583,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1292cc2f5e56ea48a4b931d6e5285762e0783ed0 |
+| Commit              | 53609e0d2552e4e80da20dd542e939ff03376684 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3499,15 +3594,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/coact                                                                  |
-| Run          | 51366202724                                                                   |
+| Run          | 51516475937                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 1292cc2f5e56ea48a4b931d6e5285762e0783ed0 (in the history of the built commit) |
+| Event commit | 53609e0d2552e4e80da20dd542e939ff03376684 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.27  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -3532,8 +3627,8 @@ Latest release: 0.0.5, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout 1292cc2f5e56ea48a4b931d6e5285762e0783ed0
-pip install "epythet==0.2.27"
+git checkout 53609e0d2552e4e80da20dd542e939ff03376684
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

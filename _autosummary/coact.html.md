@@ -482,6 +482,11 @@ constructed and unit-tested without a live API call (dependency injection).
 
 Construct `ClaudeAgentOptions` from the agent definition (no API call).
 
+The session is bounded as a conversation is ([`coact.session_options.session_limits()`](coact.session_options.html.md#coact.session_options.session_limits)):
+only the tools the definition names exist in it (`*` names them all), only its own
+skills and MCP servers are loaded, the user’s hooks are off, and what no rule allows
+is refused, unless the definition states another `permission_mode`.
+
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 
@@ -1430,6 +1435,7 @@ spelling, `model`/`memory` enums, `mcp` entry shape, and that
 | [`return_contract`](coact.return_contract.html.md#module-coact.return_contract) | Realizing a return contract — the backend-agnostic part of DECISIONS D6.                                                         |
 | [`scaffold`](coact.scaffold.html.md#module-coact.scaffold)               | Scaffold a *starter* multi-agent shim — the one topology-adjacent thing coact emits.                                             |
 | [`schema`](coact.schema.html.md#module-coact.schema)                   | JSON Schema resolution — turn a `module:Name` ref into a canonical schema.                                                       |
+| [`session_options`](coact.session_options.html.md#module-coact.session_options) | What a session of an agent definition may do, stated as Agent SDK options.                                                       |
 | [`stores`](coact.stores.html.md#module-coact.stores)                   | Mapping facades over agent definitions on disk.                                                                                  |
 | [`synthesis`](coact.synthesis.html.md#module-coact.synthesis)             | Persona & return-contract synthesis — the two real "extras" of a skill→agent lift.                                               |
 | [`util`](coact.util.html.md#module-coact.util)                       | Pure helpers for coact with no internal coact imports.                                                                           |

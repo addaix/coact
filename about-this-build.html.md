@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-23 15:17 UTC** from commit 1292cc2 on branch main, for **coact 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-24 05:19 UTC** from commit 53609e0 on branch main, for **coact 0.0.5** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1292cc2f5e56ea48a4b931d6e5285762e0783ed0 |
+| Commit              | 53609e0d2552e4e80da20dd542e939ff03376684 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,15 +20,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/coact                                                                  |
-| Run          | 51366202724                                                                   |
+| Run          | 51516475937                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 1292cc2f5e56ea48a4b931d6e5285762e0783ed0 (in the history of the built commit) |
+| Event commit | 53609e0d2552e4e80da20dd542e939ff03376684 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.27  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -53,8 +53,8 @@ Latest release: 0.0.5, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout 1292cc2f5e56ea48a4b931d6e5285762e0783ed0
-pip install "epythet==0.2.27"
+git checkout 53609e0d2552e4e80da20dd542e939ff03376684
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

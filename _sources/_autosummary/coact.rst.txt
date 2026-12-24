@@ -89,6 +89,7 @@
    return_contract
    scaffold
    schema
+   session_options
    stores
    synthesis
    util
