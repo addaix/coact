@@ -91,11 +91,11 @@ def test_langgraph_d8_message_cites_the_decision():
 def test_model_selector_maps_to_colon_form():
     assert (
         RunnableLLMGraphAgent(_agent(model="sonnet")).resolve_model()
-        == "anthropic:claude-sonnet-4-5"
+        == "anthropic:claude-sonnet-5-6"
     )
     assert (
         RunnableLLMGraphAgent(_agent(model="opus")).resolve_model()
-        == "anthropic:claude-opus-4-1"
+        == "anthropic:claude-opus-5-6"
     )
 
 

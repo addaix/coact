@@ -80,7 +80,7 @@ def test_crewai_d8_message_cites_the_decision():
 def test_model_selector_maps_to_slash_form():
     assert (
         RunnableCrewAIAgent(_agent(model="sonnet")).resolve_model()
-        == "anthropic/claude-sonnet-4-5"
+        == "anthropic/claude-sonnet-5-6"
     )
 
 

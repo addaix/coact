@@ -18,10 +18,9 @@ one retry), used only for *optional* return-contract drafting.
 from __future__ import annotations
 
 import json
-import re
 from typing import Any, Callable, Optional
 
-from coact.util import first_balanced_span
+from coact.util import first_balanced_span, parse_json_reply
 
 LLMCallable = Callable[[str], str]
 
@@ -105,38 +104,18 @@ def structured(
 
 
 def _extract_json(text: Any) -> Any:
-    """Pull a JSON object out of an LLM reply (tolerating code fences/trailing prose).
+    """:func:`coact.util.parse_json_reply`, for JSON objects.
 
-    Non-string input (e.g. an injected ``llm`` that returns ``None``) yields
-    ``None`` rather than crashing — the facade's "no crash" contract (DECISIONS
-    D10), mirroring ``coact.realize_litellm._try_json``'s guard.
-
-    >>> _extract_json(None) is None
-    True
+    >>> _extract_json('For {name}: {"a": 1}'), _extract_json(None)
+    ({'a': 1}, None)
     """
-    if not isinstance(text, str):
-        return None
-    text = text.strip()
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
-    candidate = fence.group(1) if fence else text
-    try:
-        return json.loads(candidate)
-    except (ValueError, TypeError):
-        obj = _first_balanced_object(candidate)
-        if obj is not None:
-            try:
-                return json.loads(obj)
-            except (ValueError, TypeError):
-                return None
-    return None
+    return parse_json_reply(text, objects_only=True)
 
 
 def _first_balanced_object(s: str) -> Optional[str]:
     """Return the first brace-balanced ``{...}`` substring (ignoring braces in strings).
 
-    Thin object-only wrapper over :func:`coact.util.first_balanced_span` (the
-    ``structured()`` facade insists on a JSON *object*); the shared primitive
-    keeps this depth-balanced matching in one place.
+    Thin object-only wrapper over :func:`coact.util.first_balanced_span`.
 
     >>> _first_balanced_object('Result: {"a": 1}. Note: use {braces}.')
     '{"a": 1}'

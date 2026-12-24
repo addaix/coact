@@ -28,7 +28,7 @@ import re
 from typing import Any, Callable, Optional
 
 from coact.integration import IntegrationSpec, ToolSpec
-from coact.util import check_requirements, first_balanced_span, to_kebab_case
+from coact.util import check_requirements, parse_json_reply, to_kebab_case
 
 LLMPromptFunc = Callable[..., str]
 
@@ -143,7 +143,7 @@ def integration_spec_from_description(
         prompt_func_kwargs={"model": eff_model},
     )
     raw = extract(description=description)
-    data = _parse_json_object(raw)
+    data = parse_json_reply(raw, objects_only=True)
     if data is None:
         raise ValueError(
             "NL ingress could not parse a JSON IntegrationSpec from the LLM reply. "
@@ -295,44 +295,3 @@ def _as_str_list(value: Any) -> list[str]:
         return [s for s in (_as_str(v).strip() for v in value) if s]
     coerced = _as_str(value).strip()
     return [coerced] if coerced else []
-
-
-def _parse_json_object(text: Any) -> Optional[dict]:
-    """Tolerantly pull a JSON object out of an LLM reply.
-
-    Tries, in order, the whole stripped reply, a fenced ```` ```json … ``` ```` body,
-    then each top-level brace-balanced ``{…}`` span (string-aware, via
-    :func:`coact.util.first_balanced_span`) — so a reply whose real JSON is preceded
-    by brace-bearing prose still parses (a single-span parse would wrongly seize the
-    first, invalid, fragment). Returns ``None`` when no JSON *object* is recoverable.
-    """
-    if not isinstance(text, str):
-        return None
-    stripped = text.strip()
-    candidates = [stripped]
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", stripped, re.DOTALL)
-    if fence:
-        candidates.append(fence.group(1))
-    candidates.extend(_iter_balanced_objects(stripped))
-    for candidate in candidates:
-        try:
-            obj = json.loads(candidate)
-        except (ValueError, TypeError):
-            continue
-        if isinstance(obj, dict):
-            return obj
-    return None
-
-
-def _iter_balanced_objects(s: str):
-    """Yield each top-level brace-balanced ``{…}`` substring of ``s``, left to right."""
-    i = 0
-    while i < len(s):
-        start = s.find("{", i)
-        if start < 0:
-            return
-        span = first_balanced_span(s[start:], "{", "}")
-        if span is None:
-            return
-        yield span
-        i = start + len(span)

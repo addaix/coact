@@ -7,7 +7,9 @@ provider). Kept dependency-free so every other coact module can import it.
 
 from __future__ import annotations
 
+import json
 import re
+from collections.abc import Iterator
 from importlib import import_module
 from pathlib import Path
 from typing import Any, Optional
@@ -126,8 +128,8 @@ def first_balanced_span(s: str, opener: str = "{", closer: str = "}") -> Optiona
     Brackets inside double-quoted JSON strings are ignored, so a valid value
     followed by prose that itself contains brackets is not over-captured (a
     greedy ``opener.*closer`` would run to the *last* ``closer`` and fail to
-    parse). Returns ``None`` when no balanced span starts in ``s``. Shared by the
-    LLM-reply JSON extractors (:mod:`coact.llm`, :mod:`coact.realize_litellm`).
+    parse). Returns ``None`` when no balanced span starts in ``s``. Used by
+    :func:`parse_json_reply`.
 
     >>> first_balanced_span('Result: {"a": 1}. Note: {braces}.')
     '{"a": 1}'
@@ -160,6 +162,54 @@ def first_balanced_span(s: str, opener: str = "{", closer: str = "}") -> Optiona
             if depth == 0:
                 return s[start : i + 1]
     return None
+
+
+def parse_json_reply(text: Any, *, objects_only: bool = False) -> Any:
+    """The JSON value in an LLM's reply, or ``None`` when there is none (or no text).
+
+    Tries the whole reply, with or without a code fence around it; then the body of each
+    fence in it; then each top-level balanced ``{...}`` or ``[...]`` span, so that prose
+    with braces before the value does no harm. The first that parses wins. Of a span that
+    does not parse, or never ends, no inner part is taken: it would be a fragment.
+    ``objects_only`` passes over everything that is not a JSON object.
+
+    >>> parse_json_reply('Fill in {name}: {"a": 1}. Done {really}.')
+    {'a': 1}
+    >>> parse_json_reply('[1, 2]'), parse_json_reply('[1, 2]', objects_only=True)
+    ([1, 2], None)
+    """
+    if not isinstance(text, str):
+        return None
+    text = text.strip()
+    fence = r"```[\w-]*\s*(.*?)\s*```"
+    whole = [text]
+    if fenced := re.fullmatch(fence, text, re.DOTALL):
+        whole.append(fenced.group(1))
+    parts = [match.group(1) for match in re.finditer(fence, text, re.DOTALL)]
+    parts.extend(_top_level_spans(text, "{" if objects_only else "{["))
+    # A number or a word is an answer only when it is the whole reply.
+    for candidates, kinds in ((whole, object), (parts, (dict, list))):
+        for candidate in candidates:
+            try:
+                value = json.loads(candidate)
+            except ValueError:
+                continue
+            if isinstance(value, dict if objects_only else kinds):
+                return value
+    return None
+
+
+def _top_level_spans(s: str, openers: str) -> Iterator[str]:
+    """Each top-level balanced span of ``s`` that starts with one of ``openers``."""
+    closers = {"{": "}", "[": "]"}
+    at = 0
+    while match := re.compile(f"[{re.escape(openers)}]").search(s, at):
+        opener = match.group()
+        span = first_balanced_span(s[match.start() :], opener, closers[opener])
+        if span is None:
+            return
+        yield span
+        at = match.start() + len(span)
 
 
 def import_object(ref: str) -> Any:

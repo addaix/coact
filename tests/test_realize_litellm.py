@@ -61,8 +61,8 @@ def test_litellm_rejects_multiple_agents():
 
 
 def test_model_selector_maps_to_litellm_string():
-    assert RunnableLLMAgent(_agent(model="sonnet")).resolve_model() == "anthropic/claude-sonnet-4-5"
-    assert RunnableLLMAgent(_agent(model="opus")).resolve_model() == "anthropic/claude-opus-4-1"
+    assert RunnableLLMAgent(_agent(model="sonnet")).resolve_model() == "anthropic/claude-sonnet-5-6"
+    assert RunnableLLMAgent(_agent(model="opus")).resolve_model() == "anthropic/claude-opus-5-6"
 
 
 def test_explicit_litellm_model_string_used_verbatim():
