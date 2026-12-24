@@ -237,13 +237,20 @@ ROUTING_VARS = (
 )
 
 
+#: The key sources a session reports when a login's plan answers: no key at all. Any
+#: other (a variable, an ``apiKeyHelper`` of the settings, a key made by a Console
+#: login) is billed to an API account.
+LOGIN_KEY_SOURCES = ("none", "oauth")
+
+
 def plan_login() -> dict[str, str]:
     """The default: the login already on the machine answers (its plan pays).
 
     Blanks any API key and provider route the host's environment holds, because
     ``claude`` prefers those to the login. It reads nothing: the login stays where
     ``claude`` keeps it (on a server, ``CLAUDE_CODE_OAUTH_TOKEN`` is that login, and is
-    left alone).
+    left alone). A session that reports a key of any other origin, such as an
+    ``apiKeyHelper`` in the user's settings, is stopped (:func:`check_payer`).
 
     >>> sorted(k for k, v in plan_login().items() if v == '') == sorted(ROUTING_VARS)
     True
@@ -251,7 +258,7 @@ def plan_login() -> dict[str, str]:
     return dict.fromkeys(ROUTING_VARS, "")
 
 
-plan_login.refuses = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
+plan_login.accepts = LOGIN_KEY_SOURCES  # type: ignore[attr-defined]
 
 
 def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Credentials:
@@ -331,25 +338,33 @@ def _rate_limit_event(info: Any) -> Optional[dict]:
 def check_payer(credentials: Credentials, key_source: Optional[str]) -> Optional[str]:
     """Why the reported ``key_source`` is the wrong payer for ``credentials``, or ``None``.
 
+    A credential provider says what it allows in one of three attributes: ``expects`` (the
+    one key source it stands for), ``accepts`` (the only ones it allows) or ``refuses``
+    (one it rules out).
+
     >>> check_payer(plan_login, 'none') is None
     True
     >>> check_payer(plan_login, 'ANTHROPIC_API_KEY')
     'the session is billed through ANTHROPIC_API_KEY, which these credentials rule out'
+    >>> check_payer(plan_login, 'apiKeyHelper')
+    'the session is billed through apiKeyHelper, which these credentials rule out'
     >>> check_payer(api_key(lambda: 'k'), 'none')
     "the session reports key source 'none', not ANTHROPIC_API_KEY as these credentials require"
     """
     if key_source is None:
         return None
     expects = getattr(credentials, "expects", None)
+    accepts = getattr(credentials, "accepts", None)
     refuses = getattr(credentials, "refuses", None)
     if expects and key_source != expects:
         return (
             f"the session reports key source {key_source!r}, not {expects} as these "
             "credentials require"
         )
-    if refuses and key_source == refuses:
+    if (accepts and key_source not in accepts) or (refuses and key_source == refuses):
         return (
-            f"the session is billed through {refuses}, which these credentials rule out"
+            f"the session is billed through {key_source}, which these credentials "
+            "rule out"
         )
     return None
 

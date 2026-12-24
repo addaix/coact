@@ -462,6 +462,29 @@ def test_the_wrong_payer_stops_the_turn():
     assert check_payer(api_key(lambda: "k"), "ANTHROPIC_API_KEY") is None
 
 
+@pytest.mark.parametrize("source", ["apiKeyHelper", "/login managed key"])
+def test_a_key_from_the_settings_is_not_the_login(source):
+    init_with_key = _msg(
+        "SystemMessage",
+        subtype="init",
+        data={"session_id": "s", "apiKeySource": source},
+    )
+    conv, holder = make([[init_with_key, result()]])
+    with pytest.raises(PermissionError, match="rule out"):
+        asyncio.run(collect(conv, "q"))
+    assert conv._client is None
+
+
+def test_a_provider_may_still_refuse_one_source():
+    def mine():
+        return {}
+
+    mine.refuses = "apiKeyHelper"
+    assert check_payer(mine, "apiKeyHelper")
+    assert check_payer(mine, "none") is None
+    assert check_payer(plan_login, "oauth") is None
+
+
 def test_sdk_options_cannot_replace_env_or_servers():
     agent = AgentDefinition(name="a", description="d")
     for key in ("env", "mcp_servers"):
