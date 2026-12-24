@@ -75,6 +75,15 @@ recovers the result from the tool call. Control it with
 almost always). `info` carries warnings (e.g. an mcp server declared as a bare
 name the sdk backend can't resolve — use `host` for those).
 
+The session holds what the definition names:
+
+- Only its tools exist. `tools: None` gives Read, Grep and Glob. `*` makes them all exist but approves none, so name the tools as well, or set a `permission_mode`.
+- Only its skills are offered, so list every skill the agent should open. They are found through the user's and the project's settings, so permission rules written there apply too; a definition without skills loads no settings, a user's own deny rules included.
+- Its MCP servers are the only ones, and the user's hooks are off.
+- A tool call that no rule allows is refused rather than asked about, unless the definition has a `permission_mode` of its own.
+
+`converse` has the same limits, except that its host gives the `permission_mode` and `*` names no tool there.
+
 ## litellm / langgraph / crewai (one definition, three more runtimes)
 
 The same `AgentDefinition` realizes against three more in-process runtimes, each an
