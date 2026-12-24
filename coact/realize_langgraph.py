@@ -20,7 +20,7 @@ cycles — that orchestration is yours to own.
 
 Notable specifics:
 
-- **Model strings are colon-form** ``"provider:model"`` (e.g. ``"anthropic:claude-sonnet-4-5"``),
+- **Model strings are colon-form** ``"provider:model"`` (e.g. ``"anthropic:claude-sonnet-5-6"``),
   what ``langchain``'s ``init_chat_model`` expects — distinct from the slash-form
   LiteLLM strings the ``litellm``/``crewai`` backends use. The map is open-closed
   data (``model_map=``); an explicit provider string in ``model`` is used verbatim.
@@ -45,28 +45,30 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from coact._runnable import RunnableChoices, model_map as _selector_map, one_agent
+from coact._runnable import to_user_text as _to_user_text
 from coact.base import AgentDefinition
 from coact.policy import CompletionPolicy
-from coact.realize import RealizeTarget, backends, coerce_agents
-from coact.realize_litellm import _to_user_text, _try_json  # DRY: reuse, never edit
+from coact.realize import RealizeTarget, backends
 from coact.return_contract import render_json_return_instruction
 from coact.util import check_requirements
+from coact.util import parse_json_reply as _try_json
 
 #: Map coact's model *selectors* to langchain colon-form ``"provider:model"`` strings.
 #: Data, not code — pass ``model_map=`` to ``realize(..., backend='langgraph')`` to
 #: target any provider. An explicit provider string in ``model`` is used verbatim.
-DEFAULT_MODEL_MAP: dict = {
-    "haiku": "anthropic:claude-3-5-haiku-latest",
-    "sonnet": "anthropic:claude-sonnet-4-5",
-    "opus": "anthropic:claude-opus-4-1",
-    "inherit": "openai:gpt-4o-mini",
-}
+DEFAULT_MODEL_MAP: dict = _selector_map(":")
 #: Used when the definition pins no model and none maps.
-DEFAULT_MODEL = "openai:gpt-4o-mini"
+DEFAULT_MODEL = DEFAULT_MODEL_MAP["inherit"]
+#: Claude models that answer a forced tool call, which ``ToolStrategy`` makes, with an
+#: error (https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools).
+NO_FORCED_TOOL_USE = tuple(
+    f"claude-{name}-{version}" for name in ("fable-5", "mythos-5") for version in (1, 2)
+) + tuple(f"claude-{name}-{v}" for name in ("opus-5", "sonnet-5") for v in (5, 6))
 
 
 @dataclass
-class RunnableLLMGraphAgent:
+class RunnableLLMGraphAgent(RunnableChoices):
     """An ``aw.AgenticStep``-compatible runnable backed by a LangGraph graph.
 
     The compiled graph is built lazily and cached; ``factory`` is injectable so the
@@ -77,7 +79,7 @@ class RunnableLLMGraphAgent:
     >>> from coact import AgentDefinition
     >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
     >>> RunnableLLMGraphAgent(ad).resolve_model()
-    'anthropic:claude-sonnet-4-5'
+    'anthropic:claude-sonnet-5-6'
     """
 
     agent_def: AgentDefinition
@@ -94,30 +96,18 @@ class RunnableLLMGraphAgent:
     #: Also request native structured output (in addition to the prompt instruction).
     use_response_format: bool = True
     #: ``'auto'`` / ``'tool'`` -> ``ToolStrategy`` (safest cross-provider); ``'provider'``
-    #: -> ``ProviderStrategy`` (native provider structured output).
+    #: -> ``ProviderStrategy`` (native provider structured output). ``'auto'`` leaves a
+    #: model of :data:`NO_FORCED_TOOL_USE` to the prompt instruction alone.
     structured_strategy: str = "auto"
     _agent_cache: Any = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
-        # Defensive copy: a caller's dict must not be aliased into — nor mutated by —
-        # the agent (mirrors RunnableLLMAgent).
-        self.model_map = dict(self.model_map)
+        super().__post_init__()
         if self.structured_strategy not in ("auto", "tool", "provider"):
             raise ValueError(
                 f"Unknown structured_strategy {self.structured_strategy!r}; "
                 "expected 'auto', 'tool', or 'provider'."
             )
-
-    def resolve_model(self) -> str:
-        """Map the definition's model selector to a langchain ``provider:model`` string.
-
-        A mapped selector wins; an explicit provider string in ``model`` is used
-        verbatim; otherwise ``default_model``.
-        """
-        model = self.agent_def.model
-        if model in self.model_map:
-            return self.model_map[model]
-        return model or self.default_model
 
     def build_system_prompt(self) -> str:
         """Persona (+ the D6 return-contract instruction when a schema is declared)."""
@@ -139,6 +129,11 @@ class RunnableLLMGraphAgent:
         schema = self.agent_def.returns.schema()
         if not schema or not self.use_response_format:
             return None
+        if self.structured_strategy == "auto" and any(
+            name in str(self.resolve_model()).replace(".", "-")
+            for name in NO_FORCED_TOOL_USE
+        ):
+            return None
         try:
             from langchain.agents.structured_output import (
                 ProviderStrategy,
@@ -149,19 +144,6 @@ class RunnableLLMGraphAgent:
         if self.structured_strategy == "provider":
             return ProviderStrategy(schema)
         return ToolStrategy(schema)
-
-    def _resolve_tools(self) -> tuple[list, list[str]]:
-        """Split declared tool names into (bound callables, unbound names) via tools_map."""
-        if self.tools_map is None:
-            return [], []
-        bound: list = []
-        unbound: list[str] = []
-        for name in self.agent_def.tools or []:
-            if name in self.tools_map:
-                bound.append(self.tools_map[name])
-            else:
-                unbound.append(name)
-        return bound, unbound
 
     def build_agent(self) -> Any:
         """Build (once) and return the framework-native ``CompiledStateGraph``.
@@ -226,7 +208,7 @@ class RunnableLLMGraphAgent:
             if text is None:
                 artifact = result  # unexpected shape: surface raw (mirrors litellm)
             elif has_schema:
-                parsed = _try_json(text)
+                parsed = _try_json(text, objects_only=self._wants_object())
                 artifact = parsed if parsed is not None else text
             else:
                 artifact = text
@@ -331,14 +313,8 @@ def realize_langgraph(
     *names* to Python callables (D12). ``factory`` injects the graph builder for
     testing. Raises if asked to realize more than one agent (topology is out — D8).
     """
-    agents = coerce_agents(target, policy=policy)
-    if len(agents) != 1:
-        raise ValueError(
-            f"backend='langgraph' realizes exactly one agent; got {len(agents)}. "
-            "Realize each separately (topology is out of scope — DECISIONS D8)."
-        )
     return RunnableLLMGraphAgent(
-        agent_def=agents[0],
+        agent_def=one_agent(target, backend="langgraph", policy=policy),
         model_map=dict(model_map) if model_map else dict(DEFAULT_MODEL_MAP),
         default_model=default_model,
         factory=factory,

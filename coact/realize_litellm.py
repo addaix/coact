@@ -18,32 +18,29 @@ Topology stays out (D8): one definition → one runnable; no graph is serialized
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from coact._runnable import RunnableChoices, model_map as _selector_map, one_agent
+from coact._runnable import to_user_text as _to_user_text
 from coact.base import AgentDefinition
 from coact.policy import CompletionPolicy
-from coact.realize import RealizeTarget, coerce_agents, backends
+from coact.realize import RealizeTarget, backends
 from coact.return_contract import render_json_return_instruction
-from coact.util import check_requirements, first_balanced_span
+from coact.util import check_requirements
+from coact.util import parse_json_reply as _try_json
 
 #: Map coact's model *selectors* to LiteLLM model strings. Data, not code — pass a
 #: ``model_map=`` to ``realize(..., backend='litellm')`` to target any provider.
 #: An explicit LiteLLM string in ``AgentDefinition.model`` is used verbatim.
-DEFAULT_MODEL_MAP: dict[str, str] = {
-    "haiku": "anthropic/claude-3-5-haiku-latest",
-    "sonnet": "anthropic/claude-sonnet-4-5",
-    "opus": "anthropic/claude-opus-4-1",
-    "inherit": "openai/gpt-4o-mini",
-}
+DEFAULT_MODEL_MAP: dict[str, str] = _selector_map("/")
 #: Used when the definition pins no model and none maps.
-DEFAULT_MODEL = "openai/gpt-4o-mini"
+DEFAULT_MODEL = DEFAULT_MODEL_MAP["inherit"]
 
 
 @dataclass
-class RunnableLLMAgent:
+class RunnableLLMAgent(RunnableChoices):
     """An ``aw.AgenticStep``-compatible runnable backed by LiteLLM (any provider).
 
     The return contract is realized two ways at once (belt-and-suspenders, since
@@ -55,7 +52,7 @@ class RunnableLLMAgent:
     >>> from coact import AgentDefinition, ReturnContract
     >>> ad = AgentDefinition(name='x', description='d', prompt='You are X.', model='sonnet')
     >>> RunnableLLMAgent(ad).resolve_model()
-    'anthropic/claude-sonnet-4-5'
+    'anthropic/claude-sonnet-5-6'
     """
 
     agent_def: AgentDefinition
@@ -65,23 +62,6 @@ class RunnableLLMAgent:
     completion: Optional[Callable[..., Any]] = None
     #: Also pass the schema as LiteLLM ``response_format`` (in addition to the prompt).
     use_response_format: bool = True
-
-    def __post_init__(self) -> None:
-        # Defensive copy: a caller's dict (passed directly, bypassing realize_litellm)
-        # must not be aliased into the agent — nor mutated by it.
-        self.model_map = dict(self.model_map)
-
-    def resolve_model(self) -> str:
-        """Map the definition's model selector to a LiteLLM model string.
-
-        A mapped selector wins; an explicit LiteLLM string in ``model`` is used
-        verbatim; otherwise ``default_model``. The lookup covers any hashable
-        selector (so a ``model_map`` entry always applies if present).
-        """
-        model = self.agent_def.model
-        if model in self.model_map:
-            return self.model_map[model]
-        return model or self.default_model
 
     def build_messages(self, input_data: Any) -> list[dict]:
         """Build the chat messages: persona (+ return-contract instruction) then input."""
@@ -132,7 +112,9 @@ class RunnableLLMAgent:
             completion, kwargs
         )
         has_schema = bool(self.agent_def.returns.schema())
-        artifact = _extract_litellm_artifact(raw, has_schema=has_schema)
+        artifact = _extract_litellm_artifact(
+            raw, has_schema=has_schema, objects_only=self._wants_object()
+        )
         info = {
             "agent": self.agent_def.name,
             "model": kwargs["model"],
@@ -147,18 +129,6 @@ class RunnableLLMAgent:
         if fallback_error is not None:
             info["response_format_error"] = repr(fallback_error)
         return artifact, info
-
-
-def _to_user_text(value: Any) -> str:
-    """Render a non-string ``input_data`` as the user message — JSON when possible.
-
-    JSON beats ``repr`` for a schema-aware model (``{"k": "v"}`` not ``{'k': 'v'}``);
-    falls back to ``repr`` for anything not JSON-serializable.
-    """
-    try:
-        return json.dumps(value)
-    except (TypeError, ValueError):
-        return repr(value)
 
 
 def _complete_with_fallback(
@@ -191,13 +161,15 @@ def _default_litellm_completion(**kwargs: Any) -> Any:
     return completion(**kwargs)
 
 
-def _extract_litellm_artifact(raw: Any, *, has_schema: bool) -> Any:
+def _extract_litellm_artifact(
+    raw: Any, *, has_schema: bool, objects_only: bool = False
+) -> Any:
     """Pull the assistant content from an OpenAI-style response; JSON-parse if structured."""
     content = _litellm_content(raw)
     if content is None:
         return raw
     if has_schema:
-        parsed = _try_json(content)
+        parsed = _try_json(content, objects_only=objects_only)
         if parsed is not None:
             return parsed
     return content
@@ -222,57 +194,6 @@ def _litellm_content(raw: Any) -> Optional[str]:
     return content
 
 
-def _try_json(content: Any) -> Any:
-    """Best-effort parse of JSON content, tolerating a ```` ```json ```` fenced block.
-
-    Tries, in order: the raw string; the fenced block's body (handling both a
-    newline after the language tag and the malformed no-newline form); and finally
-    the *first top-level* depth-balanced ``{...}`` / ``[...]`` span embedded in
-    prose. Returns ``None`` on non-strings or when nothing parses.
-
-    The span step uses :func:`coact.util.first_balanced_span`, not a naive
-    ``find``/``rfind`` pair: the latter mismatched openers/closers, so
-    ``'{found: [1,2,3]}'`` (an invalid object) wrongly yielded the nested
-    ``[1,2,3]``, and a trailing stray ``}`` made a valid object unparseable.
-    """
-    if not isinstance(content, str):
-        return None
-    stripped = content.strip()
-
-    candidates: list[str] = [stripped]
-    if stripped.startswith("```"):
-        body = stripped[3:]
-        body = body.rsplit("```", 1)[0]  # drop the closing fence
-        if "\n" in body:
-            # the first line is the (optional) language tag; the rest is the payload
-            candidates.append(body.split("\n", 1)[1])
-        candidates.append(body)  # no-newline form, e.g. ```json{...}
-
-    for candidate in candidates:
-        try:
-            return json.loads(candidate)
-        except (ValueError, TypeError):
-            continue
-    # last resort: the earliest-starting top-level balanced span (object or
-    # array), parsed as-is. Only that one value is tried — extracting a nested
-    # fragment from an unparseable span would violate the return contract.
-    best_start: Optional[int] = None
-    best_span: Optional[str] = None
-    for opener, closer in (("{", "}"), ("[", "]")):
-        span = first_balanced_span(stripped, opener, closer)
-        if span is None:
-            continue
-        start = stripped.find(opener)
-        if best_start is None or start < best_start:
-            best_start, best_span = start, span
-    if best_span is not None:
-        try:
-            return json.loads(best_span)
-        except (ValueError, TypeError):
-            return None
-    return None
-
-
 def realize_litellm(
     target: RealizeTarget,
     *,
@@ -287,14 +208,8 @@ def realize_litellm(
     ``model_map`` overrides how coact model selectors (``sonnet``/``opus``/``haiku``)
     map to LiteLLM model strings — point them at any provider to prove portability.
     """
-    agents = coerce_agents(target, policy=policy)
-    if len(agents) != 1:
-        raise ValueError(
-            f"backend='litellm' realizes exactly one agent; got {len(agents)}. "
-            "Realize each separately (topology is out of scope — DECISIONS D8)."
-        )
     return RunnableLLMAgent(
-        agent_def=agents[0],
+        agent_def=one_agent(target, backend="litellm", policy=policy),
         model_map=dict(model_map) if model_map else dict(DEFAULT_MODEL_MAP),
         default_model=default_model,
         completion=completion,

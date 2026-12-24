@@ -7,7 +7,9 @@ provider). Kept dependency-free so every other coact module can import it.
 
 from __future__ import annotations
 
+import json
 import re
+from collections.abc import Iterator
 from importlib import import_module
 from pathlib import Path
 from typing import Any, Optional
@@ -120,14 +122,17 @@ def agent_filename(name: str) -> str:
     return safe_filename(name, suffix=".md", kind="agent name")
 
 
-def first_balanced_span(s: str, opener: str = "{", closer: str = "}") -> Optional[str]:
-    """Return the first depth-balanced ``opener…closer`` substring of ``s``.
+def first_balanced_span(
+    s: str, opener: str = "{", closer: str = "}", *, start: int = 0
+) -> Optional[str]:
+    """Return the first depth-balanced ``opener…closer`` substring of ``s`` (from
+    ``start`` on).
 
     Brackets inside double-quoted JSON strings are ignored, so a valid value
     followed by prose that itself contains brackets is not over-captured (a
     greedy ``opener.*closer`` would run to the *last* ``closer`` and fail to
-    parse). Returns ``None`` when no balanced span starts in ``s``. Shared by the
-    LLM-reply JSON extractors (:mod:`coact.llm`, :mod:`coact.realize_litellm`).
+    parse). Returns ``None`` when no balanced span starts in ``s``. Used by
+    :func:`parse_json_reply`.
 
     >>> first_balanced_span('Result: {"a": 1}. Note: {braces}.')
     '{"a": 1}'
@@ -136,7 +141,7 @@ def first_balanced_span(s: str, opener: str = "{", closer: str = "}") -> Optiona
     >>> first_balanced_span('no brackets here') is None
     True
     """
-    start = s.find(opener)
+    start = s.find(opener, start)
     if start < 0:
         return None
     depth = 0
@@ -160,6 +165,88 @@ def first_balanced_span(s: str, opener: str = "{", closer: str = "}") -> Optiona
             if depth == 0:
                 return s[start : i + 1]
     return None
+
+
+def parse_json_reply(text: Any, *, objects_only: bool = False) -> Any:
+    """The JSON value in an LLM's reply, or ``None`` when there is none (or no text).
+
+    Tries the whole reply, with or without a code fence around it; then each top-level
+    ``{...}`` or ``[...]`` in it: one that the reply starts with, those that open a code
+    fence, the others. The first that parses wins. ``objects_only`` passes over everything
+    that is not a JSON object, a list of objects included.
+
+    No inner part is taken of one that does not parse or was cut off, since it would be a
+    fragment. What looks like prose is the limit of that: after ``[0, `` or ``{a: ``, never
+    closed, reading goes on, and a fence at the start of a line is read even inside a
+    broken value. The other way round, after a lone ``{"`` in prose only an answer in such
+    a fence is found.
+
+    >>> parse_json_reply('Fill in {name}: {"a": 1}. Done {really}.')
+    {'a': 1}
+    >>> parse_json_reply('[1, 2]'), parse_json_reply('[1, 2]', objects_only=True)
+    ([1, 2], None)
+    """
+    if not isinstance(text, str):
+        return None
+    text = text.strip()
+    whole = [text]
+    if text.startswith("```") and text.endswith("```"):
+        body = text[3:-3]
+        whole += [body, re.sub(r"^[\w-]+", "", body)]  # without its language tag
+    first = {0} | {m.end() for m in re.finditer(r"```[\w-]*\s*(?=[{\[])", text)}
+    found = dict(_top_level_spans(text)) | dict(_fenced_spans(text))
+    spans = sorted(found.items(), key=lambda span: (span[0] not in first, span[0]))
+    # A number or a word is an answer only when it is the whole reply.
+    for candidate in [*whole, *(span for _, span in spans)]:
+        try:
+            value = json.loads(candidate)
+        except (ValueError, RecursionError):
+            continue
+        if isinstance(value, dict) or not objects_only:
+            return value
+    return None
+
+
+#: How many brackets that are never closed (or fences within the span of an earlier one)
+#: a reply may have before the rest is given up: each costs a scan of what follows.
+_MAX_UNCLOSED = 20
+_CLOSERS = {"{": "}", "[": "]"}
+
+
+def _fenced_spans(s: str) -> Iterator[tuple[int, str]]:
+    """The balanced span that opens each code fence at the start of a line, whatever
+    stands before it: such a fence is never inside a JSON string, which has no raw line
+    breaks."""
+    unclosed = end = 0
+    for match in re.finditer(r"^[ \t]*```[\w-]*\s*(?=([{\[]))", s, re.MULTILINE):
+        opener = match.group(1)
+        span = first_balanced_span(s, opener, _CLOSERS[opener], start=match.end())
+        if span is not None:
+            yield match.end(), span
+        if span is None or match.end() < end:
+            unclosed += 1
+            if unclosed > _MAX_UNCLOSED:
+                return
+        end = max(end, match.end() + len(span or ""))
+
+
+def _top_level_spans(s: str) -> Iterator[tuple[int, str]]:
+    """Each top-level balanced ``{...}`` or ``[...]`` of ``s``, with where it starts.
+
+    An opener that is never closed is JSON cut off when a string, an object or a list
+    follows it, and nothing after it is taken; else it is prose, as in ``[0, 1)``."""
+    at = unclosed = 0
+    while match := re.compile(r"[{\[]").search(s, at):
+        start, opener = match.start(), match.group()
+        span = first_balanced_span(s, opener, _CLOSERS[opener], start=start)
+        if span is not None:
+            yield start, span
+            at = start + len(span)
+            continue
+        unclosed += 1
+        if unclosed > _MAX_UNCLOSED or re.compile(r'\s*["{\[]').match(s, start + 1):
+            return
+        at = start + 1
 
 
 def import_object(ref: str) -> Any:
