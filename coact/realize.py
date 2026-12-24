@@ -274,12 +274,17 @@ def _link_skill(
         # Source resolves, so a (re)link *would* happen here — predict it, mutate nothing.
         return dest
 
+    # Resolved while the link still stands: the source may have been found through it.
+    source = Path(source).resolve()
+    if dest.is_symlink() and dest.resolve() == source:
+        return dest  # it already points there
+
     # Safe to (re)create the link now that we have a valid source. At this point
     # any existing dest is a symlink (good/broken) — real entries returned above.
     if dest.is_symlink():
         dest.unlink()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    os.symlink(Path(source).resolve(), dest)
+    os.symlink(source, dest)
     return dest
 
 

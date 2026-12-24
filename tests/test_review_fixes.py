@@ -96,6 +96,36 @@ def test_link_skill_force_does_not_destroy_when_unresolvable(tmp_path):
     assert result == target / "ux"
 
 
+def test_link_skill_force_keeps_a_link_the_skill_was_found_through(tmp_path, monkeypatch):
+    """The skill resolves by name to the project's own link, which is the destination."""
+    real = tmp_path / "elsewhere" / "ux"
+    real.mkdir(parents=True)
+    (real / "SKILL.md").write_text("---\nname: ux\ndescription: d.\n---\n# ux\nb\n")
+    project = tmp_path / "project"
+    target = project / ".claude" / "skills"
+    target.mkdir(parents=True)
+    (project / ".git").mkdir()
+    os.symlink(real, target / "ux")
+    monkeypatch.chdir(project)
+    for sources in ([], [target]):
+        assert _link_skill("ux", target, sources=sources, force=True) == target / "ux"
+        assert (target / "ux").resolve() == real.resolve()
+        assert (target / "ux" / "SKILL.md").is_file()
+
+
+def test_link_skill_force_repoints_to_another_source(tmp_path):
+    for place in ("old", "new"):
+        (tmp_path / place / "ux").mkdir(parents=True)
+        (tmp_path / place / "ux" / "SKILL.md").write_text(
+            "---\nname: ux\ndescription: d.\n---\n# ux\nb\n"
+        )
+    target = tmp_path / "skills"
+    target.mkdir()
+    os.symlink(tmp_path / "old" / "ux", target / "ux")
+    _link_skill("ux", target, sources=[tmp_path / "new"], force=True)
+    assert (target / "ux").resolve() == (tmp_path / "new" / "ux").resolve()
+
+
 def test_link_skill_relinks_broken_symlink(tmp_path):
     target = tmp_path / "skills"
     target.mkdir()
