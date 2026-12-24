@@ -271,15 +271,20 @@ def _link_skill(
         return dest if dest.exists() else None
 
     if dry_run:
-        # Source resolves, so a (re)link *would* happen here — predict it, mutate nothing.
+        # Source resolves, so the skill *would* be linked here — predict it, mutate nothing.
         return dest
+
+    # Resolved while the link still stands: the source may have been found through it.
+    source = Path(source).resolve()
+    if dest.exists() and dest.resolve() == source:  # (a link to itself does not exist)
+        return dest  # it already points there
 
     # Safe to (re)create the link now that we have a valid source. At this point
     # any existing dest is a symlink (good/broken) — real entries returned above.
     if dest.is_symlink():
         dest.unlink()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    os.symlink(Path(source).resolve(), dest)
+    os.symlink(source, dest)
     return dest
 
 
