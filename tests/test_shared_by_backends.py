@@ -48,6 +48,10 @@ def test_structured_reads_past_braces_in_prose():
         ('Here: {"a": "x ```{}``` y"}', {"a": "x ```{}``` y"}),
         ('{"doc": "use ```json {} ``` here", "b": ', None),
         ("[" * 100_000 + "]" * 100_000, None),
+        ('Start with `{"`:\n```json\n{"a": 1}\n```', {"a": 1}),
+        ('For x in [0, 1):\n```\n{"a": 1}\n```\nnot (1, 2].', {"a": 1}),
+        ("[0, 1) " * 21 + '\n```json\n{"a": 1}\n```', {"a": 1}),
+        ('```json\n{"a": {"b": 1},\n', None),
         ("no json", None),
         ("", None),
         (None, None),
@@ -72,7 +76,8 @@ def test_only_objects_when_asked():
         "```" + "x" * 40_000,
         "[ a " * 10_000,
         "{ a " * 10_000,
-        "{a} " * 10_000,
+        "{a} " * 100_000,
+        '```json\n{"a\n' * 10_000,
         "``` " * 10_000,
     ],
 )
@@ -80,6 +85,25 @@ def test_a_long_reply_without_a_value_is_read_fast(reply):
     start = time.perf_counter()
     assert parse_json_reply(reply + "x") is None
     assert time.perf_counter() - start < 2
+
+
+@pytest.mark.parametrize(
+    "schema, wants",
+    [
+        ({"type": "object"}, True),
+        ({"type": ["object"]}, True),
+        ({"properties": {}}, True),
+        ({"$ref": "#/$defs/Node", "$defs": {"Node": {"type": "object"}}}, True),
+        ({"$ref": "#/$defs/N", "$defs": {"N": {"$ref": "#/$defs/N"}}}, False),
+        ({"type": "array"}, False),
+        ({"type": ["object", "null"]}, False),
+        ({}, False),
+    ],
+)
+def test_which_contracts_ask_for_an_object(schema, wants):
+    contract = ReturnContract(json_schema=schema)
+    agent = AgentDefinition(name="x", description="d", returns=contract)
+    assert RunnableLLMAgent(agent)._wants_object() is wants
 
 
 @pytest.mark.parametrize("backend", ["litellm", "crewai", "langgraph"])
@@ -110,6 +134,7 @@ def _litellm_reply(text):
     [
         ("sonnet", "auto", False),
         ("opus", "auto", False),
+        ("openrouter:anthropic/claude-opus-5.6", "auto", False),
         ("haiku", "auto", True),
         ("openai:gpt-4o", "auto", True),
         ("anthropic:claude-opus-5", "auto", True),

@@ -130,7 +130,8 @@ class RunnableLLMGraphAgent(RunnableChoices):
         if not schema or not self.use_response_format:
             return None
         if self.structured_strategy == "auto" and any(
-            name in str(self.resolve_model()) for name in NO_FORCED_TOOL_USE
+            name in str(self.resolve_model()).replace(".", "-")
+            for name in NO_FORCED_TOOL_USE
         ):
             return None
         try:
