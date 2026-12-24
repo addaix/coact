@@ -60,8 +60,8 @@ def publish_mcpb(
     dry_run: bool = False,
     name: Optional[str] = None,
     author: Optional[str] = None,
-    version: str = "0.1.0",
-    description: str = "",
+    version: Optional[str] = None,
+    description: Optional[str] = None,
     python_command: str = "python",
     manifest_version: str = MCPB_MANIFEST_VERSION,
 ) -> PublishResult:

@@ -26,12 +26,14 @@ sit behind a TLS-terminating reverse proxy.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any, Optional
 
 from coact.integration import IntegrationSource, IntegrationSpec, integration_spec_from
 from coact.publish import PublishResult, targets
+from coact.shipped_code import CODE_DIR, CodePlan, check_free, copy_code, plan_code
 from coact.util import safe_filename
 
 #: Placeholder host used in the emitted config when no real connector URL is given.
@@ -52,6 +54,12 @@ Requires `py2mcp` (>=0.1.5), `fastmcp`, and an ASGI server (uvicorn) importable.
 """
 import json
 import os
+import sys
+
+# The tools' own code, when the scaffold carries a copy of it.
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "{code_dir}")
+)
 
 from py2mcp.http import mk_http_app
 
@@ -70,19 +78,21 @@ app = mk_http_app(
 
 #: Name of the bundled connector config, under ``server/``.
 SERVER_CONFIG_NAME = "connector_config.json"
-_SERVER_APP = _SERVER_APP.format(config_name=SERVER_CONFIG_NAME)
+_SERVER_APP = _SERVER_APP.format(config_name=SERVER_CONFIG_NAME, code_dir=CODE_DIR)
 
 _REQUIREMENTS = "py2mcp>=0.1.5\nfastmcp>=3\nuvicorn[standard]>=0.27\n"
 
 _DOCKERFILE = """\
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements.txt .
+{git}COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY server ./server
+# Your own code, when there is any (the first name is there so that one always matches).
+COPY requirements.txt package[s] ./packages/
 # Bind locally; terminate TLS at your reverse proxy / platform.
 ENV PORT=8000
-CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${PORT}"]
+CMD ["sh", "-c", "uvicorn server.app:app --host 0.0.0.0 --port ${{PORT}}"]
 """
 
 
@@ -93,8 +103,8 @@ def publish_remote(
     dry_run: bool = False,
     name: Optional[str] = None,
     author: Optional[str] = None,
-    version: str = "0.1.0",
-    description: str = "",
+    version: Optional[str] = None,
+    description: Optional[str] = None,
     connector_url: Optional[str] = None,
     idp_issuer: Optional[str] = None,
     jwks_uri: Optional[str] = None,
@@ -112,6 +122,10 @@ def publish_remote(
     server's public identity; when omitted, placeholder values + a loud warning are
     emitted so the scaffold is still useful (fill them in before going public).
 
+    The packages that hold the tools go along (see :mod:`coact.shipped_code`): an
+    installed release as a line of ``requirements.txt``, code of your own as a copy
+    under ``packages/``.
+
     >>> res = publish_remote(['os.path:basename'], name='paths', dry_run=True)
     >>> res.dry_run, sorted(res.files)  # doctest: +NORMALIZE_WHITESPACE
     (True, ['DEPLOY.md', 'Dockerfile', 'requirements.txt', 'server/app.py',
@@ -120,8 +134,7 @@ def publish_remote(
     spec = integration_spec_from(
         source, name=name, author=author, version=version, description=description
     )
-    spec.auth = "oauth2.1"
-    spec.deployment = "remote-http"
+    spec = replace(spec, auth="oauth2.1", deployment="remote-http")
     if spec.is_empty():
         raise ValueError("nothing to publish: the IntegrationSpec carries no tools.")
 
@@ -163,16 +176,18 @@ def publish_remote(
         "stateless_http": True,
         "auth": auth,
     }
+    code = plan_code(runnable_refs)
     members = {
         "server/app.py": _SERVER_APP,
         f"server/{SERVER_CONFIG_NAME}": json.dumps(config, indent=2),
-        "requirements.txt": _REQUIREMENTS,
-        "DEPLOY.md": _deploy_md(spec, auth, connector_url=connector_url),
+        "requirements.txt": _REQUIREMENTS
+        + "".join(f"{line}\n" for line in code.requirements),
+        "DEPLOY.md": _deploy_md(spec, auth, connector_url=connector_url, code=code),
     }
     if include_dockerfile:
-        members["Dockerfile"] = _DOCKERFILE
+        members["Dockerfile"] = _dockerfile(code)
 
-    warnings = list(auth_warnings)
+    warnings = [*auth_warnings, *code.warnings]
     if find_spec("py2mcp") is None:
         warnings.append(
             "py2mcp is not importable here; the deployed service needs `py2mcp` "
@@ -182,7 +197,11 @@ def publish_remote(
     dir_name = safe_filename(spec.name, suffix="-connector", kind="integration name")
     instructions = _install_instructions(dir_name)
     previews = {rel: _preview(content) for rel, content in members.items()}
+    for module, count in code.modules().items():
+        previews[f"{CODE_DIR}/{module}"] = f"(a copy of your code: {count} files)"
 
+    dest_dir = (Path(dest) if dest is not None else Path.cwd()) / dir_name
+    check_free(code, dest_dir)
     if dry_run:
         return PublishResult(
             target="claude-remote-connector",
@@ -192,11 +211,11 @@ def publish_remote(
             warnings=warnings,
         )
 
-    dest_dir = (Path(dest) if dest is not None else Path.cwd()) / dir_name
+    copy_code(code, dest_dir)
     for rel, content in members.items():
         out = dest_dir / rel
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(content)
+        out.write_text(content, encoding="utf-8")
 
     return PublishResult(
         target="claude-remote-connector",
@@ -259,10 +278,11 @@ def _build_auth(
 
 
 def _deploy_md(
-    spec: IntegrationSpec, auth: dict, *, connector_url: Optional[str]
+    spec: IntegrationSpec, auth: dict, *, connector_url: Optional[str], code: CodePlan
 ) -> str:
     """The DEPLOY.md guide bundled with the scaffold (deploy + security + register)."""
     tools = ", ".join(spec.runnable_refs())
+    your_code = _your_code_md(code)
     return f"""# Deploy: {spec.name} — remote Claude connector
 
 This is a **remote** MCP server (Streamable HTTP + OAuth 2.1) — a claude.ai
@@ -275,9 +295,9 @@ Tools exposed: {tools}
 ## 1. Prerequisites
 
 ```bash
-pip install -r requirements.txt   # py2mcp, fastmcp, uvicorn
+pip install -r requirements.txt   # py2mcp, fastmcp, uvicorn, and what your tools need
 ```
-
+{your_code}
 ## 2. Configure OAuth 2.1 (resource-server pattern)
 
 This server is an OAuth 2.1 **resource server**: it *validates* access tokens
@@ -327,6 +347,43 @@ your IdP. (Team/Enterprise admins can manage org-wide.)
 - Never bake secrets into the config/repo — use env / your platform's secret store.
 - Keep `fastmcp` patched (OAuth/transport CVEs have history).
 """
+
+
+def _dockerfile(code: CodePlan) -> str:
+    """The Dockerfile, with git when a requirement comes from a repository."""
+    needs_git = any("git+" in line for line in code.requirements)
+    install = "RUN apt-get update && apt-get install -y --no-install-recommends git\n"
+    return _DOCKERFILE.format(git=install if needs_git else "")
+
+
+def _your_code_md(code: CodePlan) -> str:
+    """What DEPLOY.md says of the packages that hold the tools."""
+    lines = []
+    if code.copies:
+        names = ", ".join(f"`{name}` ({n} files)" for name, n in code.modules().items())
+        lines.append(
+            f"- Copied into `{CODE_DIR}/`: {names}. Hidden files and caches are left out. "
+            "Look through it before you deploy or share this folder. Publishing again "
+            "replaces these copies, so change the code at its source."
+        )
+    if code.requirements:
+        lines.append(
+            "- Added to `requirements.txt`: "
+            + ", ".join(f"`{line}`" for line in code.requirements)
+            + ". Each must be installable where the service runs; a package that is on "
+            f"no index has to be copied into `{CODE_DIR}/` by hand. The dependencies of "
+            "your own code are those it declared when it was last installed here."
+        )
+    if code.look_at:
+        lines.append(
+            "- Not Python source, look at each before you deploy: "
+            + ", ".join(f"`{rel}`" for rel in code.look_at)
+            + "."
+        )
+    lines.extend(f"- To do: {warning}" for warning in code.warnings)
+    if not lines:
+        return ""
+    return "\nThe code of your tools:\n\n" + "\n".join(lines) + "\n"
 
 
 def _install_instructions(dir_name: str) -> str:
