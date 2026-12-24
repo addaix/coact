@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-24 12:28 UTC** from commit e1be3e3 on branch main, for **coact 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-24 12:47 UTC** from commit fb1fddb on branch main, for **coact 0.0.5** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,7 +9,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e1be3e33c558a396eb57c913950df384d69ceffd |
+| Commit              | fb1fddb4da6165c2e012705c43e3001dcf51f35e |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/coact                                                                  |
-| Run          | 51584766416                                                                   |
+| Run          | 51587729259                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e1be3e33c558a396eb57c913950df384d69ceffd (in the history of the built commit) |
+| Event commit | fb1fddb4da6165c2e012705c43e3001dcf51f35e (in the history of the built commit) |
 
 ## Tools
 
@@ -53,7 +53,7 @@ Latest release: 0.0.5, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout e1be3e33c558a396eb57c913950df384d69ceffd
+git checkout fb1fddb4da6165c2e012705c43e3001dcf51f35e
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

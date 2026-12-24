@@ -1488,7 +1488,8 @@ the offending tools (never silently dropped).</p>
 <p>Blanks any API key and provider route the host’s environment holds, because
 <code class="docutils literal notranslate"><span class="pre">claude</span></code> prefers those to the login. It reads nothing: the login stays where
 <code class="docutils literal notranslate"><span class="pre">claude</span></code> keeps it (on a server, <code class="docutils literal notranslate"><span class="pre">CLAUDE_CODE_OAUTH_TOKEN</span></code> is that login, and is
-left alone).</p>
+left alone). A session that reports a key of any other origin, such as an
+<code class="docutils literal notranslate"><span class="pre">apiKeyHelper</span></code> in the user’s settings, is stopped (<code class="xref py py-func docutils literal notranslate"><span class="pre">check_payer()</span></code>).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><code><span id="line-1"><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">plan_login</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="s1">''</span><span class="p">)</span> <span class="o">==</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ROUTING_VARS</span><span class="p">)</span>
 </span><span id="line-2"><span class="go">True</span>
 </span></code></pre></div>

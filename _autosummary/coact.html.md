@@ -1112,7 +1112,8 @@ The default: the login already on the machine answers (its plan pays).
 Blanks any API key and provider route the host’s environment holds, because
 `claude` prefers those to the login. It reads nothing: the login stays where
 `claude` keeps it (on a server, `CLAUDE_CODE_OAUTH_TOKEN` is that login, and is
-left alone).
+left alone). A session that reports a key of any other origin, such as an
+`apiKeyHelper` in the user’s settings, is stopped (`check_payer()`).
 
 ```pycon
 >>> sorted(k for k, v in plan_login().items() if v == '') == sorted(ROUTING_VARS)

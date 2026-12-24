@@ -1,4 +1,4 @@
-> built 2026-12-24 12:28 UTC from e1be3e3 (main) · coact 0.0.5. Details: build_info.json
+> built 2026-12-24 12:47 UTC from fb1fddb (main) · coact 0.0.5. Details: build_info.json
 
 # index.html.md
 
@@ -203,7 +203,7 @@ await conv.close()
 
 The contract is `turn(text, call)`, `interrupt()`, `close()`; only `text` and `turn_end` events are guaranteed, so a runtime that cannot stream (an interactive session reached through a Claude Code channel) can stand behind it too. Runtimes are a registry (`conversation_runtimes`, default `"sdk"`). A tool returns its text, or a mapping (`{"content": [...], "is_error": True}`) passed through as the result. A turn whose reader stops early is interrupted and drained, so the next turn starts clean; a turn after `close()` resumes the same session. What the session takes from your own setup is stated rather than inherited: no hooks, only the servers named, `permission_mode="dontAsk"`, and setting sources only when the definition names skills (they are found there), unless you pass otherwise.
 
-**Who pays for a turn** is one seam, `credentials=`: a function returning the environment entries laid over the session’s. The default, `plan_login`, blanks any API key and provider route (Bedrock, Vertex, a base URL) so the Claude login already on the machine answers (coact never reads it); `api_key("MY_KEY_VAR")` or `api_key(lambda: store.get())` uses a key the user brings. Each turn checks the key source the session reports against the provider and stops with `PermissionError` on the wrong payer. Anthropic’s terms allow a plan login for your own use only: anything you offer to other people should run on their API keys.
+**Who pays for a turn** is one seam, `credentials=`: a function returning the environment entries laid over the session’s. The default, `plan_login`, blanks any API key and provider route (Bedrock, Vertex, a base URL…) so the Claude login already on the machine answers (coact never reads it); `api_key("MY_KEY_VAR")` or `api_key(lambda: store.get())` uses a key the user brings. Each turn checks the key source the session reports against the provider and stops with `PermissionError` on the wrong payer; for `plan_login` that is a session holding any key at all, one from an `apiKeyHelper` in the user’s settings included. Anthropic’s terms allow a plan login for your own use only: anything you offer to other people should run on their API keys.
 
 ## Two boundaries to know
 
@@ -1387,7 +1387,8 @@ The default: the login already on the machine answers (its plan pays).
 Blanks any API key and provider route the host’s environment holds, because
 `claude` prefers those to the login. It reads nothing: the login stays where
 `claude` keeps it (on a server, `CLAUDE_CODE_OAUTH_TOKEN` is that login, and is
-left alone).
+left alone). A session that reports a key of any other origin, such as an
+`apiKeyHelper` in the user’s settings, is stopped (`check_payer()`).
 
 ```pycon
 >>> sorted(k for k, v in plan_login().items() if v == '') == sorted(ROUTING_VARS)
@@ -2745,7 +2746,7 @@ Return a new policy with overridden fields (cascading defaults).
 
 body substrings that imply the agent writes/edits files.
 
-### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'Glob', 'Read', 'NotebookRead', 'Grep', 'WebSearch', 'WebFetch'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
+### coact.policy.default_policy *= CompletionPolicy(default_model='sonnet', default_memory=None, default_tools=('Read', 'Grep', 'Glob'), read_only_tools=frozenset({'NotebookRead', 'Read', 'WebSearch', 'Grep', 'WebFetch', 'Glob'}), opus_keywords=('orchestrat\\\\w\*', 'architect\\\\w\*', 'coordinat\\\\w\*', '\\\\bplan(?:ning|s|ned)?\\\\b', '\\\\bdesign(?:s|ing|ed)?\\\\b', 'review\\\\w\*'), opus_skill_threshold=3, write_keywords=('write', 'edit', 'create file', 'modify', 'generate', 'refactor'))*
 
 The default policy instance (importable, mutable-by-override).
 
@@ -3574,7 +3575,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 12:28 UTC** from commit e1be3e3 on branch main, for **coact 0.0.5** (from pyproject.toml).
+This documentation was built on **2026-12-24 12:47 UTC** from commit fb1fddb on branch main, for **coact 0.0.5** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -3583,7 +3584,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e1be3e33c558a396eb57c913950df384d69ceffd |
+| Commit              | fb1fddb4da6165c2e012705c43e3001dcf51f35e |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -3594,9 +3595,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | addaix/coact                                                                  |
-| Run          | 51584766416                                                                   |
+| Run          | 51587729259                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e1be3e33c558a396eb57c913950df384d69ceffd (in the history of the built commit) |
+| Event commit | fb1fddb4da6165c2e012705c43e3001dcf51f35e (in the history of the built commit) |
 
 ## Tools
 
@@ -3627,7 +3628,7 @@ Latest release: 0.0.5, the same as the documented version.
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout e1be3e33c558a396eb57c913950df384d69ceffd
+git checkout fb1fddb4da6165c2e012705c43e3001dcf51f35e
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
