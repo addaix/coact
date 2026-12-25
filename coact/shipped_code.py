@@ -26,6 +26,7 @@ import shutil
 import sys
 import uuid
 from collections.abc import Iterable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass, field
 from importlib import metadata
 from importlib.util import find_spec
@@ -76,18 +77,25 @@ def plan_code(refs: Iterable[str]) -> CodePlan:
     """
     plan = CodePlan()
     todo = list(dict.fromkeys(ref.split(":")[0].split(".")[0] for ref in refs))
+    asked = set(todo)
     done: set[str] = set()
     while todo:
         module = todo.pop(0)
         if module in done or module in sys.stdlib_module_names:
             continue
         done.add(module)
+        path = _module_path(module, None if module in RESERVED else plan)
         if module in RESERVED:
-            raise ValueError(
-                f"a module named {module!r} cannot go into a scaffold, which has a "
-                "folder of that name; rename it"
+            if module in asked or path is not None:
+                raise ValueError(
+                    f"a module named {module!r} cannot go into a scaffold, which has a "
+                    "folder of that name; rename it"
+                )
+            plan.warnings.append(
+                f"{module!r} is listed by a project of yours, and there is no "
+                f"{module}.py or {module}/__init__.py to copy. Should your tools import "
+                "it, rename it: a scaffold has a folder of that name"
             )
-        path = _module_path(module, plan)
         if path is None:
             continue
         dist = _owner(path)
@@ -120,8 +128,8 @@ def check_free(plan: CodePlan, dest: Path) -> None:
     for name in plan.modules():
         if name not in ours and os.path.lexists(folder / name):
             raise FileExistsError(
-                f"{folder / name} was not written by a publish and has the name of a "
-                "copy to make: move it away first"
+                f"{folder / name} is not known as written by a publish and has the name "
+                "of a copy to make: move it away first"
             )
 
 
@@ -139,11 +147,26 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
         return
     tag = uuid.uuid4().hex[:8]
     fresh, old = dest / f".{CODE_DIR}-new-{tag}", dest / f".{CODE_DIR}-old-{tag}"
+    earlier, names = _names_in(written), list(plan.modules())
     moved: list[tuple[Path, Path]] = []
 
     def move(source: Path, target: Path) -> None:
-        os.replace(source, target)
+        # noted first: an interrupt may come right after the move
         moved.append((source, target))
+        os.replace(source, target)
+
+    def put_back() -> None:
+        for source, target in reversed(moved):
+            if os.path.lexists(target) and not os.path.lexists(source):
+                os.replace(target, source)
+        if old.exists() and os.listdir(old):
+            raise OSError("something else has the name of an earlier copy")
+
+    def stands(name: str) -> bool:
+        """Whether what has this name now was put there by a publish, this or an earlier."""
+        put = name in names and not os.path.lexists(fresh / name)
+        left = name in earlier and not os.path.lexists(old / name)
+        return (put or left) and os.path.lexists(folder / name)
 
     try:
         for rel, source in plan.copies.items():
@@ -151,24 +174,31 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         fresh.mkdir(parents=True, exist_ok=True)
-        names = list(plan.modules())
         (fresh / WRITTEN).write_text(json.dumps(names), encoding="utf-8")
         old.mkdir()
         folder.mkdir(exist_ok=True)
-        for name in (*_names_in(written), WRITTEN):
+        for name in (*earlier, WRITTEN):
             if os.path.lexists(folder / name):
                 move(folder / name, old / name)
         for name in (*names, WRITTEN):
+            if os.path.lexists(folder / name):  # (a move would replace a file)
+                raise FileExistsError(f"{folder / name} was put there just now")
             move(fresh / name, folder / name)
     except BaseException as error:
         try:
-            for source, target in reversed(moved):
-                os.replace(target, source)
-        except OSError:
-            raise OSError(
-                f"the earlier copies could not be put back: see {old}"
+            put_back()
+        except BaseException as failure:  # a second interrupt too
+            there = [n for n in dict.fromkeys([*earlier, *names]) if stands(n)]
+            with suppress(OSError):  # so that the next publish may replace them
+                written.write_text(json.dumps(there), encoding="utf-8")
+            kind = OSError if isinstance(failure, Exception) else type(failure)
+            raise kind(
+                f"the earlier copies could not be put back ({failure}): see {old}. "
+                f"Publishing again makes new ones, once nothing else in {folder} has "
+                "the name of one"
             ) from error
-        shutil.rmtree(old, ignore_errors=True)
+        with suppress(OSError):
+            old.rmdir()
         raise
     else:
         shutil.rmtree(old, ignore_errors=True)
