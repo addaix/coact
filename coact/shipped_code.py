@@ -92,9 +92,9 @@ def plan_code(refs: Iterable[str]) -> CodePlan:
                     "folder of that name; rename it"
                 )
             plan.warnings.append(
-                f"{module!r} is listed by a project of yours, and no code of it was "
-                "found. Your tools could not import it there: a scaffold has a folder "
-                "of that name"
+                f"{module!r} is listed by a project of yours, and there is no "
+                f"{module}.py or {module}/__init__.py to copy. Should your tools import "
+                "it, rename it: a scaffold has a folder of that name"
             )
         if path is None:
             continue
@@ -159,6 +159,14 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
         for source, target in reversed(moved):
             if os.path.lexists(target) and not os.path.lexists(source):
                 os.replace(target, source)
+        if old.exists() and os.listdir(old):
+            raise OSError("something else has the name of an earlier copy")
+
+    def stands(name: str) -> bool:
+        """Whether what has this name now was put there by a publish, this or an earlier."""
+        put = name in names and not os.path.lexists(fresh / name)
+        left = name in earlier and not os.path.lexists(old / name)
+        return (put or left) and os.path.lexists(folder / name)
 
     try:
         for rel, source in plan.copies.items():
@@ -177,15 +185,16 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
     except BaseException as error:
         try:
             put_back()
-        except OSError:
-            # what stands there now is a publish's: the next one may replace it
-            there = [n for n in {*earlier, *names} if os.path.lexists(folder / n)]
-            with suppress(OSError):
+        except BaseException as failure:  # a second interrupt too
+            there = [n for n in dict.fromkeys([*earlier, *names]) if stands(n)]
+            with suppress(OSError):  # so that the next publish may replace them
                 written.write_text(json.dumps(there), encoding="utf-8")
-            raise OSError(
-                f"the earlier copies could not be put back: see {old}"
+            kind = OSError if isinstance(failure, Exception) else type(failure)
+            raise kind(
+                f"the earlier copies could not be put back: see {old}. Publishing again "
+                "makes new ones"
             ) from error
-        with suppress(OSError):  # only when it is empty, as it is after all went back
+        with suppress(OSError):
             old.rmdir()
         raise
     else:

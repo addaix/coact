@@ -2,14 +2,16 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from importlib import metadata
+from pathlib import Path
 
 import pytest
 
 from coact import IntegrationSpec, integration_spec_from, publish_mcpb, publish_remote
-from coact.shipped_code import plan_code
+from coact.shipped_code import CodePlan, copy_code, plan_code
 
 
 @pytest.fixture
@@ -494,7 +496,7 @@ def test_a_listed_server_with_no_code_to_copy_is_a_warning(mypkg, site, made):
     plan = plan_code(["demo_tools_pkg:f"])
     assert list(plan.modules()) == ["demo_tools_pkg"]
     (said,) = plan.warnings
-    assert "'server'" in said and "folder of that name" in said
+    assert "'server'" in said and "server/__init__.py" in said
 
 
 @pytest.mark.parametrize("made", ["server.py", "server/__init__.py"])
@@ -577,3 +579,64 @@ def test_what_is_made_by_hand_after_a_failure_is_not_overwritten(
     with pytest.raises(FileExistsError, match="move it away"):
         scaffold(ref, out)
     assert (packages / "demo_tools_pkg/mine.txt").read_text() == "mine"
+
+
+@pytest.mark.parametrize("name", ["demo_tools_pkg", "beta"])
+@pytest.mark.parametrize("back", [True, False])
+def test_what_is_made_by_hand_during_a_publish_is_kept(tmp_path, monkeypatch, name, back):
+    """Under the name of an earlier copy, or of a new one; ``back``: moves back work."""
+
+    def plan(version, *modules):
+        made = CodePlan()
+        for module in modules:
+            source = tmp_path / version / f"{module}.py"
+            source.parent.mkdir(exist_ok=True)
+            source.write_text(version)
+            made.copies[f"{module}/__init__.py"] = source
+        return made
+
+    dest = tmp_path / "dest"
+    dest.mkdir()
+    copy_code(plan("v1", "demo_tools_pkg"), dest)
+    mine, replace, failed = dest / "packages" / name / "mine.txt", os.replace, []
+
+    def moving(source, target):
+        if failed and not back:
+            raise OSError("gone")
+        if Path(target) == mine.parent:  # somebody was there just before
+            mine.parent.mkdir()
+            mine.write_text("mine")
+            failed.append(target)
+        replace(source, target)
+
+    with monkeypatch.context() as patched:
+        patched.setattr("os.replace", moving)
+        with pytest.raises(OSError):
+            copy_code(plan("v2", "demo_tools_pkg", "beta"), dest)
+    with pytest.raises(FileExistsError, match="move it away"):
+        copy_code(plan("v3", "demo_tools_pkg", "beta"), dest)
+    assert mine.read_text() == "mine"
+    kept = [p.read_text() for p in dest.rglob("demo_tools_pkg/__init__.py")]
+    assert "v1" in kept
+    shutil.rmtree(mine.parent)
+    copy_code(plan("v3", "demo_tools_pkg", "beta"), dest)
+    assert (mine.parent / "__init__.py").read_text() == "v3"
+
+
+def test_a_second_interrupt_while_putting_back(mypkg, tmp_path, monkeypatch):
+    ref, out = "demo_tools_pkg.sub.tools:shout", tmp_path / "out"
+    packages = scaffold(ref, out).artifact / "packages"
+    replace, calls = os.replace, []
+
+    def interrupted(source, target):
+        calls.append(source)
+        if len(calls) > 3:
+            raise KeyboardInterrupt
+        replace(source, target)
+
+    with monkeypatch.context() as patched:
+        patched.setattr("os.replace", interrupted)
+        with pytest.raises(KeyboardInterrupt, match="see .*packages-old"):
+            scaffold(ref, out)
+    scaffold(ref, out)
+    assert (packages / "demo_tools_pkg/__init__.py").is_file()
