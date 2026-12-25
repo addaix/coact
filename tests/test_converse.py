@@ -612,6 +612,7 @@ def test_the_wrong_payer_is_found_before_the_question_is_sent(account, said):
     [
         (LOGIN, "not ANTHROPIC_API_KEY"),
         (TOKEN, "not ANTHROPIC_API_KEY"),
+        ({"tokenSource": "claude.ai"}, "not ANTHROPIC_API_KEY"),
         ({"apiProvider": "bedrock"}, "bedrock"),
     ],
 )
