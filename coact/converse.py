@@ -56,8 +56,9 @@ and ``turn_end`` are guaranteed; the rest are reported when the runtime can see 
   function returning the environment entries laid over the session's. Default
   :func:`plan_login`: blank any API key and provider route so the login already on the
   machine answers. Replacement: :func:`api_key`, a key the user brings. coact never reads
-  a login. Each turn checks the ``key_source`` the session reports against what the
-  provider allows (:func:`check_payer`) and refuses to go on with the wrong payer.
+  a login. What a session reports of its payer is checked against what the provider
+  allows, and the wrong payer is refused: its account before the first question is sent
+  (:func:`check_account`), and the ``key_source`` each turn names (:func:`check_payer`).
 - ``client_factory=`` (sdk runtime): how the SDK client is made; tests inject a fake.
 
 What a conversation takes from the user's own setup is stated, not inherited: hooks off,
@@ -99,7 +100,8 @@ ToolResult = Union[str, Mapping[str, Any]]
 ToolCall = Callable[[str, Mapping], Awaitable[ToolResult]]
 #: A credential provider: returns environment entries laid over the session's
 #: environment. Optional attributes: ``expects`` (the ``key_source`` the session must
-#: report) and ``refuses`` (one it must not).
+#: report), ``accepts`` (the only ones it may), ``refuses`` (one it must not) and
+#: ``provider`` (the ``apiProvider`` its account must name).
 Credentials = Callable[[], Mapping[str, str]]
 
 #: Every event type a runtime may yield. ``text`` and ``turn_end`` are always produced.
@@ -243,10 +245,13 @@ ROUTING_VARS = (
 
 #: What a session reports as its key source when it holds no key (``oauth`` is the older
 #: word). It says nothing of a provider route: :data:`ROUTING_VARS` are blanked for that,
-#: which does not reach a route that the ``env`` of the user's own settings sets.
+#: and one that the ``env`` of the user's own settings sets shows in the session's account
+#: (:func:`check_account`), but for a base URL, which shows nowhere.
 #: Any other source (a variable, an ``apiKeyHelper`` of the settings, a key saved by a
 #: Console login) is a key of an API account.
 LOGIN_KEY_SOURCES = ("none", "oauth")
+#: What an account names as its ``apiProvider`` when Anthropic itself answers.
+ANTHROPIC_PROVIDER = "firstParty"
 
 
 def plan_login() -> dict[str, str]:
@@ -256,7 +261,8 @@ def plan_login() -> dict[str, str]:
     ``claude`` prefers those to the login. It reads nothing: the login stays where
     ``claude`` keeps it (on a server, ``CLAUDE_CODE_OAUTH_TOKEN`` is that login, and is
     left alone). A session that reports a key of any other origin, such as an
-    ``apiKeyHelper`` in the user's settings, is stopped (:func:`check_payer`).
+    ``apiKeyHelper`` in the user's settings, or a provider route set there, is stopped
+    before the first question is sent (:func:`check_account`).
 
     >>> sorted(k for k, v in plan_login().items() if v == '') == sorted(ROUTING_VARS)
     True
@@ -266,6 +272,7 @@ def plan_login() -> dict[str, str]:
 
 plan_login.refuses = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
 plan_login.accepts = LOGIN_KEY_SOURCES  # type: ignore[attr-defined]
+plan_login.provider = ANTHROPIC_PROVIDER  # type: ignore[attr-defined]
 
 
 def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Credentials:
@@ -300,6 +307,7 @@ def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Cred
         }
 
     provide.expects = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
+    provide.provider = ANTHROPIC_PROVIDER  # type: ignore[attr-defined]
     return provide
 
 
@@ -381,6 +389,42 @@ def check_payer(credentials: Credentials, key_source: Optional[str]) -> Optional
             "out: remove that key, or pass credentials=api_key(...)"
         )
     return None
+
+
+def check_account(
+    credentials: Credentials, account: Optional[Mapping[str, Any]]
+) -> Optional[str]:
+    """Why the ``account`` a session reports when it opens, before any question, is the
+    wrong payer for ``credentials``, or ``None``.
+
+    ``apiProvider`` must be the credentials' ``provider``, when they name one, and then no
+    token of :data:`ROUTING_VARS` may stand in for the login or the key. The key source is
+    judged by :func:`check_payer`. An account that says none of this (another version of
+    ``claude``) gives ``None``: the first message of the turn is checked as well.
+
+    >>> login = {'tokenSource': 'claude.ai', 'apiProvider': 'firstParty'}
+    >>> check_account(plan_login, login) is None, check_account(plan_login, {}) is None
+    (True, True)
+    >>> check_account(plan_login, {'apiProvider': 'bedrock'})
+    "the session is billed through 'bedrock', which these credentials rule out: look for that route in the env of your Claude settings"
+    >>> check_account(plan_login, {**login, 'apiKeySource': 'apiKeyHelper'})
+    "the session holds a key from 'apiKeyHelper', which these credentials rule out: remove that key, or pass credentials=api_key(...)"
+    """
+    if not isinstance(account, Mapping):
+        return None
+    token = account.get("tokenSource")
+    if wanted := getattr(credentials, "provider", None):
+        route = account.get("apiProvider") or wanted
+        if route == wanted and token in ROUTING_VARS:
+            route = token
+        if route != wanted:
+            return (
+                f"the session is billed through {route!r}, which these credentials rule "
+                "out: look for that route in the env of your Claude settings"
+            )
+    # A session that names its token but no key holds none.
+    key_source = account.get("apiKeySource") or ("none" if token else None)
+    return None if key_source is None else check_payer(credentials, key_source)
 
 
 # ---------------------------------------------------------------------------
@@ -610,6 +654,12 @@ class SdkConversation:
         await client.connect()
         return client
 
+    async def _account(self) -> Optional[Mapping[str, Any]]:
+        """What the session says of its account, known as soon as it is connected."""
+        server_info = getattr(self._client, "get_server_info", None)
+        info = await server_info() if server_info is not None else None
+        return (info or {}).get("account")
+
     async def _drop_client(self) -> None:
         """Forget the client (failed, stuck or closed); the next turn resumes the session."""
         client, self._client = self._client, None
@@ -650,6 +700,9 @@ class SdkConversation:
             try:
                 if self._client is None:
                     self._client = await self._connect()
+                    wrong = check_account(self.credentials, await self._account())
+                    if wrong:
+                        raise PermissionError(wrong)
                 self._call = call
                 await self._client.query(text)
                 if self._interrupt_pending:

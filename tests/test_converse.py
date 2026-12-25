@@ -556,3 +556,96 @@ def test_the_plan_usage_is_reported_as_a_rate_limit_event():
     assert limit["windows"] == {
         "seven_day": {"used": 0.42, "resets_at": 1797292800, "status": "allowed"}
     }
+
+
+# --- the payer, before the first question ---------------------------------------
+
+LOGIN = {"tokenSource": "claude.ai", "apiProvider": "firstParty"}
+KEY = {
+    "tokenSource": "none",
+    "apiKeySource": "ANTHROPIC_API_KEY",
+    "apiProvider": "firstParty",
+}
+
+
+def make_with_account(account, scripts, **kwargs):
+    """A conversation whose session reports ``account`` when it opens."""
+    conv, holder = make(scripts, **kwargs)
+    plain = conv.client_factory
+
+    def factory(conv):
+        client = plain(conv)
+
+        async def get_server_info():
+            assert client.connected
+            return {"commands": [], "account": account}
+
+        client.get_server_info = get_server_info
+        return client
+
+    conv.client_factory = factory
+    return conv, holder
+
+
+@pytest.mark.parametrize(
+    "account, said",
+    [
+        (KEY, "ANTHROPIC_API_KEY"),
+        ({**LOGIN, "apiKeySource": "apiKeyHelper"}, "apiKeyHelper"),
+        ({"apiProvider": "bedrock"}, "bedrock"),
+        ({**LOGIN, "tokenSource": "ANTHROPIC_AUTH_TOKEN"}, "ANTHROPIC_AUTH_TOKEN"),
+    ],
+)
+def test_the_wrong_payer_is_found_before_the_question_is_sent(account, said):
+    conv, holder = make_with_account(account, [[init(), result()]])
+    with pytest.raises(PermissionError, match=f"{said}.*rule out"):
+        asyncio.run(collect(conv, "q"))
+    client = holder["client"]
+    assert client.queries == [] and not client.connected
+    assert conv._client is None
+
+
+def test_a_key_that_is_not_used_is_found_before_the_question_is_sent():
+    credentials = api_key(lambda: "k")
+    conv, holder = make_with_account(LOGIN, [[]], credentials=credentials)
+    with pytest.raises(PermissionError, match="not ANTHROPIC_API_KEY"):
+        asyncio.run(collect(conv, "q"))
+    assert holder["client"].queries == []
+
+
+@pytest.mark.parametrize("account", [LOGIN, {}, None, {"email": "a@example.org"}])
+def test_the_right_payer_or_an_account_that_says_nothing_goes_on(account):
+    conv, holder = make_with_account(account, [[init(), result()], [init(), result()]])
+
+    async def twice():
+        return [await collect(conv, "one"), await collect(conv, "two")]
+
+    for events in asyncio.run(twice()):
+        assert events[-1]["type"] == "turn_end"
+    assert holder["client"].queries == ["one", "two"]
+
+
+def test_the_first_message_is_still_checked():
+    keyed = _msg(
+        "SystemMessage",
+        subtype="init",
+        data={"session_id": "s", "apiKeySource": "ANTHROPIC_API_KEY"},
+    )
+    conv, _ = make_with_account(LOGIN, [[keyed, result()]])
+    with pytest.raises(PermissionError, match="rule out"):
+        asyncio.run(collect(conv, "q"))
+
+
+def test_credentials_that_name_no_provider_may_take_any_route():
+    """A host's own provider for Bedrock or a gateway keeps working."""
+
+    def mine():
+        return {}
+
+    mine.accepts = ("none",)
+    for account in (
+        {"apiProvider": "bedrock"},
+        {**LOGIN, "tokenSource": "ANTHROPIC_AUTH_TOKEN"},
+    ):
+        conv, _ = make_with_account(account, [[init(), result()]], credentials=mine)
+        assert asyncio.run(collect(conv, "q"))[-1]["type"] == "turn_end"
