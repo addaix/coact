@@ -24,7 +24,7 @@
 - [coact.synthesis](_autosummary/coact.synthesis.html.md): Persona &amp; return-contract synthesis — the two real “extras” of a skill→agent lift.
 - [coact.util](_autosummary/coact.util.html.md): Pure helpers for coact with no internal coact imports.
 - [For AI agents](ai-agents.html.md): coact ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-25 04:20 UTC from commit cc761af on branch main, for coact 0...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-25 04:24 UTC from commit b2d199e on branch main, for coact 0...
 
 ## Optional
 

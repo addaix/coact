@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-25 04:20 UTC** from commit <a href="https://github.com/addaix/coact/commit/cc761afe7eb90bbb8c6cfbabfbfa636e1d2c0c8e"><code>cc761af</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-25 04:24 UTC** from commit <a href="https://github.com/addaix/coact/commit/b2d199e94be4feedbebde56cb54a3d2da67dff0a"><code>b2d199e</code></a> on branch <code>main</code>, for **coact 0.0.5** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,7 +15,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/addaix/coact/commit/cc761afe7eb90bbb8c6cfbabfbfa636e1d2c0c8e"><code>cc761afe7eb90bbb8c6cfbabfbfa636e1d2c0c8e</code></a> |
+| Commit | <a href="https://github.com/addaix/coact/commit/b2d199e94be4feedbebde56cb54a3d2da67dff0a"><code>b2d199e94be4feedbebde56cb54a3d2da67dff0a</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>addaix/coact</code> |
-| Run | <a href="https://github.com/addaix/coact/actions/runs/51723444618">51723444618</a> |
+| Run | <a href="https://github.com/addaix/coact/actions/runs/51723905227">51723905227</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>cc761afe7eb90bbb8c6cfbabfbfa636e1d2c0c8e</code> (in the history of the built commit) |
+| Event commit | <code>b2d199e94be4feedbebde56cb54a3d2da67dff0a</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -59,7 +59,7 @@ Latest release: <a href="https://pypi.org/project/coact/0.0.5/">0.0.5</a>, the s
 
 ```bash
 git clone https://github.com/addaix/coact && cd coact
-git checkout cc761afe7eb90bbb8c6cfbabfbfa636e1d2c0c8e
+git checkout b2d199e94be4feedbebde56cb54a3d2da67dff0a
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
