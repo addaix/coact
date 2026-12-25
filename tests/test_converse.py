@@ -560,7 +560,9 @@ def test_the_plan_usage_is_reported_as_a_rate_limit_event():
 
 # --- the payer, before the first question ---------------------------------------
 
-LOGIN = {"tokenSource": "claude.ai", "apiProvider": "firstParty"}
+#: A login that ``claude`` saved, and one given as a token (or beside a key).
+LOGIN = {"subscriptionType": "Claude Max", "apiProvider": "firstParty"}
+TOKEN = {"tokenSource": "CLAUDE_CODE_OAUTH_TOKEN", "apiProvider": "firstParty"}
 KEY = {
     "tokenSource": "none",
     "apiKeySource": "ANTHROPIC_API_KEY",
@@ -605,15 +607,38 @@ def test_the_wrong_payer_is_found_before_the_question_is_sent(account, said):
     assert conv._client is None
 
 
-def test_a_key_that_is_not_used_is_found_before_the_question_is_sent():
+@pytest.mark.parametrize(
+    "account, said",
+    [
+        (LOGIN, "not ANTHROPIC_API_KEY"),
+        (TOKEN, "not ANTHROPIC_API_KEY"),
+        ({"apiProvider": "bedrock"}, "bedrock"),
+    ],
+)
+def test_a_key_that_is_not_used_is_found_before_the_question_is_sent(account, said):
     credentials = api_key(lambda: "k")
-    conv, holder = make_with_account(LOGIN, [[]], credentials=credentials)
-    with pytest.raises(PermissionError, match="not ANTHROPIC_API_KEY"):
+    conv, holder = make_with_account(account, [[]], credentials=credentials)
+    with pytest.raises(PermissionError, match=said):
         asyncio.run(collect(conv, "q"))
     assert holder["client"].queries == []
 
 
-@pytest.mark.parametrize("account", [LOGIN, {}, None, {"email": "a@example.org"}])
+@pytest.mark.parametrize("account", [KEY, {}])
+def test_a_key_that_is_used_or_an_account_that_says_nothing_goes_on(account):
+    keyed = _msg(
+        "SystemMessage",
+        subtype="init",
+        data={"session_id": "s", "apiKeySource": "ANTHROPIC_API_KEY"},
+    )
+    conv, _ = make_with_account(
+        account, [[keyed, result()]], credentials=api_key(lambda: "k")
+    )
+    assert asyncio.run(collect(conv, "q"))[-1]["type"] == "turn_end"
+
+
+@pytest.mark.parametrize(
+    "account", [LOGIN, TOKEN, {}, None, {"email": "a@example.org"}]
+)
 def test_the_right_payer_or_an_account_that_says_nothing_goes_on(account):
     conv, holder = make_with_account(account, [[init(), result()], [init(), result()]])
 

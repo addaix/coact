@@ -101,7 +101,7 @@ ToolCall = Callable[[str, Mapping], Awaitable[ToolResult]]
 #: A credential provider: returns environment entries laid over the session's
 #: environment. Optional attributes: ``expects`` (the ``key_source`` the session must
 #: report), ``accepts`` (the only ones it may), ``refuses`` (one it must not) and
-#: ``provider`` (the ``apiProvider`` its account must name).
+#: ``api_provider`` (the ``apiProvider`` its account must name).
 Credentials = Callable[[], Mapping[str, str]]
 
 #: Every event type a runtime may yield. ``text`` and ``turn_end`` are always produced.
@@ -246,7 +246,8 @@ ROUTING_VARS = (
 #: What a session reports as its key source when it holds no key (``oauth`` is the older
 #: word). It says nothing of a provider route: :data:`ROUTING_VARS` are blanked for that,
 #: and one that the ``env`` of the user's own settings sets shows in the session's account
-#: (:func:`check_account`), but for a base URL, which shows nowhere.
+#: (:func:`check_account`), but for a base URL, which shows nowhere. Nor can another
+#: credential of the same kind that those settings set be told from the one meant.
 #: Any other source (a variable, an ``apiKeyHelper`` of the settings, a key saved by a
 #: Console login) is a key of an API account.
 LOGIN_KEY_SOURCES = ("none", "oauth")
@@ -272,7 +273,7 @@ def plan_login() -> dict[str, str]:
 
 plan_login.refuses = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
 plan_login.accepts = LOGIN_KEY_SOURCES  # type: ignore[attr-defined]
-plan_login.provider = ANTHROPIC_PROVIDER  # type: ignore[attr-defined]
+plan_login.api_provider = ANTHROPIC_PROVIDER  # type: ignore[attr-defined]
 
 
 def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Credentials:
@@ -307,7 +308,7 @@ def api_key(source: Union[str, Callable[[], str]] = "ANTHROPIC_API_KEY") -> Cred
         }
 
     provide.expects = "ANTHROPIC_API_KEY"  # type: ignore[attr-defined]
-    provide.provider = ANTHROPIC_PROVIDER  # type: ignore[attr-defined]
+    provide.api_provider = ANTHROPIC_PROVIDER  # type: ignore[attr-defined]
     return provide
 
 
@@ -397,33 +398,35 @@ def check_account(
     """Why the ``account`` a session reports when it opens, before any question, is the
     wrong payer for ``credentials``, or ``None``.
 
-    ``apiProvider`` must be the credentials' ``provider``, when they name one, and then no
-    token of :data:`ROUTING_VARS` may stand in for the login or the key. The key source is
-    judged by :func:`check_payer`. An account that says none of this (another version of
-    ``claude``) gives ``None``: the first message of the turn is checked as well.
+    ``apiProvider`` must be the credentials' ``api_provider``, when they name one, and then
+    no token of :data:`ROUTING_VARS` may stand in for the login or the key. (An
+    organisation's gateway is a provider of its own too: for a session that is to go
+    through it, pass credentials that name no ``api_provider``.) The key source is judged by
+    :func:`check_payer`. An account that says none of this (another version of ``claude``)
+    gives ``None``: the first message of the turn is checked as well.
 
-    >>> login = {'tokenSource': 'claude.ai', 'apiProvider': 'firstParty'}
+    >>> login = {'subscriptionType': 'Claude Max', 'apiProvider': 'firstParty'}
     >>> check_account(plan_login, login) is None, check_account(plan_login, {}) is None
     (True, True)
     >>> check_account(plan_login, {'apiProvider': 'bedrock'})
-    "the session is billed through 'bedrock', which these credentials rule out: look for that route in the env of your Claude settings"
+    "the session is billed through 'bedrock', which these credentials rule out: look for that route in your Claude settings (their env) or sign-in"
     >>> check_account(plan_login, {**login, 'apiKeySource': 'apiKeyHelper'})
     "the session holds a key from 'apiKeyHelper', which these credentials rule out: remove that key, or pass credentials=api_key(...)"
     """
     if not isinstance(account, Mapping):
         return None
-    token = account.get("tokenSource")
-    if wanted := getattr(credentials, "provider", None):
-        route = account.get("apiProvider") or wanted
-        if route == wanted and token in ROUTING_VARS:
-            route = token
-        if route != wanted:
-            return (
-                f"the session is billed through {route!r}, which these credentials rule "
-                "out: look for that route in the env of your Claude settings"
-            )
-    # A session that names its token but no key holds none.
-    key_source = account.get("apiKeySource") or ("none" if token else None)
+    token, route = account.get("tokenSource"), account.get("apiProvider")
+    if token in ROUTING_VARS:
+        route = token
+    wanted = getattr(credentials, "api_provider", None)
+    if wanted and route and route != wanted:
+        return (
+            f"the session is billed through {route!r}, which these credentials rule out: "
+            "look for that route in your Claude settings (their env) or sign-in"
+        )
+    # An account of a login, or of Anthropic itself, that names no key has none.
+    keyless = "none" if token or route == ANTHROPIC_PROVIDER else None
+    key_source = account.get("apiKeySource") or keyless
     return None if key_source is None else check_payer(credentials, key_source)
 
 
