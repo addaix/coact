@@ -26,6 +26,7 @@ import shutil
 import sys
 import uuid
 from collections.abc import Iterable, Iterator
+from contextlib import suppress
 from dataclasses import dataclass, field
 from importlib import metadata
 from importlib.util import find_spec
@@ -76,18 +77,25 @@ def plan_code(refs: Iterable[str]) -> CodePlan:
     """
     plan = CodePlan()
     todo = list(dict.fromkeys(ref.split(":")[0].split(".")[0] for ref in refs))
+    asked = set(todo)
     done: set[str] = set()
     while todo:
         module = todo.pop(0)
         if module in done or module in sys.stdlib_module_names:
             continue
         done.add(module)
+        path = _module_path(module, None if module in RESERVED else plan)
         if module in RESERVED:
-            raise ValueError(
-                f"a module named {module!r} cannot go into a scaffold, which has a "
-                "folder of that name; rename it"
+            if module in asked or path is not None:
+                raise ValueError(
+                    f"a module named {module!r} cannot go into a scaffold, which has a "
+                    "folder of that name; rename it"
+                )
+            plan.warnings.append(
+                f"{module!r} is listed by a project of yours, and no code of it was "
+                "found. Your tools could not import it there: a scaffold has a folder "
+                "of that name"
             )
-        path = _module_path(module, plan)
         if path is None:
             continue
         dist = _owner(path)
@@ -139,11 +147,18 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
         return
     tag = uuid.uuid4().hex[:8]
     fresh, old = dest / f".{CODE_DIR}-new-{tag}", dest / f".{CODE_DIR}-old-{tag}"
+    earlier, names = _names_in(written), list(plan.modules())
     moved: list[tuple[Path, Path]] = []
 
     def move(source: Path, target: Path) -> None:
-        os.replace(source, target)
+        # noted first: an interrupt may come right after the move
         moved.append((source, target))
+        os.replace(source, target)
+
+    def put_back() -> None:
+        for source, target in reversed(moved):
+            if os.path.lexists(target) and not os.path.lexists(source):
+                os.replace(target, source)
 
     try:
         for rel, source in plan.copies.items():
@@ -151,24 +166,27 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         fresh.mkdir(parents=True, exist_ok=True)
-        names = list(plan.modules())
         (fresh / WRITTEN).write_text(json.dumps(names), encoding="utf-8")
         old.mkdir()
         folder.mkdir(exist_ok=True)
-        for name in (*_names_in(written), WRITTEN):
+        for name in (*earlier, WRITTEN):
             if os.path.lexists(folder / name):
                 move(folder / name, old / name)
         for name in (*names, WRITTEN):
             move(fresh / name, folder / name)
     except BaseException as error:
         try:
-            for source, target in reversed(moved):
-                os.replace(target, source)
+            put_back()
         except OSError:
+            # what stands there now is a publish's: the next one may replace it
+            there = [n for n in {*earlier, *names} if os.path.lexists(folder / n)]
+            with suppress(OSError):
+                written.write_text(json.dumps(there), encoding="utf-8")
             raise OSError(
                 f"the earlier copies could not be put back: see {old}"
             ) from error
-        shutil.rmtree(old, ignore_errors=True)
+        with suppress(OSError):  # only when it is empty, as it is after all went back
+            old.rmdir()
         raise
     else:
         shutil.rmtree(old, ignore_errors=True)

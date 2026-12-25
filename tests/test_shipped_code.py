@@ -480,3 +480,100 @@ def test_a_remote_publish_leaves_the_spec_alone(spec, tmp_path):
     res = publish_remote(spec, name="other", dest=str(tmp_path))
     assert res.artifact.name == "other-connector"
     assert (spec.name, spec.auth, spec.deployment) == ("paths", "none", "local-stdio")
+
+
+# -- small gaps in the copying ------------------------------------------------------
+
+
+@pytest.mark.parametrize("made", ["nothing", "folder"])
+def test_a_listed_server_with_no_code_to_copy_is_a_warning(mypkg, site, made):
+    if made == "folder":  # without an __init__.py
+        (mypkg.parent / "server").mkdir()
+    both = ["server", "demo_tools_pkg"]
+    install(site, "demo", modules=both, **editable(mypkg.parent))
+    plan = plan_code(["demo_tools_pkg:f"])
+    assert list(plan.modules()) == ["demo_tools_pkg"]
+    (said,) = plan.warnings
+    assert "'server'" in said and "folder of that name" in said
+
+
+@pytest.mark.parametrize("made", ["server.py", "server/__init__.py"])
+def test_a_listed_server_with_code_is_refused(mypkg, site, made):
+    (mypkg.parent / made).parent.mkdir(exist_ok=True)
+    (mypkg.parent / made).write_text("")
+    both = ["demo_tools_pkg", "server"]
+    install(site, "demo", modules=both, **editable(mypkg.parent))
+    with pytest.raises(ValueError, match="rename it"):
+        plan_code(["demo_tools_pkg:f"])
+
+
+@pytest.mark.parametrize("at", [1, 2, 3, 4])
+def test_an_interrupt_right_after_a_move_loses_nothing(
+    mypkg, tmp_path, monkeypatch, at
+):
+    ref, out = "demo_tools_pkg.sub.tools:shout", tmp_path / "out"
+    artifact = scaffold(ref, out).artifact
+    before = {p: p.is_file() and p.read_bytes() for p in artifact.rglob("*")}
+    replace, calls = os.replace, []
+
+    def interrupted(source, target):
+        replace(source, target)
+        calls.append(source)
+        if len(calls) == at:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr("os.replace", interrupted)
+    (mypkg / "new.py").write_text("")
+    with pytest.raises(KeyboardInterrupt):
+        scaffold(ref, out)
+    assert {p: p.is_file() and p.read_bytes() for p in artifact.rglob("*")} == before
+
+
+def test_publishing_after_copies_that_could_not_be_put_back(
+    mypkg, tmp_path, monkeypatch
+):
+    ref, out = "demo_tools_pkg.sub.tools:shout", tmp_path / "out"
+    packages = scaffold(ref, out).artifact / "packages"
+    (packages / "by_hand.py").write_text("mine")
+    replace, calls = os.replace, []
+
+    def failing(source, target):
+        calls.append(source)
+        if len(calls) > 3:  # both earlier ones are out, the new copy is in
+            raise OSError("gone")
+        replace(source, target)
+
+    with monkeypatch.context() as patched:
+        patched.setattr("os.replace", failing)
+        with pytest.raises(OSError, match="could not be put back"):
+            scaffold(ref, out)
+    (mypkg / "new.py").write_text("")
+    scaffold(ref, out)
+    assert (packages / "demo_tools_pkg/new.py").is_file()
+    assert (packages / "by_hand.py").read_text() == "mine"
+    assert list(out.glob("demo-connector/.packages-old-*/demo_tools_pkg/__init__.py"))
+
+
+def test_what_is_made_by_hand_after_a_failure_is_not_overwritten(
+    mypkg, tmp_path, monkeypatch
+):
+    """Only what stands there when the swap fails is known as a publish's."""
+    ref, out = "demo_tools_pkg.sub.tools:shout", tmp_path / "out"
+    packages = scaffold(ref, out).artifact / "packages"
+    replace, calls = os.replace, []
+
+    def failing(source, target):
+        calls.append(source)
+        if len(calls) > 2:  # both earlier ones are out, nothing is in
+            raise OSError("gone")
+        replace(source, target)
+
+    with monkeypatch.context() as patched:
+        patched.setattr("os.replace", failing)
+        with pytest.raises(OSError, match="could not be put back"):
+            scaffold(ref, out)
+    (packages / "demo_tools_pkg").mkdir()
+    (packages / "demo_tools_pkg/mine.txt").write_text("mine")
+    with pytest.raises(FileExistsError, match="move it away"):
+        scaffold(ref, out)
+    assert (packages / "demo_tools_pkg/mine.txt").read_text() == "mine"
