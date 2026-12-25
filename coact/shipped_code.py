@@ -128,8 +128,8 @@ def check_free(plan: CodePlan, dest: Path) -> None:
     for name in plan.modules():
         if name not in ours and os.path.lexists(folder / name):
             raise FileExistsError(
-                f"{folder / name} was not written by a publish and has the name of a "
-                "copy to make: move it away first"
+                f"{folder / name} is not known as written by a publish and has the name "
+                "of a copy to make: move it away first"
             )
 
 
@@ -181,6 +181,8 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
             if os.path.lexists(folder / name):
                 move(folder / name, old / name)
         for name in (*names, WRITTEN):
+            if os.path.lexists(folder / name):  # (a move would replace a file)
+                raise FileExistsError(f"{folder / name} was put there just now")
             move(fresh / name, folder / name)
     except BaseException as error:
         try:
@@ -191,8 +193,9 @@ def copy_code(plan: CodePlan, dest: Path) -> None:
                 written.write_text(json.dumps(there), encoding="utf-8")
             kind = OSError if isinstance(failure, Exception) else type(failure)
             raise kind(
-                f"the earlier copies could not be put back: see {old}. Publishing again "
-                "makes new ones"
+                f"the earlier copies could not be put back ({failure}): see {old}. "
+                f"Publishing again makes new ones, once nothing else in {folder} has "
+                "the name of one"
             ) from error
         with suppress(OSError):
             old.rmdir()

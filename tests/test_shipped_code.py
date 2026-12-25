@@ -583,7 +583,9 @@ def test_what_is_made_by_hand_after_a_failure_is_not_overwritten(
 
 @pytest.mark.parametrize("name", ["demo_tools_pkg", "beta"])
 @pytest.mark.parametrize("back", [True, False])
-def test_what_is_made_by_hand_during_a_publish_is_kept(tmp_path, monkeypatch, name, back):
+def test_what_is_made_by_hand_during_a_publish_is_kept(
+    tmp_path, monkeypatch, name, back
+):
     """Under the name of an earlier copy, or of a new one; ``back``: moves back work."""
 
     def plan(version, *modules):
@@ -640,3 +642,25 @@ def test_a_second_interrupt_while_putting_back(mypkg, tmp_path, monkeypatch):
             scaffold(ref, out)
     scaffold(ref, out)
     assert (packages / "demo_tools_pkg/__init__.py").is_file()
+
+
+def test_a_file_made_by_hand_during_a_publish_is_kept(tmp_path, monkeypatch):
+    source = tmp_path / "beta.py"
+    source.write_text("v1")
+    plan = CodePlan()
+    plan.copies["beta.py"] = source
+    dest = tmp_path / "dest"
+    dest.mkdir()
+    mine, copyfile = dest / "packages/beta.py", shutil.copyfile
+
+    def copying(*args):
+        mine.parent.mkdir(exist_ok=True)
+        mine.write_text("mine")
+        return copyfile(*args)
+
+    with monkeypatch.context() as patched:
+        patched.setattr("shutil.copyfile", copying)
+        with pytest.raises(FileExistsError, match="just now") as told:
+            copy_code(plan, dest)
+    assert "beta.py" in str(told.value) and mine.read_text() == "mine"
+    assert [p.name for p in dest.rglob("*")] == ["packages", "beta.py"]
